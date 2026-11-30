@@ -13,7 +13,7 @@ Added
 - 新增自动预编译执行: CUDA 上的 ``QMachine`` 把一次前向中的门记录后融合执行，不需要装饰器。 ``pyvqnet.qnn.vqc.sv.common.cxx_runner`` 提供 ``last_execution`` 、 ``fused_plan_cache_stats`` 与 ``reset_fused_plan_cache`` ；张量网络线路无法被记录时抛出 ``PrecompileNotSupported`` 。
 - 新增量子信息测量 ``QInfoMeasurement`` (纯度、熵、Meyer-Wallach 测度、互信息、方差、厄米矩阵期望)，在态矢与密度矩阵模拟器上可以通过 ``QuantumLayerAdjoint`` 计算梯度； ``Probability`` 支持伴随梯度。
 - ``VQC_Purity`` 、 ``VQC_VarMeasure`` 、 ``VQC_DensityMatrixFromQstate`` 可以直接读取密度矩阵模拟器；新增 ``VQC_DensityMatrix`` 、 ``VQC_PartialTrace`` 、 ``VQC_MeyerWallachMeasure`` 。
-- 新增蒙特卡洛噪声信道 ``depolarizing`` 、 ``amplitude_damping`` 、 ``phase_damping`` 、 ``decoherence`` 、 ``bit_flip`` 、 ``readout`` ( ``at_measurement=True`` 时折入 ``Probability`` / ``Samples`` 的概率)，以及噪声策略 ``NoisePolicy`` / ``NoiseRule`` ( ``pyvqnet.qnn.vqc.common.noise_policy`` )。
+- 新增蒙特卡洛噪声信道 ``depolarizing`` 、 ``amplitude_damping`` 、 ``phase_damping`` 、 ``decoherence`` 、 ``bit_flip`` 、 ``readout`` ( ``at_measurement=True`` 时折入 ``Probability`` / ``Samples`` 的概率)，以及噪声策略 ``NoiseModel`` / ``NoiseRule`` ( ``pyvqnet.qnn.vqc.common.noise_model`` )。
 - 新增精确密度矩阵模拟器 ``pyvqnet.qnn.vqc.dm`` ( ``native`` 与 ``torch`` 两套实现)，支持噪声信道、伴随梯度与 fp16 存储，执行方式由 ``VQNET_DM_MODE`` 选择。
 - 新增有限采样工具 ``ShotConfig`` 、 ``sample_counts`` 、 ``sample_expectation`` 、 ``fit_shot_scaling`` ，以及可训练性诊断 ``pyvqnet.qnn.vqc.diagnostics`` ( ``scan_trainability`` 、 ``summarize_trainability`` 等)。
 - 新增 ``Unitary`` 模块类 ( ``unitary`` 的类形式)； ``MultiRZ`` 实现 ``generator()`` 并支持任意不少于 2 个量子比特。

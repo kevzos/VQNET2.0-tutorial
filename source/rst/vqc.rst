@@ -170,12 +170,8 @@
 模拟器
 =========================================
 
-QMachine
----------------------------------------------------------------
+.. py:class:: pyvqnet.qnn.vqc.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
 
-.. py:class:: pyvqnet.qnn.vqc.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False, state_storage=None)
-
-    变分量子计算的模拟器类,包含states属性为量子线路的statevectors。``states`` 是形状为 ``(batchsize, 2, ..., 2)`` 的 ``QTensor``,``dtype`` 为计算数据类型,``state_storage`` 为 ``states`` 的存储数据类型(未设置时为 ``None``)。
 
     .. note::
 
@@ -183,10 +179,9 @@ QMachine
         (batchsize,*) 维度从而适应批量数据训练。
 
     :param num_wires: 量子比特数。
-    :param dtype: 计算数据的数据类型。默认值是pyvqnet.kcomplex64,对应的参数精度为pyvqnet.kfloat32;也可以设置为 ``pyvqnet.kcomplex128``,对应的参数精度为 ``pyvqnet.kfloat64``。传入 ``pyvqnet.kcomplex32`` 等价于 ``dtype=pyvqnet.kcomplex64`` 并且 ``state_storage=pyvqnet.kcomplex32``。
     :param save_ir: 设置为True时,将操作保存到originIR,默认值:False。
-    :param state_storage: 态矢 ``states`` 的存储数据类型,默认值:None,表示与 ``dtype`` 相同。设置为 ``pyvqnet.kcomplex32``(或 ``torch.complex32``)时,``states`` 以半精度存储,每个振幅占4个字节;此时 ``dtype`` 只能是 ``pyvqnet.kcomplex64``,门内部的计算仍在 ``pyvqnet.kcomplex64`` 精度下进行,门的参数以 ``pyvqnet.kfloat16`` 存储,门矩阵为 ``pyvqnet.kcomplex32``,``MeasureAll`` 和 ``Probability`` 的测量结果的数据类型为 ``pyvqnet.kfloat16``。传入其他值会报 ``ValueError``。
 
+    :param dtype: 计算数据的数据类型。默认值是 ``pyvqnet.kcomplex64``，对应参数精度 ``pyvqnet.kfloat32``；也可以设为 ``pyvqnet.kcomplex128``，对应参数精度 ``pyvqnet.kfloat64``。
     :return: 输出QMachine。
 
     Example::
@@ -195,7 +190,6 @@ QMachine
         qm = QMachine(4)
 
         print(qm.states)
-        print(qm.dtype, qm.state_storage, qm.num_wires, qm.batch_size)
 
         # [[[[[1.+0.j,0.+0.j],
         #     [0.+0.j,0.+0.j]],
@@ -210,18 +204,12 @@ QMachine
         #    [[0.+0.j,0.+0.j],
         #     [0.+0.j,0.+0.j]]]]]
         # <QTensor [1, 2, 2, 2, 2] DEV_CPU complex64>
-        # complex64 None 4 1
 
-    ``state_storage=pyvqnet.kcomplex32`` 时,``dtype`` 仍为 ``pyvqnet.kcomplex64``,``states`` 以 ``pyvqnet.kcomplex32`` 存储,测量结果的数据类型为 ``pyvqnet.kfloat16``:
 
     .. code-block::
 
         from pyvqnet.qnn.vqc import QMachine, MeasureAll, ry
-        from pyvqnet import kcomplex32, tensor
 
-        # fp16 storage: the compute dtype stays kcomplex64, the states are complex32
-        qm = QMachine(3, dtype=kcomplex32)
-        print(qm.dtype, qm.state_storage, qm.states.dtype)
 
         x = tensor.QTensor([[0.3], [1.2]], requires_grad=True)
         qm.reset_states(2)
@@ -231,11 +219,9 @@ QMachine
         y.backward()
         print(x.grad)
 
-        # complex64 complex32 complex32
         #
         # [[0.9556],
         #  [0.3618]]
-        # <QTensor [2, 1] DEV_CPU float16> float16
         #
         # [[-0.2954102],
         #  [-0.9321289]]
@@ -252,7 +238,6 @@ QMachine
 
         用给定的量子态设置模拟器的 ``states``,可以替代 ``reset_states`` 之后的默认初态 :math:`|00\cdots 0\rangle`。
 
-        :param init_state: 归一化的量子态,``QTensor``,形状为 ``(batchsize, 2, ..., 2)``,或者 ``(2, ..., 2)``(沿 batch 维广播到每个样本)。每个样本的范数必须为1,否则报 ``ValueError``;数据类型必须与 ``dtype`` 相同(包括 ``state_storage=pyvqnet.kcomplex32`` 的情况,此时传入 ``pyvqnet.kcomplex64`` 的态),设备必须与模拟器相同。
 
         Example::
 
@@ -3290,7 +3275,6 @@ Probability
 
         使用该类进行计算的概率测量结果一般为 ``[b, 2**len(wires)]``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b,``wires`` 为单个整数时 ``len(wires)`` 为1。测量部分比特时,结果按照 ``wires`` 列表顺序对应的计算基矢排列(列表中第一个比特为最高位);测量全部比特时,结果按照比特索引升序排列。
 
-        结果的数据类型与模拟器的精度对应:``pyvqnet.kcomplex64`` 的态为 ``pyvqnet.kfloat32``,``pyvqnet.kcomplex128`` 的态为 ``pyvqnet.kfloat64``,``state_storage=pyvqnet.kcomplex32`` 的态为 ``pyvqnet.kfloat16``。该测量可以在 ``pyvqnet.qnn.vqc.QuantumLayerAdjoint`` 中使用,结果可以对线路参数求梯度。
 
     Example::
 
@@ -3367,7 +3351,6 @@ MeasureAll
         如果 ``obs`` 是列表,使用该类进行计算的测量结果一般为 ``[b, obs的列表长度]``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
         如果 ``obs`` 是字典,使用该类进行计算的测量结果一般为 ``[b, 1]``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
 
-        结果的数据类型与模拟器的精度对应:``pyvqnet.kcomplex64`` 的态为 ``pyvqnet.kfloat32``,``pyvqnet.kcomplex128`` 的态为 ``pyvqnet.kfloat64``,``state_storage=pyvqnet.kcomplex32`` 的态为 ``pyvqnet.kfloat16``。该测量可以在 ``pyvqnet.qnn.vqc.QuantumLayerAdjoint`` 中使用。
 
     Example::
 
@@ -3506,7 +3489,7 @@ QInfoMeasurement
 
         返回结果中 b 为 ``q_machine.reset_states(b)`` 的批处理数量b。``"purity"``、``"variance"``、``"expectation"`` 的结果形状为 ``(b, 1)``,其中 ``"purity"`` 在 ``wires`` 覆盖全部量子比特时直接返回整数 ``1``;``"entropy"``、``"mutual_info"``、``"meyer_wallach"`` 的结果形状为 ``(b,)``。
 
-        结果的数据类型与模拟器的精度对应:``pyvqnet.kcomplex64`` 的态为 ``pyvqnet.kfloat32``,``pyvqnet.kcomplex128`` 的态为 ``pyvqnet.kfloat64``,``state_storage=pyvqnet.kcomplex32`` 的态为 ``pyvqnet.kfloat16``(``"meyer_wallach"`` 仍为 ``pyvqnet.kfloat32``)。该测量可以在 ``pyvqnet.qnn.vqc.QuantumLayerAdjoint`` 中使用;其中 ``"expectation"`` 需要给出 ``wires``,并且 ``obs`` 的矩阵为整个寄存器大小 ``(2**num_wires, 2**num_wires)``。
+        结果的数据类型与模拟器的精度对应:``pyvqnet.kcomplex64`` 的态为 ``pyvqnet.kfloat32``,``pyvqnet.kcomplex128`` 的态为 ``pyvqnet.kfloat64``(``"meyer_wallach"`` 仍为 ``pyvqnet.kfloat32``)。该测量可以在 ``pyvqnet.qnn.vqc.QuantumLayerAdjoint`` 中使用;其中 ``"expectation"`` 可以给整寄存器矩阵(``wires`` 可省略或按任意顺序给出),也可以给作用在 ``wires`` 上的小矩阵;矩阵尺寸与 ``wires`` 不匹配时抛出 ``ValueError``。
 
     在张量网络后端的模拟器上(``pyvqnet.qnn.vqc.tn.native`` 和 ``pyvqnet.qnn.vqc.tn.torch``,MPS 与非 MPS 线路),只支持 ``"expectation"``(给出 ``wires`` 和 ``obs`` 矩阵,或者省略 ``wires`` 并给出整个寄存器大小的矩阵)、``"purity"`` 和 ``"variance"``,结果形状为 ``(b,)``;``"entropy"``、``"meyer_wallach"`` 和 ``"mutual_info"`` 报 ``NotImplementedError``。
 
@@ -5232,7 +5215,7 @@ QuantumLayerAdjoint
 
     伴随模式由本层在每次前向时自动打开: 前向开始时, ``vqc_module`` 使用的 ``QMachine`` 被切换到伴随模式 (此时 ``qm.is_adjoint()`` 为 ``True``), 线路中的门被记录而不是逐个执行; 前向结束后恢复为之前的模式 (``qm.is_adjoint()`` 为 ``False``)。调用 ``backward()`` 时, 从测量前的态矢出发反向扫描整个线路, 一次得到所有输入角度和所有可训练参数的梯度。``QMachine`` 本身不需要设置任何梯度模式。
 
-    前向与反向默认优先使用分块 (tile) 伴随路径, 被拒绝时回退到逐门 (per-op) 伴随路径, 由环境变量 ``VQNET_ADJOINT_MODE`` 控制; 两条路径接纳的门、测量与数据布局见本节的 ``分块伴随路径`` 条目。``train()`` / ``eval()`` 的用法与其他 ``pyvqnet.nn.Module`` 相同, 是否处于训练模式不影响本层的前向与梯度计算。
+    ``train()`` / ``eval()`` 的用法与其他 ``pyvqnet.nn.Module`` 相同, 是否处于训练模式不影响本层的前向与梯度计算。
 
     :param vqc_module: 一个仅使用 ``pyvqnet.qnn.vqc`` 下量子线路接口搭建的 `pyvqnet.nn.Module` 实例。
     :param name: 该层名字,默认为""。
@@ -5251,7 +5234,7 @@ QuantumLayerAdjoint
 
         测量厄密算符的期望使用 ``QInfoMeasurement("expectation", obs=...)``: ``obs`` 中的矩阵可以是整个寄存器上的 ``2^n x 2^n`` 矩阵 (``wires`` 可以省略, 或者以任意顺序给出), 也可以是作用在 ``wires`` 上的小矩阵; 矩阵大小与 ``wires`` 不匹配时抛出 ``ValueError``。两种写法得到的前向值与梯度都和不使用本层时一致。
 
-        逐门伴随路径支持由如下含参逻辑门 ``RX``, ``RY``, ``RZ``, ``PhaseShift``, ``RXX``, ``RYY``, ``RZZ``, ``RZX``, ``U1``, ``U2``, ``U3`` 以及其他不含参逻辑门构成的变分线路, 也支持可以分解为上述门的门 (例如 ``CRX``, ``CRY``, ``CRZ``, ``Toffoli``, ``CSWAP``, ``qft``, ``MulticontrolledX``)。三参数的 ``rot`` 以函数形式 (``pyvqnet.qnn.vqc.rot``) 调用时只能在分块路径下使用, 在逐门路径下反传时抛出 ``NotImplementedError``; ``Rot`` 模块形式在两条路径下都可以使用。
+        逐门伴随路径支持由如下含参逻辑门 ``RX``, ``RY``, ``RZ``, ``PhaseShift``, ``RXX``, ``RYY``, ``RZZ``, ``RZX``, ``U1``, ``U2``, ``U3`` 以及其他不含参逻辑门构成的变分线路, 也支持可以分解为上述门的门 (例如 ``CRX``, ``CRY``, ``CRZ``, ``Toffoli``, ``CSWAP``, ``qft``, ``MulticontrolledX``)。
 
     .. py:method:: invalidate_execution_plans()
 
@@ -5331,605 +5314,9 @@ QuantumLayerAdjoint
 
     下面的例子在 ``QuantumLayerAdjoint`` 中用 ``QInfoMeasurement("expectation")`` 测量一个 4x4 厄密算符, 并与不使用本层的自动微分结果对比。
 
-    Example::
-
-        import numpy as np
-        import pyvqnet
-        from pyvqnet.qnn.vqc import QInfoMeasurement, QuantumLayerAdjoint, QMachine, qcircuit
-        from pyvqnet.tensor import QTensor
-
-
-        class QModel(pyvqnet.nn.Module):
-            """RX(theta) 与 CNOT 之后测量一个 4x4 厄密算符 H 的期望."""
-
-            def __init__(self, obs):
-                super().__init__()
-                self.qm = QMachine(2, dtype=pyvqnet.kcomplex128)
-                self.theta = QTensor(np.array([[0.7]], np.float64), requires_grad=True)
-                self.measure = QInfoMeasurement("expectation", obs=obs)
-
-            def forward(self, x):
-                self.qm.reset_states(x.shape[0])
-                qcircuit.ry(q_machine=self.qm, wires=0, params=self.theta)
-                qcircuit.cnot(q_machine=self.qm, wires=[0, 1])
-                return self.measure(q_machine=self.qm)
-
-
-        H = np.array([[8, 4, 0, -6], [4, 0, 4, 0], [0, 4, 8, 0], [-6, 0, 0, 0]], np.complex128)
-        H1 = np.array([[1, 0], [0, -1]], np.complex128)
-        x = QTensor(np.zeros((2, 1)))
-
-        for obs in ({"observables": QTensor(H)},
-                    {"wires": (0, 1), "observables": QTensor(H)},
-                    {"wires": (1, 0), "observables": QTensor(H)},
-                    {"wires": (1,), "observables": QTensor(H1)}):
-            text = {k: (tuple(v) if not isinstance(v, QTensor) else v.shape) for k, v in obs.items()}
-            eager = QModel(obs)
-            y_eager = eager(x)
-            y_eager.sum().backward()
-            layer = QModel(obs)
-            y_tile = QuantumLayerAdjoint(layer)(x)
-            y_tile.sum().backward()
-            print(text, "value diff = %.1e, theta grad diff = %.1e" % (
-                abs(float(y_tile.to_numpy().ravel()[0]) - float(y_eager.to_numpy().ravel()[0])),
-                abs(float(layer.theta.grad.to_numpy().ravel()[0]) - float(eager.theta.grad.to_numpy().ravel()[0]))))
-
-        mismatched = QModel({"wires": (0, 1), "observables": QTensor(H1)})
-        try:
-            QuantumLayerAdjoint(mismatched)(x)
-        except ValueError as e:
-            print(f"ValueError: {e}")
-
-
-        # {'observables': [4, 4]} value diff = 0.0e+00, theta grad diff = 3.6e-15
-        # {'wires': (0, 1), 'observables': [4, 4]} value diff = 0.0e+00, theta grad diff = 3.6e-15
-        # {'wires': (1, 0), 'observables': [4, 4]} value diff = 1.8e-15, theta grad diff = 3.6e-15
-        # {'wires': (1,), 'observables': [2, 2]} value diff = 0.0e+00, theta grad diff = 0.0e+00
-        # ValueError: the observable is 2x2 but sits on 2 wire(s); pass the wires it acts on
-
     ``pyvqnet.qnn.vqc.QuantumAdjointLayer`` 是 ``QuantumLayerAdjoint`` 的别名。
 
 
-
-
-分块伴随路径
----------------------------------------------------------------
-
-``QuantumLayerAdjoint`` 的前向与反向默认优先使用分块 (tile) 伴随路径。该路径把记录下来的变分量子线路编译成若干个窗口 (window): 每个窗口是一段连续的量子比特, 由一次 C++ 核函数启动更新窗口内的门。前向按窗口作用整个线路并测量; 反向从测量前的态矢出发, 用一次核函数调用完成整个反向扫描, 得到雅可比矩阵 ``[batch, 观测输出数, 可训练参数列数]``。分块路径在 CPU 和 CUDA 的态矢模拟器上都可以运行。
-
-某个步骤不满足分块路径的条件时称为被拒绝 (decline)。是否回退由环境变量 ``VQNET_ADJOINT_MODE`` 决定: 默认回退到逐门伴随路径, 前向结果与梯度不受影响; 仅分块模式下抛出异常。
-
-分块路径接纳的线路:
-
-* **数据类型**: 态矢为 ``complex64``、``complex128`` 或者 ``complex32`` 存储 (``QMachine(..., state_storage=pyvqnet.kcomplex32)``, 以 ``complex64`` 精度计算)。模拟器的 ``dtype`` 需要与态矢的存储类型一致 (``complex32`` 存储时 ``dtype`` 可以是 ``complex32`` 或 ``complex64``)。
-* **窗口宽度**: CPU 上三种精度均为 13 个量子比特; CUDA 上 ``complex64`` 为 12 个, ``complex128`` 为 11 个, ``complex32`` 为 13 个。跨度超过窗口宽度的门中只有 ``SWAP`` 可以作为屏障门 (barrier, 单独作用在整个态矢上) 执行, 此时前向仍然使用分块路径而反向回退到逐门路径。
-* **门** (函数形式和模块形式都可以):
-
-  * 直接记录: ``RX``、``RY``、``RZ``、``PhaseShift``、``CRX``、``CRY``、``CRZ``、``CNOT``、``Hadamard``、``PauliX``、``PauliY``、``PauliZ``、``S``、``T``、``CZ``、``SWAP``、``Toffoli``、``I``、``CU1``。
-  * 记录时被替换为上述单角度门的序列: ``U3``、``U2``、``Rot``、``CRot``、``RXX``、``RYY``、``RZZ``、``RZX``、``IsingXX``、``IsingYY``、``IsingZZ``、``IsingXY``、``MultiRZ``、``U1``、``X1``、``Y1``、``Z1``、``CY``、``CH``、``ISWAP``、``ControlledPhaseShift``; ``CR`` 被记录为 ``CU1``。
-  * 任意酉矩阵门 ``unitary``: 作用在一个量子比特上时被替换为 ``U3``; 作用在两个量子比特上时以 4x4 矩阵记录 (反向使用其转置共轭); 作用在三个及以上量子比特时被拒绝。
-  * 多比特受控 X 门 ``multicontrolledx`` / ``MultiControlledX`` (支持 ``control_values``): 两个控制比特时被替换为 ``Toffoli`` 序列, 三个及以上控制比特时被替换为 ``CU1`` 链。
-  * ``cswap``、``vqc_ccz``、``qft``、``sdg``、``tdg``、``p``、``single_excitation``、``double_excitation``、``Projector`` 也可以在分块路径下运行。
-  * 其他门 (例如自定义的门模块) 被拒绝。
-* **测量**: 线路的最后必须恰好有一个测量, 并且是 ``MeasureAll``、``Probability`` 或 ``QInfoMeasurement``; 观测输出总数不超过 16 (``Probability`` 在 :math:`k` 个量子比特上有 :math:`2^k` 个输出)。
-* **可训练参数**: 线路中至少有一个需要梯度的角度 (``requires_grad = True`` 的输入列, 或 ``trainable=True`` 的含参门)。初态必须是 :math:`|0\cdots 0\rangle`, 使用 ``init_states`` 设置其他初态时被拒绝。
-* **角度布局**: 每个门的角度或者是整个批次共用一个值 (形状 ``[1, 1]`` 或 ``[1]``), 或者是每个样本一个值 (形状 ``[batch, 1]`` 或 ``[batch]``)。同一个按样本取值的角度列不能同时作为半角度门 (``RX``、``RY``、``RZ``、``CRX``、``CRY``、``CRZ`` 等) 和全角度门 (``PhaseShift``、``U1``、``CR``) 的参数, 例如不能把同一个 ``x[:, k:k+1]`` 同时传给 ``ry`` 和 ``phaseshift``。
-* **不接纳的模拟器**: 带噪声信道的态矢模拟器 (密度矩阵模拟器由 ``VQNET_DM_MODE`` 选择执行路径), 以及使用量子比特重排 (``use_qr``)、张量网络或自定义通信器的模拟器。
-
-下面的例子在 CPU 上训练一个 4 比特线路, 分别在 ``VQNET_ADJOINT_MODE`` 的三种取值下运行, 并与不使用 ``QuantumLayerAdjoint`` 的自动微分结果以及解析值对比梯度。
-
-.. code-block::
-
-    import os
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet import tensor
-    from pyvqnet.nn import Module, ModuleList
-    from pyvqnet.optim import SGD
-    from pyvqnet.qnn.vqc import (
-        MeasureAll, QMachine, QuantumLayerAdjoint, RY, RZ, cnot, ry,
-    )
-    from pyvqnet.qnn.vqc.sv.common import tile_pass
-
-    NUM_WIRES = 4
-
-
-    class QModel(Module):
-        """数据编码 RY(x) + CNOT 环 + 每个比特一个可训练 RZ 和一个可训练 RY,测量 <Z0>."""
-
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(NUM_WIRES, dtype=pyvqnet.kcomplex64)
-            self.rz = ModuleList([RZ(trainable=True, wires=w, init_params=tensor.QTensor([[0.5]]))
-                                  for w in range(NUM_WIRES)])
-            self.ry = ModuleList([RY(trainable=True, wires=w, init_params=tensor.QTensor([[-0.4]]))
-                                  for w in range(NUM_WIRES)])
-            self.measure = MeasureAll(obs={"Z0": 1})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            for w in range(NUM_WIRES):
-                ry(self.qm, w, x[:, w:w + 1])                 # 数据编码角度: 输入的切片视图
-            for w in range(NUM_WIRES):
-                cnot(self.qm, [w, (w + 1) % NUM_WIRES])
-            for w in range(NUM_WIRES):
-                self.rz[w](q_machine=self.qm)
-                self.ry[w](q_machine=self.qm)
-            return self.measure(q_machine=self.qm)
-
-
-    def make_data(batch=8):
-        rng = np.random.RandomState(0)
-        x = rng.uniform(-np.pi, np.pi, size=(batch, NUM_WIRES)).astype(np.float32)
-        target = (np.cos(x[:, 0]) * 0.5).astype(np.float32)
-        return tensor.QTensor(x), tensor.QTensor(target.reshape(batch, 1))
-
-
-    def trainable_grads(model):
-        return np.concatenate([g.params.grad.to_numpy().ravel()
-                               for g in list(model.rz) + list(model.ry)])
-
-
-    def train(mode, steps=30):
-        os.environ["VQNET_ADJOINT_MODE"] = str(mode)
-        tile_pass.TILE_PASS_STATS.reset()
-        model = QModel()
-        layer = QuantumLayerAdjoint(model)
-        layer.train()
-        opt = SGD(layer.parameters(), lr=0.1)
-        x, target = make_data()
-        losses = []
-        for _ in range(steps):
-            opt.zero_grad()
-            y = layer(x)
-            loss = tensor.mean((y - target) ** 2)
-            loss.backward()
-            opt.step()
-            losses.append(float(loss.to_numpy()))
-        print(f"VQNET_ADJOINT_MODE={mode}: loss {losses[0]:.6f} -> {losses[-1]:.6f}, "
-              f"last_execution_impl={layer.last_execution_impl}, "
-              f"tile_forward_calls={tile_pass.TILE_PASS_STATS.forward_calls}, "
-              f"tile_backward_calls={tile_pass.TILE_PASS_STATS.backward_calls}")
-
-
-    def adjoint_grads(mode):
-        os.environ["VQNET_ADJOINT_MODE"] = str(mode)
-        model = QModel()
-        x, _ = make_data()
-        x.requires_grad = True
-        layer = QuantumLayerAdjoint(model)
-        y = layer(x)
-        tensor.sum(y).backward()
-        return y.to_numpy().ravel(), x.grad.to_numpy().copy(), trainable_grads(model)
-
-
-    # 1. 三种 VQNET_ADJOINT_MODE 下训练同一个线路
-    for mode in (0, 1, 2):
-        train(mode)
-
-    # 2. 梯度检查: 不使用 QuantumLayerAdjoint 的自动微分结果作为参考
-    model = QModel()
-    x, _ = make_data()
-    x.requires_grad = True
-    y_auto = model(x)
-    tensor.sum(y_auto).backward()
-    ref = (y_auto.to_numpy().ravel(), x.grad.to_numpy().copy(), trainable_grads(model))
-    for mode in (0, 1, 2):
-        y, gx, gt = adjoint_grads(mode)
-        print(f"VQNET_ADJOINT_MODE={mode}: max|dy|={np.abs(y - ref[0]).max():.2e}, "
-              f"max|dx|={np.abs(gx - ref[1]).max():.2e}, "
-              f"max|dtheta|={np.abs(gt - ref[2]).max():.2e}")
-
-
-    # 3. 解析值检查: RY(theta)|0> 测量 <Z> = cos(theta), 梯度 = -sin(theta)
-    class OneQubit(Module):
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(1, dtype=pyvqnet.kcomplex64)
-            self.ry = RY(trainable=True, wires=0, init_params=tensor.QTensor([[0.3]]))
-            self.measure = MeasureAll(obs={"Z0": 1})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            self.ry(q_machine=self.qm)
-            return self.measure(q_machine=self.qm)
-
-
-    os.environ["VQNET_ADJOINT_MODE"] = "2"
-    model = OneQubit()
-    layer = QuantumLayerAdjoint(model)
-    y = layer(tensor.QTensor([[0.0]]))
-    y.backward()
-    print(f"<Z0> = {float(y.to_numpy().ravel()[0]):.7f}, cos(0.3) = {np.cos(0.3):.7f}")
-    print(f"d<Z0>/dtheta = {float(model.ry.params.grad.to_numpy().ravel()[0]):.7f}, "
-          f"-sin(0.3) = {-np.sin(0.3):.7f}")
-
-
-    # VQNET_ADJOINT_MODE=0: loss 0.398472 -> 0.311775, last_execution_impl=None, tile_forward_calls=0, tile_backward_calls=0
-    # VQNET_ADJOINT_MODE=1: loss 0.398471 -> 0.311775, last_execution_impl=cpp, tile_forward_calls=30, tile_backward_calls=30
-    # VQNET_ADJOINT_MODE=2: loss 0.398471 -> 0.311775, last_execution_impl=cpp, tile_forward_calls=30, tile_backward_calls=30
-    # VQNET_ADJOINT_MODE=0: max|dy|=0.00e+00, max|dx|=2.68e-07, max|dtheta|=1.42e-07
-    # VQNET_ADJOINT_MODE=1: max|dy|=1.19e-07, max|dx|=1.79e-07, max|dtheta|=2.38e-07
-    # VQNET_ADJOINT_MODE=2: max|dy|=1.19e-07, max|dx|=1.79e-07, max|dtheta|=2.38e-07
-    # <Z0> = 0.9553365, cos(0.3) = 0.9553365
-    # d<Z0>/dtheta = -0.2955202, -sin(0.3) = -0.2955202
-
-
-下面的线路包含多比特受控 X 门、``Toffoli``、``CRot``、单比特和两比特的任意酉矩阵门; 仅分块模式 (``VQNET_ADJOINT_MODE=2``) 下任何被拒绝的步骤都会抛出异常, 结果与自动微分一致。
-
-.. code-block::
-
-    import os
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet import tensor
-    from pyvqnet.nn import Module
-    from pyvqnet.qnn.vqc import (
-        CRot, MeasureAll, QMachine, QuantumLayerAdjoint, RY, cnot, hadamard,
-        multicontrolledx, phaseshift, ry, toffoli, unitary,
-    )
-
-    rng = np.random.default_rng(4)
-    u1 = rng.normal(size=(2, 2)) + 1j * rng.normal(size=(2, 2))
-    U1 = tensor.QTensor(np.linalg.qr(u1)[0].astype(np.complex64))       # 单比特酉矩阵
-    u2 = rng.normal(size=(4, 4)) + 1j * rng.normal(size=(4, 4))
-    U2 = tensor.QTensor(np.linalg.qr(u2)[0].astype(np.complex64))       # 两比特酉矩阵
-    x = tensor.QTensor(rng.uniform(-1.0, 1.0, size=(3, 5)).astype(np.float32))
-
-
-    class QModel(Module):
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(5, dtype=pyvqnet.kcomplex64)
-            self.theta = RY(trainable=True, wires=4, init_params=tensor.QTensor([[0.6]]))
-            self.measure = MeasureAll(obs={"Z0": 1.0, "Z1": 0.5})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            ry(self.qm, 4, x[:, 0:1])
-            self.theta(q_machine=self.qm)                       # 可训练 Parameter
-            cnot(self.qm, [4, 3])
-            hadamard(self.qm, 2)
-            cnot(self.qm, [2, 1])
-            multicontrolledx(self.qm, [3, 2, 1, 0], control_values=[1, 0, 1])
-            toffoli(self.qm, [0, 1, 2])
-            CRot(wires=[2, 3], trainable=False)(params=x[:, 1:4], q_machine=self.qm)
-            phaseshift(self.qm, 0, x[:, 4:5])                   # 全角度门使用单独的输入列
-            unitary(self.qm, [1], U1)
-            unitary(self.qm, [1, 2], U2, use_dagger=True)
-            return self.measure(q_machine=self.qm)
-
-
-    def run(model):
-        x_in = tensor.QTensor(x.to_numpy().copy())
-        x_in.requires_grad = True
-        y = model(x_in)
-        tensor.sum(y).backward()
-        theta = model.vqc_module.theta if hasattr(model, "vqc_module") else model.theta
-        return y.to_numpy().ravel(), x_in.grad.to_numpy().ravel(), theta.params.grad.to_numpy().ravel()
-
-
-    # 参考: 不使用 QuantumLayerAdjoint 的自动微分
-    ref_y, ref_dx, ref_dtheta = run(QModel())
-
-    os.environ["VQNET_ADJOINT_MODE"] = "2"          # 仅分块: 任何被拒绝的步骤都会抛出异常
-    layer = QuantumLayerAdjoint(QModel())
-    y, dx, dtheta = run(layer)
-    print("last_execution_impl:", layer.last_execution_impl)
-    print("y =", np.round(y, 6))
-    print("max|dy| =", float(np.abs(y - ref_y).max()))
-    print("max|dx.grad| =", float(np.abs(dx - ref_dx).max()))
-    print("max|dtheta.grad| =", float(np.abs(dtheta - ref_dtheta).max()))
-
-
-    # last_execution_impl: cpp
-    # y = [1.425533 1.401409 1.419964]
-    # max|dy| = 4.76837158203125e-07
-    # max|dx.grad| = 2.551823854446411e-07
-    # max|dtheta.grad| = 1.471489667892456e-07
-
-
-VQNET_ADJOINT_MODE
----------------------------------------------------------------
-
-环境变量 ``VQNET_ADJOINT_MODE`` 选择 ``QuantumLayerAdjoint`` 使用的伴随执行路径。它在每次前向时读取, 可以在两次前向之间修改 ``os.environ``。
-
-* ``0``: 仅使用逐门 (per-op) 伴随路径, 分块路径关闭。
-* ``1`` (默认值,未设置或为空字符串): 优先使用分块路径; 某个步骤被分块路径拒绝时回退到逐门路径, 前向结果与梯度不受影响。
-* ``2``: 仅使用分块路径; 前向或反向被拒绝时抛出 ``RuntimeError``, 信息以 ``VQNET_ADJOINT_MODE=2 but`` 开头并带有被拒绝的原因。
-* 其他取值: 第一次前向时抛出 ``ValueError``。
-
-默认模式下, 下列情况会使分块路径拒绝该步骤并回退到逐门路径: 门不在分块路径的门表内 (例如自定义的门模块、作用在三个及以上量子比特上的 ``unitary``)、观测输出超过 16 个、线路中没有需要梯度的角度、初态不是 :math:`|0\cdots 0\rangle`、角度布局无法表达、态矢模拟器带有噪声信道。线路中存在屏障门时只有反向回退到逐门路径。需要查看某个线路为什么没有走分块路径时, 可以临时设置 ``VQNET_ADJOINT_MODE=2`` 查看异常信息。
-
-密度矩阵模拟器不读取该变量, 由 ``VQNET_DM_MODE`` 选择执行路径。
-
-.. code-block::
-
-    import os
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet import tensor
-    from pyvqnet.nn import Module
-    from pyvqnet.qnn.vqc import (
-        CNOT, MeasureAll, QMachine, QuantumLayerAdjoint, RY, unitary,
-    )
-    from pyvqnet.qnn.vqc.sv.common import tile_pass
-
-
-    class QModel(Module):
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(3, dtype=pyvqnet.kcomplex64)
-            self.measure = MeasureAll(obs={"Z0": 1})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            RY(trainable=False, wires=2)(params=x[:, [0]], q_machine=self.qm)
-            CNOT(wires=[2, 1])(q_machine=self.qm)
-            RY(trainable=False, wires=0)(params=x[:, [1]], q_machine=self.qm)
-            return self.measure(q_machine=self.qm)
-
-
-    def run(model, mode):
-        os.environ["VQNET_ADJOINT_MODE"] = str(mode)      # 每次前向时读取该环境变量
-        tile_pass.TILE_PASS_STATS.reset()
-        x = tensor.QTensor([[0.3, -0.2], [0.5, 0.1]])
-        x.requires_grad = True
-        layer = QuantumLayerAdjoint(model)
-        y = layer(x)
-        y.backward()
-        print(f"VQNET_ADJOINT_MODE={mode}: y={np.round(y.to_numpy().ravel(), 6)}, "
-              f"x.grad[:, 1]={np.round(x.grad.to_numpy()[:, 1], 6)}, "
-              f"last_execution_impl={layer.last_execution_impl}, "
-              f"tile_forward_calls={tile_pass.TILE_PASS_STATS.forward_calls}")
-
-
-    for mode in (0, 1, 2):
-        run(QModel(), mode)
-
-    # 非法的取值在第一次前向时抛出 ValueError
-    try:
-        run(QModel(), 3)
-    except ValueError as e:
-        print(f"ValueError: {e}")
-
-
-    # 分块路径不接纳的线路: 三比特的任意酉矩阵门
-    class ThreeWireUnitary(Module):
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(3, dtype=pyvqnet.kcomplex64)
-            self.mat = tensor.QTensor(np.eye(8, dtype=np.complex64) * 0.5)
-            self.measure = MeasureAll(obs={"Z0": 1})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            RY(trainable=False, wires=2)(params=x[:, [0]], q_machine=self.qm)
-            CNOT(wires=[2, 1])(q_machine=self.qm)
-            unitary(self.qm, [0, 1, 2], self.mat)
-            RY(trainable=False, wires=0)(params=x[:, [1]], q_machine=self.qm)
-            return self.measure(q_machine=self.qm)
-
-
-    print("--- tile 路径拒绝该步骤 ---")
-    run(ThreeWireUnitary(), 1)     # 回退到逐门 (per-op) 伴随路径, 结果仍然正确
-    try:
-        run(ThreeWireUnitary(), 2)  # 仅分块模式: 抛出异常并给出原因
-    except RuntimeError as e:
-        print(f"RuntimeError: {e}")
-
-
-    # VQNET_ADJOINT_MODE=0: y=[0.980067 0.995004], x.grad[:, 1]=[ 0.198669 -0.099833], last_execution_impl=None, tile_forward_calls=0
-    # VQNET_ADJOINT_MODE=1: y=[0.980067 0.995004], x.grad[:, 1]=[ 0.198669 -0.099833], last_execution_impl=cpp, tile_forward_calls=1
-    # VQNET_ADJOINT_MODE=2: y=[0.980067 0.995004], x.grad[:, 1]=[ 0.198669 -0.099833], last_execution_impl=cpp, tile_forward_calls=1
-    # ValueError: VQNET_ADJOINT_MODE must be 0 (per-op only), 1 (tile with fallback) or 2 (tile only), got '3'
-    # --- tile 路径拒绝该步骤 ---
-    # VQNET_ADJOINT_MODE=1: y=[0.245017 0.248751], x.grad[:, 1]=[ 0.049667 -0.024958], last_execution_impl=None, tile_forward_calls=0
-    # RuntimeError: VQNET_ADJOINT_MODE=2 but the tile forward declined: the gate plan cannot be compiled for the tile bytecode (gate 2 'unitary' is outside the table)
-
-
-分块方案的记录与重放
----------------------------------------------------------------
-
-分块路径第一次运行一个线路时需要一次记录 (record) 过程: 以只记录不执行的方式运行一次用户的 ``forward``, 得到门序列、角度和测量, 再规划窗口并编译 (``TILE_PASS_STATS.plan_calls`` 加 1)。之后的训练步骤在满足下列条件时直接重放 (replay) 已记录的方案, 不再运行 ``forward``:
-
-* 层输入 ``x`` 的批大小、数据类型、设备、形状、步长和 ``requires_grad`` 与记录时相同, 并且 ``forward`` 只接收 ``x`` 这一个参数。
-* 每个门的角度是层输入 ``x`` 的切片视图 (``x[:, k:k+1]`` 或 ``x[:, k]``, 通过函数形式的门接口传入, 例如 ``ry(q_machine, wires, params)``), 或者是模块的 ``Parameter`` (``trainable=True`` 的含参门)。
-* 没有设置 ``save_ir=True``, 前向过程中没有消耗随机数, 并且 ``VQNET_TILE_PLAN_CACHE`` 不为 ``0``。
-
-不满足重放条件时, 每一步都重新记录线路。若线路结构 (门、量子比特、角度槽的布局)、批大小、精度和设备都不变, 窗口方案本身仍然从缓存中命中 (``plan_calls`` 为 0, ``plan_hits`` 加 1), 此时只重复记录过程。每个模拟器最多缓存 8 个方案, 窗口方案的进程级缓存最多 64 项。下列写法会使得每一步都重新记录线路 (结果不受影响):
-
-* 角度写成 ``x[:, [k]]``: 列表索引得到的是副本, 不是输入的切片视图。
-* 角度通过门模块的 ``params`` 参数传入, 例如 ``RY(trainable=False, wires=0)(params=x[:, 0:1], q_machine=qm)``。
-* 角度由输入计算得到, 例如 ``x[:, 0:1] * 0.5``。
-* 角度是常量, 例如 ``ry(qm, 0, 0.4)``, 包括 ``U2`` 被替换后引入的常量角度 :math:`\pi/2`。这种情况默认还会输出一次警告, 内容为 ``the tile plan cache cannot replay this layer: an angle view is computed outside the layer input and the Parameters, so every step records the circuit again. ...``。
-
-批大小改变、调用 ``QuantumLayerAdjoint.invalidate_execution_plans()`` 或者设置了 ``VQNET_TILE_PLAN_CACHE=0`` 之后, 方案会被重新记录并重新规划。下面的例子展示记录、重放以及重新记录的时机。
-
-.. code-block::
-
-    import os
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet import tensor
-    from pyvqnet.nn import Module, ModuleList
-    from pyvqnet.qnn.vqc import (
-        CNOT, MeasureAll, QMachine, QuantumLayerAdjoint, RY, cnot, ry,
-    )
-    from pyvqnet.qnn.vqc.sv.common import tile_pass
-    from pyvqnet.qnn.vqc.sv.common.tile_window_plan import window_plan_cache_info
-
-    NUM_WIRES = 4
-
-
-    class QModel(Module):
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(NUM_WIRES, dtype=pyvqnet.kcomplex64)
-            self.rot = ModuleList([RY(trainable=True, wires=w, init_params=tensor.QTensor([[0.5]]))
-                                   for w in range(NUM_WIRES)])
-            self.measure = MeasureAll(obs={"Z0": 1})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            for wire in range(NUM_WIRES):
-                # 输入角度: 输入张量的切片视图, 分块路径据此重放已记录的方案
-                ry(self.qm, wire, x[:, wire:wire + 1])
-            for wire in range(NUM_WIRES - 1):
-                cnot(self.qm, [wire, wire + 1])
-            for wire in range(NUM_WIRES):
-                self.rot[wire](q_machine=self.qm)     # 可训练参数: 模块 Parameter
-            return self.measure(q_machine=self.qm)
-
-
-    def step(layer, batch, seed):
-        stats = tile_pass.TILE_PASS_STATS
-        stats.reset()
-        x = tensor.QTensor(np.random.RandomState(seed).randn(batch, NUM_WIRES).astype(np.float32))
-        x.requires_grad = True
-        y = layer(x)
-        print(f"batch={batch}: y.shape={tuple(y.shape)}, "
-              f"last_execution_impl={layer.last_execution_impl}, "
-              f"last_execution_mode={layer.qm.last_execution_mode}")
-        y.backward()
-        print(f"           plan_calls={stats.plan_calls}, plan_hits={stats.plan_hits}, "
-              f"forward_calls={stats.forward_calls}, backward_calls={stats.backward_calls}, "
-              f"decline_reason={stats.decline_reason!r}")
-
-
-    os.environ["VQNET_ADJOINT_MODE"] = "2"
-    layer = QuantumLayerAdjoint(QModel())
-    print("before any forward: last_execution_impl =", layer.last_execution_impl)
-    for batch, seed in ((4, 0), (4, 1), (4, 2), (8, 3), (4, 4)):
-        step(layer, batch, seed)
-    print("window plan cache:", window_plan_cache_info())
-
-    layer.invalidate_execution_plans()
-    step(layer, 4, 5)
-
-
-    # before any forward: last_execution_impl = None
-    # batch=4: y.shape=(4, 1), last_execution_impl=cpp, last_execution_mode=tile
-    #            plan_calls=1, plan_hits=0, forward_calls=1, backward_calls=1, decline_reason=''
-    # batch=4: y.shape=(4, 1), last_execution_impl=cpp, last_execution_mode=tile
-    #            plan_calls=0, plan_hits=0, forward_calls=1, backward_calls=1, decline_reason=''
-    # batch=4: y.shape=(4, 1), last_execution_impl=cpp, last_execution_mode=tile
-    #            plan_calls=0, plan_hits=0, forward_calls=1, backward_calls=1, decline_reason=''
-    # batch=8: y.shape=(8, 1), last_execution_impl=cpp, last_execution_mode=tile
-    #            plan_calls=1, plan_hits=0, forward_calls=1, backward_calls=1, decline_reason=''
-    # batch=4: y.shape=(4, 1), last_execution_impl=cpp, last_execution_mode=tile
-    #            plan_calls=0, plan_hits=1, forward_calls=1, backward_calls=1, decline_reason=''
-    # window plan cache: {'size': 1, 'hits': 1, 'misses': 1, 'evictions': 0, 'max_size': 64}
-    # batch=4: y.shape=(4, 1), last_execution_impl=cpp, last_execution_mode=tile
-    #            plan_calls=1, plan_hits=0, forward_calls=1, backward_calls=1, decline_reason=''
-
-
-VQNET_ADJOINT_ASSUME_LITERAL_ANGLES 与 VQNET_TILE_PLAN_CACHE
----------------------------------------------------------------
-
-``VQNET_ADJOINT_ASSUME_LITERAL_ANGLES``: 设为 ``1`` 表示用户声明: 既不属于层输入也不属于 ``Parameter`` 的角度都是不变的常量 (字面量); 对于密度矩阵模拟器, 还声明线路中噪声信道的参数 (``p``、``gamma``) 每一步保持不变。设置后含有常量角度 (包括 ``U2``) 的线路也可以重放方案。默认 (未设置) 时, 这类角度无法与由输入计算得到的角度区分, 分块路径输出一次警告并让每一步都重新记录线路。由输入计算得到并且带梯度的角度 (例如 ``x[:, k:k+1] * 0.5``) 即使设置了该变量也不能重放。
-
-``VQNET_TILE_PLAN_CACHE``: 设为 ``"0"`` 时关闭方案缓存, 每一步都重新记录线路并重新规划窗口; 其他取值 (默认) 打开缓存。
-
-.. code-block::
-
-    import os
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet import tensor
-    from pyvqnet.nn import Module
-    from pyvqnet.qnn.vqc import MeasureAll, QMachine, QuantumLayerAdjoint, cnot, phaseshift, ry
-    from pyvqnet.qnn.vqc.sv.common import tile_pass
-    from pyvqnet.qnn.vqc.sv.common.tile_window_plan import clear_window_plan_cache, plan_cache_enabled
-
-
-    class QModel(Module):
-        """一个角度来自输入切片, 另一个角度是常量字面量."""
-
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(3, dtype=pyvqnet.kcomplex64)
-            self.measure = MeasureAll(obs={"Z0": 1})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            ry(self.qm, 2, x[:, 0:1])
-            cnot(self.qm, [2, 1])
-            phaseshift(self.qm, 1, 0.3)          # 既不是输入的切片, 也不是 Parameter
-            ry(self.qm, 0, x[:, 1:2])
-            return self.measure(q_machine=self.qm)
-
-
-    def three_steps(label):
-        clear_window_plan_cache()
-        layer = QuantumLayerAdjoint(QModel())
-        trace = []
-        for step in range(3):
-            tile_pass.TILE_PASS_STATS.reset()
-            x = tensor.QTensor([[0.4, -0.2], [0.1, 0.5]])
-            x.requires_grad = True
-            y = layer(x)
-            y.backward()
-            stats = tile_pass.TILE_PASS_STATS
-            trace.append((stats.plan_calls, stats.plan_hits))
-        print(f"{label}: plan_cache_enabled={plan_cache_enabled()}, "
-              f"(plan_calls, plan_hits) per step = {trace}")
-
-
-    os.environ["VQNET_ADJOINT_MODE"] = "2"
-    os.environ.pop("VQNET_ADJOINT_ASSUME_LITERAL_ANGLES", None)
-    os.environ.pop("VQNET_TILE_PLAN_CACHE", None)
-    three_steps("default switches")
-
-    os.environ["VQNET_ADJOINT_ASSUME_LITERAL_ANGLES"] = "1"
-    three_steps("VQNET_ADJOINT_ASSUME_LITERAL_ANGLES=1")
-    os.environ.pop("VQNET_ADJOINT_ASSUME_LITERAL_ANGLES")
-
-    os.environ["VQNET_TILE_PLAN_CACHE"] = "0"
-    three_steps("VQNET_TILE_PLAN_CACHE=0")
-
-
-    # default switches: plan_cache_enabled=True, (plan_calls, plan_hits) per step = [(1, 0), (0, 1), (0, 1)]
-    # VQNET_ADJOINT_ASSUME_LITERAL_ANGLES=1: plan_cache_enabled=True, (plan_calls, plan_hits) per step = [(1, 0), (0, 0), (0, 0)]
-    # VQNET_TILE_PLAN_CACHE=0: plan_cache_enabled=False, (plan_calls, plan_hits) per step = [(1, 0), (1, 0), (1, 0)]
-
-
-观察分块路径的运行情况
----------------------------------------------------------------
-
-``QuantumLayerAdjoint`` 和 ``QMachine`` 上的下列属性说明最近一次分块执行的情况:
-
-* ``QuantumLayerAdjoint.last_execution_impl`` 与 ``qm.last_execution_impl``: 分块执行器驱动了前向之后为 ``"cpp"``; 初始值为 ``None``, 前向由 Python 逐门路径执行时保持为 ``None``。
-* ``qm.last_execution_mode``: 分块前向之后为 ``"tile"``。分块路径运行过一次之前该属性不存在。
-
-这两个属性记录的是最近一次分块前向, 之后的逐门前向不会清除它们。判断某一步是否走了分块路径, 以 ``TILE_PASS_STATS.reset()`` 之后 ``forward_calls`` 和 ``backward_calls`` 的增量为准。
-
-.. py:data:: pyvqnet.qnn.vqc.sv.common.tile_pass.TILE_PASS_STATS
-
-    分块路径的运行计数器 (进程内共用), ``reset()`` 将所有计数清零并把 ``decline_reason`` 置为空字符串。
-
-    * ``forward_calls`` / ``backward_calls``: 分块前向 / 反向核函数运行的次数。
-    * ``plan_calls`` / ``plan_hits``: 窗口方案的规划次数 / 缓存命中次数。
-    * ``encode_calls``: 方案字节码的编码次数。
-    * ``combine_calls`` / ``flat_calls``: 梯度汇总核函数的调用次数。
-    * ``decline_reason``: 最近一次未被采用的子步骤的原因, 没有这样的子步骤时为空字符串。
-
-    .. note::
-
-        前向走了分块路径不保证反向也走分块路径: 线路中存在屏障门时反向回退到逐门路径, ``backward_calls`` 不增加。``decline_reason`` 在分块路径正常运行时也可能非空, 它记录的是可选子步骤未被采用的原因; 整个步骤被拒绝的原因在仅分块模式 (``VQNET_ADJOINT_MODE=2``) 的 ``RuntimeError`` 信息中给出。
-
-.. py:function:: pyvqnet.qnn.vqc.sv.common.tile_window_plan.window_plan_cache_info()
-
-    返回窗口方案缓存的统计信息: ``{"size", "hits", "misses", "evictions", "max_size"}``。
-
-.. py:function:: pyvqnet.qnn.vqc.sv.common.tile_window_plan.clear_window_plan_cache()
-
-    清空窗口方案缓存并清零其命中/未命中计数。
 
 
 op_history_to_list
@@ -6565,199 +5952,6 @@ QNG
 
 .. _precompile_execution:
 
-预编译执行
----------------------------------------------------------------
-
-在 native 后端 (``pyvqnet`` 或 ``pyvqnet-ad``) 上, 态矢位于 CUDA 设备的 ``pyvqnet.qnn.vqc.QMachine`` 会自动把一次前向中的门记录下来而不是逐个执行: ``reset_states`` 打开一次记录, 线路末尾的 ``MeasureAll`` 触发执行。记录下的门序列先由 C++ 融合 pass 处理, 再交给融合执行器以一次调用运行, 记为 ``"cxx"``; 门或测量不能交给融合执行器时, 记录下的门按记录顺序通过逐门接口重放, 记为 ``"replay"``; 没有打开记录的线路逐门执行, 记为 ``"eager"``。预编译不需要用户开启: 满足条件的模拟器自动使用, 结果与梯度和逐门执行一致。
-
-.. note::
-
-    ``"cxx"`` 路径需要同时满足:
-
-    * 模拟器的态矢在 CUDA 设备上。CPU 上的态矢总是 ``"eager"``。
-    * 线路处于普通执行阶段: 没有调用 ``set_just_defined(True)`` 或 ``set_save_op_history_flag(True)``, 没有 ``save_ir=True``、量子比特重排 (``use_qr``)、张量网络、自定义通信器, 也没有打开 ``set_enable_decompose(True)``。``QuantumLayerAdjoint`` 的逐门前向不使用融合执行器。
-    * 线路以一个 ``MeasureAll`` 结束, 其 ``obs`` 是 Pauli 项的字典或列表, 系数为常数, 并且不含全为 ``I`` 的项。``MeasureAll(obs=PauliZ)`` 这种算符类的形式不能交给融合执行器。
-    * 记录的门都在融合执行器的门表中。
-
-    不满足后两条时按 ``"replay"`` 执行。测量之前读取态矢 (例如访问 ``qm.states``) 也会结束记录并逐门执行这些门。
-
-**门表**: 融合执行器直接运行 ``RX``、``RY``、``RZ``、``CRX``、``CRY``、``CRZ``、``CNOT``、``Hadamard``、``PauliX``、``PauliY``、``PauliZ``、``SWAP`` 以及作用在一个量子比特上的 ``unitary``。其他门 (例如 ``PhaseShift``、``U3``、``S``、``T``、``Toffoli``、作用在两个量子比特上的 ``unitary``) 使整个线路按 ``"replay"`` 执行。
-
-**融合规则**: ``"cxx"`` 路径依次使用 ``cancel_inverses`` (抵消相邻的自逆门对: ``H``、``X``、``Y``、``Z``、``CNOT``、``CZ``、``SWAP``)、``merge_rotations`` (合并相邻的同类型旋转门) 和 ``promote_fixed_rotations`` (把相邻的固定 Pauli 门并入同轴的旋转门, 例如 ``X`` 并入 ``RX``, 差一个全局相位)。``"replay"`` 路径另外使用 ``fuse_disjoint_layers`` 把不相交的门分组成融合核函数。记录的门超过 256 个时跳过分组规则。融合后的方案按记录下来的线路结构缓存 (最多 64 项), 结构相同的下一次前向直接复用。
-
-**关闭预编译**: 把态矢放在 CPU 上; 或者在调用 ``reset_states`` 之前调用 ``qm.set_save_op_history_flag(True)``; 或者设置模块开关 ``pyvqnet.qnn.vqc.sv.common.cxx_runner.CXX_RUNNER_AVAILABLE = False``。
-
-**执行模式切换**: ``reset_states`` 打开记录之后再切换执行模式 (例如 ``set_just_defined(True)``、``set_save_op_history_flag(True)``、进入 ``QuantumLayerAdjoint`` 的伴随前向) 会丢弃该记录, 并且下一个门调用抛出 ``RuntimeError: cxx_runner: a recording was open when another execution mode started ...``。需要在这些模式内调用 ``reset_states``。另外, 已安装的噪声策略不能作用于融合执行器记录的线路, ``pyvqnet.qnn.vqc.common.noise_policy.validate_execution_config`` 在门或测量入口抛出 ``RuntimeError``。
-
-.. py:function:: pyvqnet.qnn.vqc.sv.common.cxx_runner.last_execution(q_machine)
-
-    返回模拟器最近一次运行完的线路所走的执行路径: ``"cxx"``、``"replay"`` 或 ``"eager"``。
-
-    :param q_machine: ``QMachine`` 实例。
-    :return: 字符串。
-
-.. py:function:: pyvqnet.qnn.vqc.sv.common.cxx_runner.fused_plan_cache_stats()
-
-    返回融合方案缓存的计数: ``{"hits", "misses", "uncacheable", "evictions", "size", "max_size"}``。
-
-.. py:function:: pyvqnet.qnn.vqc.sv.common.cxx_runner.reset_fused_plan_cache()
-
-    清空融合方案缓存并清零计数。
-
-下面的例子需要在 GPU 上运行: 同一线路在关闭和打开融合执行器时的结果与梯度一致; 含有 ``CZ`` 的线路按 ``"replay"`` 执行。
-
-.. code-block::
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet import DEV_GPU_0
-    from pyvqnet.nn import Module
-    from pyvqnet.qnn.vqc import CNOT, CZ, MeasureAll, QMachine, RX, RY, RZ
-    from pyvqnet.qnn.vqc.sv.common import cxx_runner
-    from pyvqnet.tensor import QTensor, tensor
-
-
-    class Circuit(Module):
-        """RY / RX 层 + CNOT + 一个 RZ,测量两个输出列."""
-
-        def __init__(self, with_cz=False):
-            super().__init__()
-            self.qm = QMachine(3, dtype=pyvqnet.kcomplex64)
-            self.ry0 = RY(trainable=True, wires=0, init_params=tensor.QTensor([[0.4]]))
-            self.rx1 = RX(trainable=True, wires=1, init_params=tensor.QTensor([[1.1]]))
-            self.rz2 = RZ(trainable=True, wires=2, init_params=tensor.QTensor([[0.9]]))
-            self.with_cz = with_cz
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            self.ry0(q_machine=self.qm)
-            self.rx1(q_machine=self.qm)
-            CNOT(wires=[0, 1])(q_machine=self.qm)
-            if self.with_cz:
-                CZ(wires=[1, 2])(q_machine=self.qm)       # CZ 不在融合执行器的门表内
-            self.rz2(q_machine=self.qm)
-            return MeasureAll(obs={"Z0": 1.0, "Z1": 0.5})(q_machine=self.qm)
-
-
-    def run(model, x_data, device):
-        x = QTensor(x_data, requires_grad=True, device=device)
-        y = model(x)
-        y_data = y.to_numpy().ravel().copy()
-        tensor.sum(y).backward()
-        grads = {name: p.grad.to_numpy().ravel().copy() for name, p in model.named_parameters()}
-        return y_data, grads
-
-
-    x_data = np.array([[0.3, 0.1], [0.5, 0.2]], np.float32)
-
-    cpu = Circuit()
-    run(cpu, x_data, pyvqnet.DEV_CPU)
-    print("CPU         :", cxx_runner.last_execution(cpu.qm))
-
-    eager = Circuit().toGPU(DEV_GPU_0)
-    cxx = Circuit().toGPU(DEV_GPU_0)
-    cxx_runner.CXX_RUNNER_AVAILABLE = False            # 关闭融合执行器: 逐门执行
-    y_eager, g_eager = run(eager, x_data, DEV_GPU_0)
-    print("GPU, off    :", cxx_runner.last_execution(eager.qm))
-    cxx_runner.CXX_RUNNER_AVAILABLE = True             # 默认: 打开
-    y_cxx, g_cxx = run(cxx, x_data, DEV_GPU_0)
-    print("GPU, on     :", cxx_runner.last_execution(cxx.qm))
-    run(cxx, x_data, DEV_GPU_0)                        # 相同结构再运行一次: 命中融合方案缓存
-    print("fused plan cache:", cxx_runner.fused_plan_cache_stats())
-    print("max|dy| =", float(np.abs(y_cxx - y_eager).max()))
-    for name in g_cxx:
-        print(f"max|d{name}| =", float(np.abs(g_cxx[name] - g_eager[name]).max()))
-
-    refused = Circuit(with_cz=True).toGPU(DEV_GPU_0)
-    y_refused, _ = run(refused, x_data, DEV_GPU_0)
-    print("GPU, with CZ:", cxx_runner.last_execution(refused.qm))
-    print("max|dy| =", float(np.abs(y_refused - y_eager).max()))
-
-
-    # CPU         : eager
-    # GPU, off    : eager
-    # GPU, on     : cxx
-    # fused plan cache: {'hits': 1, 'misses': 1, 'uncacheable': 0, 'evictions': 0, 'size': 1, 'max_size': 64}
-    # max|dy| = 0.0
-    # max|dry0.params| = 0.0
-    # max|drx1.params| = 0.0
-    # max|drz2.params| = 0.0
-    # GPU, with CZ: replay
-    # max|dy| = 0.0
-
-
-PrecompileNotSupported
----------------------------------------------------------------
-
-.. py:class:: pyvqnet.qnn.vqc.PrecompileNotSupported
-
-    ``RuntimeError`` 的子类。张量网络模块 ``pyvqnet.qnn.vqc.tn.native.TNQModule`` 和 ``pyvqnet.qnn.vqc.tn.torch.TNQModule`` 在第一次调用时先记录线路再编译 (``use_jit=True``)。线路无法被记录时抛出该异常, 不会回退到逐门执行; 每次调用都会重新尝试记录并再次抛出。
-
-    无法被记录的情况:
-
-    * 门参数不是注册的 ``Parameter`` (赋值为模块属性的 ``trainable=True`` 的门或 ``Parameter``)、直接传入的输入列 (``x[k]``) 或常量。由模块输入计算得到的角度 (``x * x``、缩放或重组的特征) 不能被记录。
-    * 使用 ``VQC_IQPEmbedding`` 这类内部角度由输入计算得到的接口。
-    * JIT 编译失败并且关闭 JIT 重试也失败, 信息以 ``TN JIT recording failed`` 开头。
-
-    遇到该异常时, 可以把该线路放在不带 JIT 的 ``TNQMachine`` 上逐门执行, 或者把计算得到的角度作为额外的输入列传给 ``TNQModule``。
-
-    Example::
-
-        # 没有可用 GPU 时设置 JAX_PLATFORMS=cpu, 避免 jax 的 CUDA 插件输出报错信息
-
-        import numpy as np
-        import pyvqnet
-        pyvqnet.backends.set_backend("pyvqnet")
-        from pyvqnet.qnn.vqc import PrecompileNotSupported
-        from pyvqnet.tensor import QTensor
-        from pyvqnet.qnn.vqc.tn.native import Probability, RX, TNQMachine, TNQModule, VQC_IQPEmbedding
-
-
-        class Recordable(TNQModule):
-            """角度是直接的输入列 (x[0]) 和模块 Parameter: 可以被记录并编译."""
-
-            def __init__(self):
-                super().__init__()
-                self.device = TNQMachine(2, dtype=pyvqnet.kcomplex64)
-                self.g = RX(True, init_params=0.3, wires=0)      # 注册为模块属性的可训练门
-                self.measure = Probability(wires=[0])
-
-            def forward(self, x, *args, **kwargs):
-                self.device.reset_states(x.shape[0])
-                RX(trainable=False, wires=1)(params=x[0], q_machine=self.device)
-                self.g(q_machine=self.device)
-                return self.measure(q_machine=self.device)
-
-
-        class NotRecordable(TNQModule):
-            """VQC_IQPEmbedding 的两比特门角度由输入计算得到: 无法被记录."""
-
-            def __init__(self):
-                super().__init__()
-                self.device = TNQMachine(3, dtype=pyvqnet.kcomplex64)
-                self.measure = Probability(wires=[0, 2])
-
-            def forward(self, x, *args, **kwargs):
-                self.device.reset_states(x.shape[0])
-                VQC_IQPEmbedding(x, q_machine=self.device)
-                return self.measure(q_machine=self.device)
-
-
-        module = Recordable()
-        x = QTensor(np.array([[0.4, 0.5]], np.float32), requires_grad=True)
-        y = module(x)
-        print("compiled:", module._jit_compiled, "use_jit:", module.use_jit, "y:", np.round(y.to_numpy(), 6))
-
-        try:
-            NotRecordable()(QTensor(np.array([[0.4, 0.5, 0.6]], np.float32), requires_grad=True))
-        except PrecompileNotSupported as e:
-            print(f"PrecompileNotSupported: {e}")
-
-
-        # compiled: True use_jit: True y: [[0.977668 0.022332]]
-        # PrecompileNotSupported: TN interface 'VQC_IQPEmbedding' requires eager execution: its gate angles are computed from the module input (input-derived arithmetic), which the JIT recorder cannot replay. A TNQModule records its circuit before running it, and this interface cannot be recorded: keep it on a bare TNQMachine (eager per-gate execution), or hand the gate angles over as input columns, module parameters or plain constants.
-
-
 QNSPSAOptimizer
 ---------------------------------------------------------------
 
@@ -6938,7 +6132,8 @@ QNSPSAOptimizer
 
     ``summarize_trainability`` 用这四个阈值标记风险: ``log(平均梯度方差)`` 对 ``log(量子比特数)`` 的最小二乘斜率不超过 ``RISK_SLOPE_HIGH`` 或者平均梯度方差小于 ``RISK_VARIANCE_HIGH`` 时为 ``"high"``; 斜率不超过 ``RISK_SLOPE_MEDIUM`` 或者平均梯度方差小于 ``RISK_VARIANCE_MEDIUM`` 时为 ``"medium"``; 否则为 ``"low"``。
 
-.. py:class:: pyvqnet.qnn.vqc.diagnostics.TrainabilityConfig(ansatz, n_qubits, depth, noise, strength, trajectories, seeds, dtype=pyvqnet.kcomplex64, device=pyvqnet.DEV_CPU, state_storage=None)
+
+.. py:class:: pyvqnet.qnn.vqc.diagnostics.TrainabilityConfig(ansatz, n_qubits, depth, noise, strength, trajectories, seeds, dtype=pyvqnet.kcomplex64, device=pyvqnet.DEV_CPU)
 
     扫描矩阵中的一个配置点 (不可变的 dataclass)。种子同时决定参数初始化的取值和噪声的随机序列。
 
@@ -6951,7 +6146,6 @@ QNSPSAOptimizer
     :param seeds: 随机种子的元组, 不能为空。
     :param dtype: ``pyvqnet.kcomplex64`` 或 ``pyvqnet.kcomplex128``。默认值: ``pyvqnet.kcomplex64``。
     :param device: 运行设备。默认值: ``pyvqnet.DEV_CPU``。
-    :param state_storage: 态矢的存储类型, 可选 ``pyvqnet.kcomplex32``; 默认值: ``None``。
     :return: 配置对象。取值不合法时抛出 ``ValueError``。
 
 .. py:function:: pyvqnet.qnn.vqc.diagnostics.quick_trainability_config(ansatz, seeds=(0, 1, 2))
@@ -6977,7 +6171,6 @@ QNSPSAOptimizer
     :param configs: ``TrainabilityConfig`` 的可迭代对象, 不能为空。
     :param samples_per_seed: 每个种子的梯度系数个数, 会向上取整到完整的参数点。默认值: 1。
     :param bootstrap_replicates: 计算方差相对标准误 (``rse``) 的 bootstrap 重抽样次数。默认值: 200。
-    :return: 字典列表, 每个 (配置, 种子) 一项。字典的键为 ``ansatz``、``n_qubits``、``depth``、``noise``、``strength``、``trajectories``、``seed``、``n_parameters``、``n_points``、``n_coefficients``、``samples_per_seed``、``grad_variance``、``grad_variance_mean_marginal``、``grad_kurtosis_excess``、``effective_n``、``rse``、``mean_gradient``; 配置设置了 ``state_storage`` 时另有 ``state_storage``。
 
 .. py:function:: pyvqnet.qnn.vqc.diagnostics.summarize_trainability(rows)
 
@@ -7048,7 +6241,6 @@ QNSPSAOptimizer
 
 
     # ('hardware_efficient', 'strongly_entangling')
-    # TrainabilityConfig(ansatz='hardware_efficient', n_qubits=4, depth=1, noise=None, strength=0.0, trajectories=32, seeds=(0, 1), dtype=complex64, device=device(type='cpu'), state_storage=None)
     # 8 ['ansatz', 'depth', 'effective_n', 'grad_kurtosis_excess', 'grad_variance', 'grad_variance_mean_marginal', 'mean_gradient', 'n_coefficients', 'n_parameters', 'n_points', 'n_qubits', 'noise', 'rse', 'samples_per_seed', 'seed', 'strength', 'trajectories']
     # hardware_efficient 4 0.0168729 medium -2.171
     # hardware_efficient 6 0.00699567 medium -2.171
@@ -7059,7 +6251,6 @@ QNSPSAOptimizer
     # seed_precision : Treat the seed mean as resolved to +/-368.8% on average; add seeds or --samples-per-seed before comparing sub-10% differences.
     # risk_summary : 0 of 4 measured configurations are high risk; the smallest gradient variance is 0.003771 at strongly_entangling n=6 depth=1 noise=none trajectories=32.
     # (4, 1)
-    # TrainabilityConfig(ansatz='hardware_efficient', n_qubits=4, depth=2, noise='depolarizing', strength=0.05, trajectories=128, seeds=(0, 1, 2), dtype=complex64, device=device(type='cpu'), state_storage=None)
     # -3.0 0.001
 
 ``pyvqnet.qnn.vqc.diagnostics`` 同时提供生成完整报告的命令行脚本 ``pyVQNet/examples/qml_alg/trainability_report.py`` (``--quick`` 使用小规模矩阵)。
@@ -9518,87 +8709,6 @@ QInfoMeasurement
     :param name: 模块的名字,默认:""。
     :return: 一个 QInfoMeasurement 测量方法实例。测量结果的形状为 [b],其中 b 为 ``TNQMachine.reset_states(b)`` 的批处理大小。
 
-    Example::
-
-        import pyvqnet
-        pyvqnet.backends.set_backend("pyvqnet")
-        import numpy as np
-        from pyvqnet.qnn.vqc.tn.native import (
-            TNQModule, TNQMachine, QInfoMeasurement, vqc_rotcircuit, RY, CNOT, PauliX, qcircuit,
-        )
-        from pyvqnet.qnn.vqc import rx, ry
-        from pyvqnet.tensor import QTensor, tensor
-        from pyvqnet.nn import Parameter
-
-        bsz = 3
-        H = np.array([[8, 4, 0, -6], [4, 0, 4, 0], [0, 4, 8, 0], [-6, 0, 0, 0]])
-
-
-        class QModel(TNQModule):
-            def __init__(self, num_wires, dtype):
-                super(QModel, self).__init__()
-                rot_param = Parameter((3,))
-                rot_param.copy_value_from(tensor.QTensor([-0.5, 1, 2.3]))
-                self.rot_param = rot_param
-                self.qm = TNQMachine(num_wires, dtype=dtype)
-                self.ry_layer2 = RY(trainable=True, wires=0, init_params=tensor.QTensor([-0.5]))
-                self.xlayer = PauliX(wires=0)
-                self.cnot = CNOT(wires=[0, 1])
-                self.measure = QInfoMeasurement("expectation", obs={'wires': (1, 0), 'observables': tensor.to_tensor(H)})
-
-            def forward(self, x, *args, **kwargs):
-                self.qm.reset_states(x.shape[0])
-                rx(q_machine=self.qm, wires=0, params=x[1])
-                ry(q_machine=self.qm, wires=1, params=x[0])
-                self.xlayer(q_machine=self.qm)
-                vqc_rotcircuit(self.qm, 1, self.rot_param)
-                self.ry_layer2(q_machine=self.qm)
-                self.cnot(q_machine=self.qm)
-                return self.measure(q_machine=self.qm)
-
-
-        input_x = tensor.arange(1, bsz * 2 + 1, dtype=pyvqnet.kfloat32).reshape([bsz, 2])
-        input_x.requires_grad = True
-
-        qunatum_model = QModel(num_wires=2, dtype=pyvqnet.kcomplex64)
-
-        batch_y = qunatum_model(input_x)
-        batch_y.backward(pyvqnet.tensor.ones_like(batch_y))
-        print(batch_y)
-        print(input_x.grad)
-        print(qunatum_model.ry_layer2.params.grad)
-        print(qunatum_model.rot_param.grad)
-
-        Z = np.array([[1.0, 0.0], [0.0, -1.0]])
-        qm = TNQMachine(2)
-        qm.reset_states(1)
-        qcircuit.ry(q_machine=qm, wires=1, params=QTensor([[0.4]]))
-        qcircuit.cnot(q_machine=qm, wires=[1, 0])
-        print(QInfoMeasurement("purity", wires=[0])(q_machine=qm))
-        print(QInfoMeasurement("variance", obs=Z, wires=[0])(q_machine=qm))
-        try:
-            QInfoMeasurement("entropy", wires=[0])(q_machine=qm)
-        except NotImplementedError as e:
-            print(type(e).__name__)
-
-        # [5.379823 ,7.1294165,0.7028296]
-        # <QTensor [3] DEV_CPU float32>
-        # [[-1.3423377, 5.311905 ],
-        #  [-2.0510893,-2.0441792],
-        #  [-0.9808328, 0.9307353]]
-        # <QTensor [3, 2] DEV_CPU float32>
-        # [[-2.3934531]]
-        # <QTensor [1, 1] DEV_CPU float32>
-        # [-0.4425026, 3.3497314, 3.6554477]
-        # <QTensor [3] DEV_CPU float32>
-        # [0.9241767]
-        # <QTensor [1] DEV_CPU float32>
-        # [0.1516466]
-        # <QTensor [1] DEV_CPU float32>
-        # NotImplementedError
- 
-
-
 常见量子线路模版
 --------------------------------------------------
 
@@ -10957,21 +10067,21 @@ kraus_builder
 * ``Samples(wires=None, obs=None, shots=1, name="")`` 对每个样本,从它当前的概率分布中有放回地抽取 ``shots`` 个样本,返回 int64 的 ``[batchsize, shots, len(wires)]``。随机数来自后端的默认随机数生成器: ``pyvqnet.utils.set_random_seed(seed)`` 重置该随机流,之后的第一次采样结果相同,连续调用则依次前进。在 ``readout(..., at_measurement=True)`` 之后调用时,先把读出矩阵折算进概率再采样。
 
 
-噪声策略
+噪声模型
 ============================================================
 
-噪声策略把一组通道规则安装到模拟器上,由引擎在匹配的逻辑门之后(``after_gate``)以及每次测量之前(``before_measurement``)自动作用通道,与在相同位置手工调用通道函数逐位等价。一台模拟器最多安装一个策略。本节的类与函数从 ``pyvqnet.qnn.vqc.common.noise_policy`` 导入。
+噪声模型把一组通道规则安装到模拟器上,由引擎在匹配的逻辑门之后(``after_gate``)以及每次测量之前(``before_measurement``)自动作用通道,与在相同位置手工调用通道函数逐位等价。一台模拟器最多安装一个模型。本节的类与函数从 ``pyvqnet.qnn.vqc.common.noise_model`` 导入。
 
-策略中可用的通道是 ``depolarizing``, ``decoherence``, ``bit_flip`` 与 ``readout``。
+模型中可用的通道是 ``depolarizing``, ``decoherence``, ``bit_flip`` 与 ``readout``。
 
 .. warning::
 
-    策略依赖逐门注入通道的执行路径。张量网络模拟器,以及 C++ 录制器已打开的模拟器不能使用启用的策略: ``install`` 抛出 ``RuntimeError``,或在此后的 ``reset_states`` 处抛出 ``RuntimeError``。态在 CUDA 设备上的态矢模拟器在 ``reset_states`` 时会打开该录制,因此噪声策略只在 CPU 的态矢模拟器上可用。``fused_*`` 系列融合门不经过逐门注入的入口,在安装了启用策略的模拟器上调用它们会抛出 ``RuntimeError``。
+    模型依赖逐门注入通道的执行路径。张量网络模拟器不能使用启用的模型。态矢与密度矩阵模拟器支持模型；在 CUDA 态矢模拟器上，启用模型后线路不再交给 C++ 录制器，门逐个执行。``fused_*`` 系列融合门不经过逐门注入入口，在安装了启用模型的模拟器上调用会抛出 ``RuntimeError``。
 
 NoiseRule
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.common.noise_policy.NoiseRule(channel, params, gate_names=("*",), qubits=("*",), position="after_gate")
+.. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseRule(channel, params, gate_names=("*",), qubits=("*",), position="after_gate")
 
     一条通道规则: 把一个通道作用到与它匹配的逻辑门(``position="after_gate"``)或测量(``position="before_measurement"``)上。不可变的 dataclass。
 
@@ -10987,77 +10097,61 @@ NoiseRule
 
     ``before_measurement`` 规则在每次测量之前、对测量的比特应用一次: ``Samples`` 与 ``Probability`` 是它们的 ``wires``; ``MeasureAll`` 是观测量中带 ``Z`` 的比特,且要求观测量中非零的项都只由 ``Z`` 与 ``I`` 组成,否则不注入通道;其他测量不注入通道。
 
-    Example::
-
-        from pyvqnet.qnn.vqc.common.noise_policy import NoiseRule
-
-        rule = NoiseRule(channel="depolarizing", params={"p": 0.02}, gate_names="RY", qubits=[0, 2])
-        # 门名转为小写, qubits 规范化为元组
-        print(rule)
-
-        # NoiseRule(channel='depolarizing', params={'p': 0.02}, gate_names=('ry',), qubits=(0, 2), position='after_gate')
-        try:
-            NoiseRule(channel="depolarizing", params={"p": 0.02}, position="before_gate")
-        except ValueError as error:
-            print(error)
-
-        # unsupported noise policy position 'before_gate'; expected one of ['after_gate', 'before_measurement']
-
-NoisePolicy
+NoiseModel
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.common.noise_policy.NoisePolicy(rules, enabled=True)
+.. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseModel(rules, enabled=True)
 
     一个有序的规则集合(不可变的 dataclass)。门与测量的入口按规则顺序依次应用其中启用的规则。
 
     :param rules: ``NoiseRule`` 的序列,按顺序应用;可以为空。
-    :param enabled: 为 ``False`` 时策略被安装但不注入任何通道,默认值 ``True``。
+    :param enabled: 为 ``False`` 时模型被安装但不注入任何通道,默认值 ``True``。
 
     .. py:method:: to_json()
 
-        把策略序列化为 JSON 字符串。
+        把模型序列化为 JSON 字符串。
 
         :return: JSON 字符串。
 
     .. py:method:: from_dict(data)
 
-        类方法。从字典构造策略,是严格的解析器: 未知的键、缺失的 ``"rules"``、不是 ``bool`` 的 ``"enabled"`` 都抛出 ``ValueError``。``"rules"`` 是规则的列表,每条规则是只含 ``"channel"``, ``"params"``, ``"gate_names"``, ``"qubits"``, ``"position"`` 的映射,其中 ``"channel"`` 与 ``"params"`` 必填。
+        类方法。从字典构造模型,是严格的解析器: 未知的键、缺失的 ``"rules"``、不是 ``bool`` 的 ``"enabled"`` 都抛出 ``ValueError``。``"rules"`` 是规则的列表,每条规则是只含 ``"channel"``, ``"params"``, ``"gate_names"``, ``"qubits"``, ``"position"`` 的映射,其中 ``"channel"`` 与 ``"params"`` 必填。
 
-        :param data: 策略的字典。
-        :return: NoisePolicy。
+        :param data: 模型的字典。
+        :return: NoiseModel。
 
     .. py:method:: from_json(text)
 
-        类方法。从 JSON 字符串构造策略,格式要求与 ``from_dict`` 相同。
+        类方法。从 JSON 字符串构造模型,格式要求与 ``from_dict`` 相同。
 
         :param text: JSON 字符串。
-        :return: NoisePolicy。
+        :return: NoiseModel。
 
     Example::
 
         import numpy as np
         from pyvqnet.qnn.vqc import QMachine, Probability, depolarizing, readout, ry, cnot
-        from pyvqnet.qnn.vqc.common.noise_policy import NoisePolicy, NoiseRule, install, uninstall, active_config
+        from pyvqnet.qnn.vqc.common.noise_model import NoiseModel, NoiseRule, set_noise_model, clear_noise_model, get_noise_model
 
-        policy = NoisePolicy(rules=(
+        model = NoiseModel(rules=(
             NoiseRule(channel="depolarizing", params={"p": 0.02}, gate_names="ry"),
             NoiseRule(channel="readout", params={"matrix": ((0.85, 0.15), (0.25, 0.75))},
                       position="before_measurement"),
         ))
 
-        # 策略自动注入: 每个 ry 之后、每次测量之前
+        # 模型自动注入: 每个 ry 之后、每次测量之前
         qm = QMachine(2)
         qm.set_noise_seed(13)
-        install(qm, policy)
+        set_noise_model(qm, model)
         qm.reset_states(512)                   # 512 条轨迹
         ry(q_machine=qm, wires=0, params=0.3)
         cnot(q_machine=qm, wires=[0, 1])
         ry(q_machine=qm, wires=1, params=0.5)
         auto = Probability(wires=[0, 1])(q_machine=qm).to_numpy()
-        print(active_config(qm) is policy)
+        print(get_noise_model(qm) is model)
 
         # True
-        uninstall(qm)
+        clear_noise_model(qm)
 
         # 等价的手工写法: 在相同位置显式调用通道
         qm = QMachine(2)
@@ -11077,50 +10171,50 @@ NoisePolicy
         print(auto.mean(axis=0))
 
         # [0.64453125 0.15625    0.14648438 0.05273438]
-        print(policy.to_json())
+        print(model.to_json())
 
         # {"enabled": true, "rules": [{"channel": "depolarizing", "gate_names": ["ry"], "params": {"p": 0.02}, "position": "after_gate", "qubits": ["*"]}, {"channel": "readout", "gate_names": ["*"], "params": {"matrix": [[0.85, 0.15], [0.25, 0.75]]}, "position": "before_measurement", "qubits": ["*"]}]}
-        print(NoisePolicy.from_json(policy.to_json()) == policy)
+        print(NoiseModel.from_json(model.to_json()) == model)
 
         # True
 
-install
+set_noise_model
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.common.noise_policy.install(q_machine, config)
+.. py:function:: pyvqnet.qnn.vqc.common.noise_model.set_noise_model(q_machine, config)
 
-    把策略 ``config`` 安装到 ``q_machine`` 上,替换此前安装的策略。此后的逻辑门与测量按 ``config`` 注入通道。
+    把模型 ``config`` 安装到 ``q_machine`` 上,替换此前安装的模型。此后的逻辑门与测量按 ``config`` 注入通道。
 
     :param q_machine: 量子虚拟机设备。
-    :param config: 要安装的 ``NoisePolicy``。
-    :return: None。 ``config`` 处于启用状态而该模拟器的执行路径会绕过策略时抛出 ``RuntimeError``。
+    :param config: 要安装的 ``NoiseModel``。
+    :return: None。 ``config`` 处于启用状态而该模拟器的执行路径会绕过模型时抛出 ``RuntimeError``。
 
-uninstall
+clear_noise_model
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.common.noise_policy.uninstall(q_machine)
+.. py:function:: pyvqnet.qnn.vqc.common.noise_model.clear_noise_model(q_machine)
 
-    卸载 ``q_machine`` 上的策略,此后的逻辑门与测量不再注入通道。
+    卸载 ``q_machine`` 上的模型,此后的逻辑门与测量不再注入通道。
 
     :param q_machine: 量子虚拟机设备。
     :return: None。
 
-active_config
+get_noise_model
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.common.noise_policy.active_config(q_machine)
+.. py:function:: pyvqnet.qnn.vqc.common.noise_model.get_noise_model(q_machine)
 
-    返回 ``q_machine`` 上安装的 ``NoisePolicy``,没有安装时返回 ``None``。
+    返回 ``q_machine`` 上安装的 ``NoiseModel``,没有安装时返回 ``None``。
 
     :param q_machine: 量子虚拟机设备。
-    :return: 已安装的 ``NoisePolicy`` 或 ``None``。
+    :return: 已安装的 ``NoiseModel`` 或 ``None``。
 
-validate_execution_config
+check_noise_model_supported
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.common.noise_policy.validate_execution_config(q_machine)
+.. py:function:: pyvqnet.qnn.vqc.common.noise_model.check_noise_model_supported(q_machine)
 
-    检查 ``q_machine`` 上安装的策略能否被它的执行路径执行: 没有安装策略或策略未启用时什么都不做;策略已启用而执行路径会绕过它时抛出 ``RuntimeError``。逻辑门与测量的入口在执行前都会调用它。
+    检查 ``q_machine`` 上安装的模型能否被它的执行路径执行: 没有安装模型或模型未启用时什么都不做;模型已启用而执行路径会绕过它时抛出 ``RuntimeError``。逻辑门与测量的入口在执行前都会调用它。
 
     :param q_machine: 量子虚拟机设备。
     :return: None。
@@ -11128,29 +10222,29 @@ validate_execution_config
     Example::
 
         from pyvqnet.qnn.vqc import QMachine
-        from pyvqnet.qnn.vqc.common.noise_policy import (
-            NoisePolicy, NoiseRule, install, uninstall, active_config, validate_execution_config,
+        from pyvqnet.qnn.vqc.common.noise_model import (
+            NoiseModel, NoiseRule, set_noise_model, clear_noise_model, get_noise_model, check_noise_model_supported,
         )
 
         qm = QMachine(2)
-        # 未安装策略
-        print(active_config(qm))
+        # 未安装模型
+        print(get_noise_model(qm))
 
         # None
 
-        policy = NoisePolicy(rules=(NoiseRule(channel="bit_flip", params={"p": 0.01}),))
-        install(qm, policy)                   # 替换此前安装的策略
-        print(active_config(qm) is policy)
+        model = NoiseModel(rules=(NoiseRule(channel="bit_flip", params={"p": 0.01}),))
+        set_noise_model(qm, model)                   # 替换此前安装的模型
+        print(get_noise_model(qm) is model)
 
         # True
-        validate_execution_config(qm)         # 这台模拟器能执行该策略: 不抛出
+        check_noise_model_supported(qm)         # 这台模拟器能执行该模型: 不抛出
 
-        install(qm, NoisePolicy(rules=policy.rules, enabled=False))
-        print(active_config(qm).enabled)
+        set_noise_model(qm, NoiseModel(rules=model.rules, enabled=False))
+        print(get_noise_model(qm).enabled)
 
         # False
-        uninstall(qm)
-        print(active_config(qm))
+        clear_noise_model(qm)
+        print(get_noise_model(qm))
 
         # None
 
@@ -11169,14 +10263,15 @@ validate_execution_config
 模拟器有两条执行路径:
 
 * 逐门执行: 逻辑门按 ``rho -> U rho U^\dagger`` 逐个作用,用普通的自动微分(``backward()``)求梯度。这是直接运行模型时的路径。
-* 分块(tile)路径: 把 ``QMachine`` 所在的模型包进 ``QuantumLayerAdjoint`` 之后,引擎先录制线路,再把 ``rho`` 展开成 ``2n`` 个比特上的态矢,交给分块执行器完成前向与反向;噪声通道作为通道记录,与门交错编入同一个执行计划。是否走这条路径由环境变量 ``VQNET_DM_MODE`` 控制。
 
 态包含 ``4**n`` 个复数元素。比特数没有固定的上限,只受内存限制: ``complex64`` 下每个样本 ``n = 8`` 约 0.5 MB, ``n = 12`` 约 134 MB, ``n = 14`` 约 2 GB。
 
 QMachine(pyvqnet 后端)
+
+.. py:class:: pyvqnet.qnn.vqc.dm.native.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
+
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.dm.native.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False, state_storage=None)
 
     ``pyvqnet`` 后端的精确密度矩阵模拟器。 ``pyvqnet.qnn.vqc.dm.native.DensityMatrixQMachine`` 是它的别名。 ``states`` 属性是形状为 ``[batch, 2**num_wires, 2**num_wires]`` 的密度矩阵。
 
@@ -11187,7 +10282,6 @@ QMachine(pyvqnet 后端)
     :param num_wires: 量子比特数。
     :param dtype: 计算数据类型, ``pyvqnet.kcomplex64`` (默认值)或 ``pyvqnet.kcomplex128``,对应的参数精度分别是 ``pyvqnet.kfloat32`` 与 ``pyvqnet.kfloat64``。
     :param save_ir: 是否保存 OriginIR,默认值 False。逐门执行的逻辑门不写入 OriginIR 与 ``op_history``,因此该开关只生成 ``QINIT``/``CREG`` 头。
-    :param state_storage: 态的存储数据类型,默认值 None(与 ``dtype`` 相同)。传入 ``pyvqnet.kcomplex32`` 时态以 complex32 存储,计算仍在 complex64 下进行。
     :return: 精确密度矩阵模拟器。
 
     Example::
@@ -11249,7 +10343,7 @@ QMachine(pyvqnet 后端)
 QMachine(torch 后端)
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.dm.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False, state_storage=None)
+.. py:class:: pyvqnet.qnn.vqc.dm.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
 
     ``torch`` 后端的精确密度矩阵模拟器,继承自 ``pyvqnet.nn.torch.TorchModule``。 ``pyvqnet.qnn.vqc.dm.torch.DensityMatrixQMachine`` 是它的别名。构造参数与 ``pyvqnet.qnn.vqc.dm.native.QMachine`` 相同。 ``states`` 与测量结果是 ``torch.Tensor``,梯度由 ``torch`` 的自动微分计算。
 
@@ -11379,7 +10473,7 @@ QMachine(torch 后端)
 
     # 0.6118737498275908
 
-``readout(..., at_measurement=True)`` 在密度矩阵模拟器上不做折算: 任何测量都在测量边界把它作为精确通道作用到态上。``NoisePolicy`` 在逐门执行时同样可用。
+``readout(..., at_measurement=True)`` 在密度矩阵模拟器上不做折算: 任何测量都在测量边界把它作为精确通道作用到态上。``NoiseModel`` 在逐门执行时同样可用。
 
 .. code-block::
 
@@ -11469,126 +10563,20 @@ QMachine(torch 后端)
 
     # -0.5153741497901528
 
-把模型包进 ``QuantumLayerAdjoint`` 之后,密度矩阵线路可以通过分块路径求梯度。录制时每个门写成 ket 与 bra 两条记录: ket 一侧作用在比特 ``w`` 上,bra 一侧作用在镜像比特 ``w + n`` 上、矩阵是 ``conj(U)``,最终得到的 ``2n`` 比特态矢就是 ``vec(rho)``;测量成为它的伴随行;噪声通道作为通道记录与门交错编入同一个执行计划,反向回卷时 ket 一侧乘通道超算符的逆,bra 一侧乘它的伴随。
-
-.. warning::
-
-    不能直接把密度矩阵模拟器置于 adjoint 模式( ``reset_states`` 会抛出 ``ValueError``),密度矩阵的伴随梯度只能通过 ``QuantumLayerAdjoint`` 使用。
-
-``VQNET_DM_MODE`` 控制密度矩阵模拟器在 ``QuantumLayerAdjoint`` 中的执行方式,每次前向时读取,需要在前向之前设置。
-
-.. csv-table::
-    :header: "取值", "含义"
-    :widths: 14, 86
-
-    "``0``", "只逐门执行,分块路径不运行。"
-    "``1``", "默认值(未设置时)。优先走分块路径;某一步被分块路径拒绝时,整层改为逐门执行,数值与梯度不变。"
-    "``2``", "只允许分块路径。某一步被拒绝时抛出 ``RuntimeError``,错误信息给出被拒绝的原因。"
-
-取 ``0``, ``1``, ``2`` 之外的值时抛出 ``ValueError``。 ``VQNET_ADJOINT_MODE`` 只控制态矢模拟器,不影响密度矩阵模拟器。在 ``pyvqnet.no_grad()`` 下的前向不需要梯度,即使在取值 ``2`` 下也不算被拒绝。
-
-分块路径拒绝某一步的常见原因:
-
-* 门不在分块执行器的字节码表内。2.18.3 的函数形式中, ``iswap``, ``isingxy``, ``cswap``, ``controlledphaseshift``, ``multicontrolledx``, ``multi_control_rz``, ``qft`` 与 ``unitary`` 属于这种情况。
-* 测量的输出不可导(例如 ``Samples``),没有伴随行。
-* 通道的超算符奇异或病态,无法求逆回卷,例如 ``readout`` 以及 ``gamma == 1`` 的 ``amplitude_damping``。
-* 模拟器上安装了启用的 ``NoisePolicy``。分块路径只录制门与通道,不录制策略规则,此时策略在逐门执行的回退中生效。
-
-带有噪声通道的一步默认在每次前向时重新录制,并提示 ``the tile plan cache cannot replay this layer``。通道强度如果是常量,可以设置 ``VQNET_ADJOINT_ASSUME_LITERAL_ANGLES=1``,此后这一步可以回放缓存的执行计划。
-
-.. code-block::
-
-    import os
-    import numpy as np
-    import pyvqnet
-    from pyvqnet.qnn.vqc import MeasureAll, QuantumLayerAdjoint
-    from pyvqnet.qnn.vqc.dm.native import QMachine, ry, cnot, rz, iswap
-    from pyvqnet.tensor import QTensor
-
-    THETA, PHI = 0.7, -0.4
-
-
-    class Model(pyvqnet.nn.Module):
-        # RY(0) -> CNOT(0,1) -> RZ(1)
-
-        def __init__(self):
-            super().__init__()
-            self.qm = QMachine(2, dtype=pyvqnet.kcomplex128)
-            self.theta = QTensor([[THETA]], dtype=pyvqnet.kfloat64, requires_grad=True)
-            self.phi = QTensor([[PHI]], dtype=pyvqnet.kfloat64, requires_grad=True)
-            self.measure = MeasureAll(obs={"Z0": 1.0, "X0 X1": 0.5})
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            ry(q_machine=self.qm, wires=0, params=self.theta)
-            cnot(q_machine=self.qm, wires=[0, 1])
-            rz(q_machine=self.qm, wires=1, params=self.phi)
-            return self.measure(q_machine=self.qm)
-
-
-    x = QTensor(np.zeros((1, 1), np.float64))
-    # VQNET_DM_MODE 依次取 0, 1, 2: 数值与梯度相同, 执行方式不同
-    for mode in ("0", "1", "2"):
-        os.environ["VQNET_DM_MODE"] = mode
-        model = Model()
-        y = QuantumLayerAdjoint(model)(x)
-        y.sum().backward()
-        print(mode, y.to_numpy(), model.qm.last_execution_mode,
-              model.theta.grad.to_numpy(), model.phi.grad.to_numpy())
-
-    # 0 [[1.06152408]] eager [[-0.29198453]] [[0.12543509]]
-    # 1 [[1.06152408]] tile [[-0.29198453]] [[0.12543509]]
-    # 2 [[1.06152408]] tile [[-0.29198453]] [[0.12543509]]
-
-    # 精确的期望
-    print(np.cos(THETA) + 0.5 * np.sin(THETA) * np.cos(PHI))
-
-    # 1.0615240789651823
-
-    # 精确的梯度
-    print(-np.sin(THETA) + 0.5 * np.cos(THETA) * np.cos(PHI),
-          -0.5 * np.sin(THETA) * np.sin(PHI))
-
-    # -0.29198453459989515 0.12543509192500715
-
-
-    class IswapModel(Model):
-        # iSWAP 不在分块字节码表内: 这一步会被分块路径拒绝
-
-        def forward(self, x):
-            self.qm.reset_states(x.shape[0])
-            ry(q_machine=self.qm, wires=0, params=self.theta)
-            iswap(q_machine=self.qm, wires=[0, 1])
-            return self.measure(q_machine=self.qm)
-
-
-    # 被拒绝的步: 取值 1 时整层回退到逐门执行, 取值 2 时抛出 RuntimeError
-    for mode in ("1", "2"):
-        os.environ["VQNET_DM_MODE"] = mode
-        model = IswapModel()
-        try:
-            y = QuantumLayerAdjoint(model)(x)
-            result = f"{y.to_numpy()} {model.qm.last_execution_mode}"
-        except RuntimeError as error:
-            result = str(error)
-        print(mode, result)
-
-    # 1 [[1.]] eager
-    # 2 VQNET_DM_MODE=2 but the tile forward declined: the gate plan cannot be compiled for the tile bytecode (gate 2 'iswap' is outside the table)
-    os.environ.pop("VQNET_DM_MODE")
+密度矩阵的伴随梯度只能通过 ``QuantumLayerAdjoint`` 使用；不要手动开启 adjoint 模式。
 
 密度矩阵模拟器不支持的操作
 ---------------------------------------------------------------
 
 * ``fused_*`` 系列融合门: 它们按态矢的布局编写,调用时抛出 ``FusedKernelUnavailable``,模拟器的状态保持不变。请使用标准的逻辑门接口。
 * ``ShadowExpval`` 与 ``DerandomizedShadowExpval``: 抛出 ``ValueError``。
-* 直接开启 adjoint 模式( ``reset_states`` 抛出 ``ValueError``),以及定义模式( ``set_just_defined(True)``)下的逻辑门与噪声通道(调用时抛出 ``ValueError``)。分块路径所需的录制只在 ``QuantumLayerAdjoint`` 内部进行。
+* 直接开启 adjoint 模式( ``reset_states`` 抛出 ``ValueError``),以及定义模式( ``set_just_defined(True)``)下的逻辑门与噪声通道(调用时抛出 ``ValueError``)。
 * 张量网络模式、比特重排(分布式)模式与分布式通信: ``reset_states`` 抛出 ``ValueError``。
 
 GPU 支持
 ---------------------------------------------------------------
 
-把模拟器(或整个模型)用 ``toGPU`` 放到 CUDA 设备之后,态矢模拟器上的蒙特卡洛噪声通道、有限采样工具,以及精确密度矩阵模拟器的逐门执行与分块路径都可以在 GPU 上运行; ``torch`` 后端的密度矩阵模拟器同样支持 GPU。噪声策略在 GPU 上的密度矩阵模拟器中可用,并使 ``QuantumLayerAdjoint`` 回退到逐门执行。
+把模拟器(或整个模型)用 ``toGPU`` 放到 CUDA 设备之后,态矢模拟器上的蒙特卡洛噪声通道、有限采样工具,以及精确密度矩阵模拟器的逐门执行可以在 GPU 上运行; ``torch`` 后端的密度矩阵模拟器同样支持 GPU。噪声策略在 GPU 上的密度矩阵模拟器中可用,并使 ``QuantumLayerAdjoint`` 回退到逐门执行。
 
 噪声采样器的随机流按后端与设备区分,同一种子在 CPU 与 GPU 上不保证得到同一组轨迹。
 
