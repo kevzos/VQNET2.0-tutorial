@@ -4030,6 +4030,7 @@ Dropout是经典深度神经网络(DNN)的一种常用技术,可防止计算单�
     from pyvqnet import tensor
     from pyvqnet.qnn.vqc import VQC_StronglyEntanglingTemplate,QMachine,Probability,QModule
     from pyvqnet.optim import Adam
+    from pyvqnet.utils import set_random_seed
 
     # this definition of MMD, QCBM and QC
     class MMD:
@@ -4066,8 +4067,8 @@ Dropout是经典深度神经网络(DNN)的一种常用技术,可防止计算单�
             self.py = py  # target distribution π(x)
 
 
-        def forward(self):
-            px = self.circ()
+        def forward(self, x, *args, **kwargs):
+            px = self.circ(x)
             return self.mmd(px, self.py), px
 
     class QC(QModule):
@@ -4076,10 +4077,10 @@ Dropout是经典深度神经网络(DNN)的一种常用技术,可防止计算单�
             self.n_qubits = n_qubits
             self.cir =cir
             self.qm = QMachine(n_qubits)
-        def forward(self):
+        def forward(self, x, *args, **kwargs):
             self.qm.reset_states(1)
             self.cir(self.qm)
-            p = Probability(range(n_qubits))
+            p = Probability(wires=list(range(self.n_qubits)))
             px = p(self.qm)
             return px
 
@@ -4115,14 +4116,6 @@ Dropout是经典深度神经网络(DNN)的一种常用技术,可防止计算单�
     for d in data:
         bitstrings += ["".join(str(int(i)) for i in d)]
         nums += [int(bitstrings[-1], 2)]
-    print(nums)
-
-    
-    bitstrings = []
-    nums = []
-    for d in data:
-        bitstrings += ["".join(str(int(i)) for i in d)]
-        nums += [int(bitstrings[-1], 2)]
 
     probs = np.zeros([2**size])
     probs[nums] = 1 / len(data)
@@ -4132,6 +4125,7 @@ Dropout是经典深度神经网络(DNN)的一种常用技术,可防止计算单�
     
     n_layers = 6
 
+    set_random_seed(1)
     ser_cir = VQC_StronglyEntanglingTemplate(n_layers,n_qubits)
 
 
@@ -4149,9 +4143,10 @@ Dropout是经典深度神经网络(DNN)的一种常用技术,可防止计算单�
 
 
     #优化函数
+    x = tensor.QTensor([1.0])   # QCBM takes no input; the module call needs an argument
     def update_step(qmodel):
         opt.zero_grad()
-        loss_val, qcbm_probs = qmodel()
+        loss_val, qcbm_probs = qmodel(x)
         loss_val.backward()
         opt.step()
 
@@ -4192,7 +4187,7 @@ Dropout是经典深度神经网络(DNN)的一种常用技术,可防止计算单�
     plt.show()
 
 
-    qcbm_probs = qcbm.circ().numpy()
+    qcbm_probs = qcbm.circ(x).numpy()
 
     plt.figure(figsize=(12, 5))
 
@@ -4222,35 +4217,35 @@ Dropout是经典深度神经网络(DNN)的一种常用技术,可防止计算单�
     plt.show()
 
     Step: 0 Loss: 
-    [[0.0692388]]
-    <QTensor [1, 1] DEV_CPU kfloat32> KL-div: 4.307866096496582
+    [[0.0712946]]
+    <QTensor [1, 1] DEV_CPU float32> KL-div: 4.144454479217529
     Step: 10 Loss: 
-    [[0.0442727]]
-    <QTensor [1, 1] DEV_CPU kfloat32> KL-div: 2.081686496734619
+    [[0.043952]]
+    <QTensor [1, 1] DEV_CPU float32> KL-div: 1.584778070449829
     Step: 20 Loss: 
-    [[0.0350034]]
-    <QTensor [1, 1] DEV_CPU kfloat32> KL-div: 1.391021490097046
+    [[0.0375699]]
+    <QTensor [1, 1] DEV_CPU float32> KL-div: 1.3772146701812744
     Step: 30 Loss: 
-    [[0.0269803]]
-    <QTensor [1, 1] DEV_CPU kfloat32> KL-div: 1.0231478214263916
+    [[0.0326503]]
+    <QTensor [1, 1] DEV_CPU float32> KL-div: 1.1701034307479858
     Step: 40 Loss: 
-    [[0.0193367]]
-    <QTensor [1, 1] DEV_CPU kfloat32> KL-div: 0.7527393102645874
+    [[0.0284262]]
+    <QTensor [1, 1] DEV_CPU float32> KL-div: 0.9935445189476013
     Step: 50 Loss: 
-    [[0.0114549]]
-    <QTensor [1, 1] DEV_CPU kfloat32> KL-div: 0.5251109600067139
+    [[0.025721]]
+    <QTensor [1, 1] DEV_CPU float32> KL-div: 0.9313041567802429
     Step: 60 Loss: 
-    [[0.0079325]]
-    <QTensor [1, 1] DEV_CPU kfloat32> KL-div: 0.38522785902023315
+    [[0.0167068]]
+    <QTensor [1, 1] DEV_CPU float32> KL-div: 0.7336779832839966
     Step: 70 Loss: 
-    [[0.0051147]]
-    <QTensor [1, 1] DEV_CPU kfloat32> KL-div: 0.2812555432319641
+    [[0.008169]]
+    <QTensor [1, 1] DEV_CPU float32> KL-div: 0.34903156757354736
     Step: 80 Loss: 
-    [[0.0036854]]
-    <QTensor [1, 1] DEV_CPU kfloat32> KL-div: 0.22650760412216187
+    [[0.0048605]]
+    <QTensor [1, 1] DEV_CPU float32> KL-div: 0.2442738115787506
     Step: 90 Loss: 
-    [[0.0026104]]
-    <QTensor [1, 1] DEV_CPU kfloat32> KL-div: 0.21417859196662903
+    [[0.0030521]]
+    <QTensor [1, 1] DEV_CPU float32> KL-div: 0.1849963366985321
 
 将目标概率分布与 QCBM 预测结果进行比较，如下图：
 
