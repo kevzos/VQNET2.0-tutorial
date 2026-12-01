@@ -234,64 +234,6 @@
 
         :param batchsize: 批处理的数量。
 
-    .. py:method:: is_adjoint()
-
-        返回模拟器当前是否处于 adjoint(伴随)梯度模式。
-
-        adjoint 模式不在 ``QMachine`` 上设置:把含有该模拟器的 ``Module`` 用 ``pyvqnet.qnn.vqc.QuantumLayerAdjoint`` 包装后,包装层在每次前向计算期间把模拟器切换到 adjoint 模式,前向计算结束后恢复为自动微分模式。
-
-        :return: 处于 adjoint 模式时为 ``True``,否则为 ``False``。
-
-        Example::
-
-            import pyvqnet
-            from pyvqnet import tensor
-            from pyvqnet.qnn.vqc import QMachine, QuantumLayerAdjoint, RX, RY, CNOT, MeasureAll
-            from pyvqnet.utils import set_random_seed
-
-            set_random_seed(42)
-
-
-            class QModel(pyvqnet.nn.Module):
-                def __init__(self):
-                    super().__init__()
-                    self.qm = QMachine(2)
-                    self.rx = RX(trainable=False, wires=0)
-                    self.ry = RY(trainable=True, wires=1)
-                    self.cnot = CNOT(wires=[0, 1])
-                    self.measure = MeasureAll(obs={"Z0": 1.0, "Z1": 1.0})
-                    self.adjoint_flags = []
-
-                def forward(self, x, *args, **kwargs):
-                    self.adjoint_flags.append(self.qm.is_adjoint())
-                    self.qm.reset_states(x.shape[0])
-                    self.rx(params=x, q_machine=self.qm)
-                    self.ry(q_machine=self.qm)
-                    self.cnot(q_machine=self.qm)
-                    return self.measure(q_machine=self.qm)
-
-
-            x = tensor.QTensor([[0.5]], requires_grad=True)
-            model = QModel()
-            model(x)
-            print(model.adjoint_flags, model.qm.is_adjoint())
-
-            x = tensor.QTensor([[0.5]], requires_grad=True)
-            adjoint_model = QuantumLayerAdjoint(model)
-            adjoint_model.train()
-            y = adjoint_model(x)
-            print(model.adjoint_flags, model.qm.is_adjoint())
-            y.backward()
-            print(y, x.grad)
-
-            # [False] False
-            # [False, True] False
-            #
-            # [[1.2884717]]
-            # <QTensor [1, 1] DEV_CPU float32>
-            # [[-0.7038953]]
-            # <QTensor [1, 1] DEV_CPU float32>
-
     .. py:method:: set_noise_seed(seed)
 
         设置该模拟器噪声信道蒙特卡洛采样(每条线路分支的抽取)的随机种子。
