@@ -5385,6 +5385,8 @@ vqc_basisrotation
 
 分支的选取不可微,梯度只经过实际作用的Kraus算符传回逻辑门的参数。
 
+``NoiseModel`` 与精确密度矩阵模拟器同样适用于 ``torch`` 后端: ``NoiseModel`` 是后端无关的, 密度矩阵模拟器为 ``pyvqnet.qnn.vqc.dm.torch`` 。完整入口见“噪声训练功能”一节。
+
 .. py:function:: pyvqnet.qnn.vqc.depolarizing(q_machine, wire, p)
    :noindex:
 
