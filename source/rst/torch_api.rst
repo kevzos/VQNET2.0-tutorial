@@ -8114,6 +8114,1666 @@ vqc_basisrotation
 
 测试代码如下：
 
+.. code-block:: python
+
+    """
+    VQC gradient benchmark across quantum ML frameworks.
+
+    Tested software versions (Linux, 2026-09-02):
+        python            3.10.0
+        pyvqnet           2.18.1 (PyPI)
+        torch             2.11.0+cu126
+        CUDA              12.6, 2x NVIDIA GeForce RTX 3090
+        numpy             2.2.6
+        jax               0.6.2 (+ jaxlib 0.6.2, jax-cuda12-plugin 0.6.2)
+        tensorcircuit-ng  1.9.1
+        pennylane         0.42.3
+        deepquantum       4.5.0
+        mindquantum       0.12.0 (mqvector_gpu)
+        torchquantum      0.2.0
+        matplotlib        3.10.7
+    """
+    import os
+    os.environ["XLA_PYTHON_CLIENT_PREALLOCATE"] = "false"
+
+    from pyvqnet.tensor import tensor
+    from pyvqnet.qnn.vqc import RX, RY, RZ, crz, PauliX, PauliY, PauliZ, paulix, pauliy, pauliz, rx, ry, rz, MeasureAll, fused_multi_crz
+    from pyvqnet.nn import ParameterDict, Parameter
+    from pyvqnet.qnn.vqc import QModule, QMachine
+    import numpy as np
+    import pyvqnet
+    import time
+
+    QuantumDevice = QMachine
+    class Encoder(QModule):
+
+        def __init__(self):
+            super().__init__()
+            pass
+
+        def forward(self, x, qdev):
+            raise NotImplementedError
+
+    op_name_dict = {
+        "x": PauliX,
+        "y": PauliY,
+        "z": PauliZ,
+        "rx": RX,
+        "ry": RY,
+        "rz": RZ
+    }
+
+    func_name_dict = {
+        "x": paulix,
+        "y": pauliy,
+        "z": pauliz,
+        "rx": rx,
+        "ry": ry,
+        "rz": rz
+    }
+
+    class GeneralEncoder(Encoder):
+        """Encoder applying a list of gate configs: {'input_idx', 'func', 'wires'}."""
+
+        def __init__(self, func_list):
+            super().__init__()
+            self.func_list = func_list
+
+        def forward(self, x, qdev):
+            for info in self.func_list:
+                if op_name_dict[info["func"]].num_params > 0:
+                    params = x[:, info["input_idx"]]
+                else:
+                    params = None
+
+                func_name_dict[info["func"]](qdev,
+                                             wires=info["wires"],
+                                             params=params)
+
+        def __call__(self, *args, **kwargs):
+            return self.forward(*args, **kwargs)
+
+
+    class VQC_new(QModule):
+        """VQC using fused_multi_crz - one parameter vector per layer"""
+
+        def __init__(self, n_wires: int = 4, n_qlayers: int = 1):
+            super().__init__()
+            self.n_wires = n_wires
+            self.n_qlayers = n_qlayers
+            self.dev = QuantumDevice(self.n_wires)
+            enc_cnt = list()
+            for i in range(self.n_wires):
+                cnt = {'input_idx': [i], 'func': 'ry', 'wires': [i]}
+                enc_cnt.append(cnt)
+
+            self.encoder = GeneralEncoder(enc_cnt)
+            self._use_vqnet = True
+
+            # Initialize parameters - each layer has one vector for fused_multi_crz
+            self.params_ry1_dct = ParameterDict()
+            self.params_ry2_dct = ParameterDict()
+            self.params_crx1_dct = ParameterDict()
+            self.params_crx2_dct = ParameterDict()
+
+            for k in range(self.n_qlayers):
+                # fused_multi_crz: one parameter vector of size n_wires per layer
+                self.params_crx1_dct[str(k)] = Parameter([self.n_wires])
+                self.params_crx2_dct[str(k)] = Parameter([self.n_wires])
+                for i in range(self.n_wires):
+                    self.params_ry1_dct[str(i + k * self.n_wires)] = Parameter([1])
+                    self.params_ry2_dct[str(i + k * self.n_wires)] = Parameter([1])
+
+            obs_list = []
+            for i in range(self.n_wires):
+                obs_list.append({f"Z{i}": 1})
+
+            self.measure = MeasureAll(obs=obs_list)
+
+        def forward(self, x):
+            q_device = self.dev
+            q_device.reset_states(x.shape[0])
+
+            self.encoder(x, q_device)
+
+            for k in range(self.n_qlayers):
+                # RY gates
+                for i in range(self.n_wires):
+                    ry(q_machine=q_device, wires=i, params=self.params_ry1_dct[str(i + k * self.n_wires)])
+
+                # fused_multi_crz - forward direction
+                obj_qubits = [(i + 1) % self.n_wires for i in range(self.n_wires - 1, -1, -1)]
+                ctrls = list(range(self.n_wires - 1, -1, -1))
+                fused_multi_crz(
+                    q_machine=q_device,
+                    params=self.params_crx1_dct[str(k)],
+                    obj_qubits=obj_qubits,
+                    ctrls=ctrls)
+
+                # RY gates
+                for i in range(self.n_wires):
+                    ry(q_machine=q_device, params=self.params_ry2_dct[str(i + k * self.n_wires)], wires=i)
+
+                # fused_multi_crz - reverse direction
+                obj_qubits = [(i - 1) % self.n_wires for i in [self.n_wires - 1] + list(range(self.n_wires - 1))]
+                ctrls = [self.n_wires - 1] + list(range(self.n_wires - 1))
+                fused_multi_crz(
+                    q_machine=q_device,
+                    params=self.params_crx2_dct[str(k)],
+                    obj_qubits=obj_qubits,
+                    ctrls=ctrls)
+
+            return self.measure(q_device)
+
+
+    class VQC(QModule):
+        """VQC using individual crz gates - one parameter per gate"""
+
+        def __init__(self, n_wires: int = 4, n_qlayers: int = 1):
+            super().__init__()
+            self.n_wires = n_wires
+            self.n_qlayers = n_qlayers
+            self.dev = QuantumDevice(self.n_wires)
+            enc_cnt = list()
+            for i in range(self.n_wires):
+                cnt = {'input_idx': [i], 'func': 'ry', 'wires': [i]}
+                enc_cnt.append(cnt)
+
+            self.encoder = GeneralEncoder(enc_cnt)
+            self._use_vqnet = True
+
+            # Initialize parameters - one parameter per gate
+            self.params_ry1_dct = ParameterDict()
+            self.params_ry2_dct = ParameterDict()
+            self.params_crx1_dct = ParameterDict()
+            self.params_crx2_dct = ParameterDict()
+
+            for k in range(self.n_qlayers):
+                for i in range(self.n_wires):
+                    self.params_crx1_dct[str(i + k * self.n_wires)] = Parameter([1])
+                    self.params_crx2_dct[str(i + k * self.n_wires)] = Parameter([1])
+                    self.params_ry1_dct[str(i + k * self.n_wires)] = Parameter([1])
+                    self.params_ry2_dct[str(i + k * self.n_wires)] = Parameter([1])
+
+            obs_list = []
+            for i in range(self.n_wires):
+                obs_list.append({f"Z{i}": 1})
+
+            self.measure = MeasureAll(obs=obs_list)
+
+        def forward(self, x):
+            q_device = self.dev
+            q_device.reset_states(x.shape[0])
+
+            self.encoder(x, q_device)
+
+            for k in range(self.n_qlayers):
+                # RY gates
+                for i in range(self.n_wires):
+                    ry(q_machine=q_device, wires=i, params=self.params_ry1_dct[str(i + k * self.n_wires)])
+
+                # crz gates - forward direction (control -> target)
+                # wires=[control, target], params on control-target pair
+                for i in range(self.n_wires - 1, -1, -1):
+                    crz(
+                        q_machine=q_device,
+                        params=self.params_crx1_dct[str(i + k * self.n_wires)],
+                        wires=[i, (i + 1) % self.n_wires])
+
+                # RY gates
+                for i in range(self.n_wires):
+                    ry(q_machine=q_device, params=self.params_ry2_dct[str(i + k * self.n_wires)], wires=i)
+
+                # crz gates - reverse direction
+                for i in [self.n_wires - 1] + list(range(self.n_wires - 1)):
+                    crz(
+                        q_machine=q_device,
+                        params=self.params_crx2_dct[str(i + k * self.n_wires)],
+                        wires=[i, (i - 1) % self.n_wires])
+
+            return self.measure(q_device)
+
+
+    def benchmark(f, *args, trials=10, sync_fn=None):
+        time0 = time.time()
+        r = f(*args)
+        if sync_fn:
+            sync_fn(r)
+        time1 = time.time()
+        for _ in range(trials):
+            r = f(*args)
+        if sync_fn:
+            sync_fn(r)
+        time2 = time.time()
+        if trials > 0:
+            time21 = (time2 - time1) / trials
+        else:
+            time21 = 0
+        ts = (time1 - time0, time21)
+        print('staging time: %.6f s' % ts[0])
+        if trials > 0:
+            print('running time: %.6f s' % ts[1])
+        return r, ts
+
+
+    def grad_pyvqnet_vqc_new(b, n, l, trials=10):
+        """Test VQC_new (fused_multi_crz)"""
+        pyvqnet.backends.set_backend("pyvqnet")
+        pyvqnet.utils.set_random_seed(42)  # Set seed before creating layer
+        layer = VQC_new(n, l)
+        layer.toGPU(1000)
+
+        def get_grad(values):
+            r = layer(values)
+            r.backward()
+            return values.grad
+
+        input = tensor.ones([b, n], device=1000)
+        input.requires_grad = True
+        return benchmark(get_grad, input, trials=trials,
+                         sync_fn=lambda r: r.numpy())
+
+
+    def grad_pyvqnet_vqc(b, n, l, trials=10):
+        pyvqnet.backends.set_backend("pyvqnet")
+        pyvqnet.utils.set_random_seed(42)  # Set seed before creating layer
+        layer = VQC(n, l)
+        layer.toGPU(1001)
+
+        def get_grad(values):
+            r = layer(values)
+            r.backward()
+            return values.grad
+
+        input = tensor.ones([b, n], device=1001)
+        input.requires_grad = True
+        return benchmark(get_grad, input, trials=trials,
+                         sync_fn=lambda r: r.numpy())
+
+
+    def grad_tq_vqc(b, n, l, trials=10):
+        """Test TorchQuantum VQC matching VQNet VQC structure"""
+        import torchquantum as tq
+        import torch
+        import torch.cuda
+
+        class VQC_TQ(tq.QuantumModule):
+            """TorchQuantum VQC matching VQNet's VQC structure"""
+
+            def __init__(self, n_wires: int = 4, n_qlayers: int = 1):
+                super().__init__()
+                self.n_wires = n_wires
+                self.n_qlayers = n_qlayers
+
+                enc_cnt = list()
+                for i in range(self.n_wires):
+                    cnt = {'input_idx': [i], 'func': 'ry', 'wires': [i]}
+                    enc_cnt.append(cnt)
+                self.encoder = tq.GeneralEncoder(enc_cnt)
+
+                self.params_ry1_dct = tq.QuantumModuleDict()
+                self.params_ry2_dct = tq.QuantumModuleDict()
+                self.params_crx1_dct = tq.QuantumModuleDict()
+                self.params_crx2_dct = tq.QuantumModuleDict()
+
+                for k in range(self.n_qlayers):
+                    for i in range(self.n_wires):
+                        self.params_ry1_dct[str(i + k * self.n_wires)] = tq.RY(has_params=True, trainable=True)
+                        self.params_crx1_dct[str(i + k * self.n_wires)] = tq.CRZ(has_params=True, trainable=True)
+                        self.params_ry2_dct[str(i + k * self.n_wires)] = tq.RY(has_params=True, trainable=True)
+                        self.params_crx2_dct[str(i + k * self.n_wires)] = tq.CRZ(has_params=True, trainable=True)
+
+                self.measure = tq.MeasureMultipleTimes([{'wires': range(self.n_wires), 'observables': ['z'] * self.n_wires}])
+
+                from torchquantum import QuantumDevice as TQQuantumDevice
+                self.dev = TQQuantumDevice(self.n_wires)
+
+            def forward(self, x: torch.Tensor):
+                q_device = self.dev
+                q_device.reset_states(x.shape[0])
+                self.encoder(q_device, x)
+
+                for k in range(self.n_qlayers):
+                    for i in range(self.n_wires):
+                        self.params_ry1_dct[str(i + k * self.n_wires)](q_device, wires=i)
+
+                    for i in range(self.n_wires - 1, -1, -1):
+                        self.params_crx1_dct[str(i + k * self.n_wires)](q_device, wires=[i, (i + 1) % self.n_wires])
+
+                    for i in range(self.n_wires):
+                        self.params_ry2_dct[str(i + k * self.n_wires)](q_device, wires=i)
+
+                    for i in [self.n_wires - 1] + list(range(self.n_wires - 1)):
+                        self.params_crx2_dct[str(i + k * self.n_wires)](q_device, wires=[i, (i - 1) % self.n_wires])
+
+                return self.measure(q_device)
+
+        torch.manual_seed(42)
+        layer = VQC_TQ(n, l)
+        layer.to("cuda:1")
+
+        def get_grad(values):
+            r = layer(values)
+            r.backward(torch.ones_like(r))
+            return values.grad
+
+        input = torch.ones([b, n], device="cuda:1")
+        input.requires_grad = True
+        return benchmark(get_grad, input, trials=trials,
+                         sync_fn=lambda _: torch.cuda.synchronize())
+
+    # ──────────────────────────────────────────────
+    # PennyLane benchmark  (pennylane == 0.44.1 on py>=3.11, or 0.42.3 on py310;
+    # 0.45.x has a regression where default.qubit initialises state on CPU)
+    # ──────────────────────────────────────────────
+
+    def grad_pl_vqc(b, n, l, trials=1):
+        """PennyLane VQC (default.qubit) matching VQNet VQC structure."""
+        import pennylane as qml
+        from functools import reduce
+        import torch
+        assert qml.version() in ("0.44.1", "0.42.3"), (
+            f"PennyLane {qml.version()} is not supported; "
+            "0.45.x has a GPU device-mismatch regression. Use 0.44.1 (py>=3.11) "
+            "or 0.42.3 (py310)."
+        )
+        dev = qml.device("default.qubit", wires=n)
+
+        @qml.qnode(dev, interface="torch")
+        def circuit(inputs, weights_ry1, weights_crz1, weights_ry2, weights_crz2):
+            for j in range(l):
+                for i in range(n):
+                    qml.RY(inputs[:, i], wires=i)
+                for i in range(n):
+                    qml.RY(weights_ry1[j, i], wires=i)
+                for i in range(n - 1, -1, -1):
+                    qml.CRZ(weights_crz1[j, i], wires=[i, (i + 1) % n])
+                for i in range(n):
+                    qml.RY(weights_ry2[j, i], wires=i)
+                for i in [n - 1] + list(range(n - 1)):
+                    qml.CRZ(weights_crz2[j, i], wires=[i, (i - 1) % n])
+
+            obs = reduce(lambda x, y: x @ y, [qml.PauliZ(i) for i in range(n)])
+            return qml.expval(obs)
+
+        weight_shapes = {
+            "weights_ry1": (l, n),
+            "weights_crz1": (l, n),
+            "weights_ry2": (l, n),
+            "weights_crz2": (l, n),
+        }
+
+        def get_grad_pl(inputs):
+            torch.manual_seed(42)
+            qlayer = qml.qnn.TorchLayer(circuit, weight_shapes=weight_shapes)
+            qlayer.to("cuda:0")
+            y = qlayer(inputs)
+            y.backward(torch.ones_like(y))
+            return inputs.grad
+
+        params = torch.ones([b, n], device="cuda:0", requires_grad=True)
+        result, ts = benchmark(get_grad_pl, params, trials=trials)
+
+        # ── correctness assertions ──
+        assert result is not None, "PennyLane gradient is None"
+        assert result.shape == (b, n), f"grad shape {result.shape} != expected ({b}, {n})"
+        assert str(result.device) == "cuda:0", f"grad on {result.device}, expected cuda:0"
+        assert not torch.isnan(result).any(), "grad contains NaN"
+        assert not torch.isinf(result).any(), "grad contains Inf"
+        assert not torch.allclose(result, torch.zeros_like(result)), "grad is all zeros"
+        return result, ts
+
+
+    # ──────────────────────────────────────────────
+    # DeepQuantum benchmark
+    # ──────────────────────────────────────────────
+
+    def grad_dq_vqc(b, n, l, trials=10):
+        """DeepQuantum VQC matching VQNet VQC structure."""
+        import deepquantum as dq
+        import torch
+        import torch.cuda
+        def get_grad_dq(input_data):
+            cir = dq.QubitCircuit(n, reupload=True)
+            for j in range(l):
+                for i in range(n):
+                    cir.ry(wires=i, encode=True)
+                for i in range(n):
+                    cir.ry(wires=i)
+                for i in range(n - 1, -1, -1):
+                    cir.crz(control=i, target=(i + 1) % n)
+                for i in range(n):
+                    cir.ry(wires=i)
+                for i in [n - 1] + list(range(n - 1)):
+                    cir.crz(control=i, target=(i - 1) % n)
+            for w in range(n):
+                cir.observable(basis='z', wires=w)
+            cir.to("cuda:0")
+            cir(data=input_data)
+            exp = cir.expectation()
+            exp.backward(torch.ones_like(exp))
+            return input_data.grad
+
+        params = torch.ones([b, n], device="cuda:0", requires_grad=True)
+        return benchmark(get_grad_dq, params, trials=trials,
+                         sync_fn=lambda _: torch.cuda.synchronize())
+
+
+    # ──────────────────────────────────────────────
+    # MindQuantum benchmark
+    # ──────────────────────────────────────────────
+
+    def grad_mq_vqc(b, n, l, trials=1):
+        """MindQuantum VQC with mqvector_gpu backend."""
+        from mindquantum.core.circuit import Circuit
+        from mindquantum.core.gates import RY, RZ, X
+        from mindquantum.core.operators import Hamiltonian, QubitOperator
+        from mindquantum.simulator import Simulator
+
+        total_circuit = Circuit()
+        for j in range(l):
+            layer_enc = Circuit()
+            for i in range(n):
+                layer_enc += RY(f'enc_{j}_{i}').on(i)
+            layer_enc.as_encoder()
+
+            layer_ans = Circuit()
+            for i in range(n):
+                layer_ans += RY(f'ry1_{j}_{i}').on(i)
+            for i in range(n - 1, -1, -1):
+                tgt = (i + 1) % n
+                ctrl = i
+                p = f'crz1_{j}_{i}'
+                layer_ans += RZ({p: 0.5}).on(tgt)
+                layer_ans += X.on(tgt, ctrl)
+                layer_ans += RZ({p: -0.5}).on(tgt)
+                layer_ans += X.on(tgt, ctrl)
+            for i in range(n):
+                layer_ans += RY(f'ry2_{j}_{i}').on(i)
+            for i in [n - 1] + list(range(n - 1)):
+                tgt = (i - 1) % n
+                ctrl = i
+                p = f'crz2_{j}_{i}'
+                layer_ans += RZ({p: 0.5}).on(tgt)
+                layer_ans += X.on(tgt, ctrl)
+                layer_ans += RZ({p: -0.5}).on(tgt)
+                layer_ans += X.on(tgt, ctrl)
+            layer_ans.as_ansatz()
+
+            total_circuit += layer_enc + layer_ans
+
+        obs = ' '.join(f'Z{i}' for i in range(n))
+        ham = Hamiltonian(QubitOperator(obs))
+        sim = Simulator('mqvector_gpu', n)
+        grad_ops = sim.get_expectation_with_grad(ham, total_circuit)
+        n_ansatz_params = 4 * n * l
+        ansatz_data = np.ones(n_ansatz_params, dtype=np.float32)
+
+        def get_grad_mq(input_data):
+            encoder_data = np.tile(input_data, (1, l)).astype(np.float32)
+            _, g_enc, _ = grad_ops(encoder_data, ansatz_data)
+            return g_enc
+
+        def sync_mq(g_enc):
+            g_enc_real = np.asarray(g_enc.real, dtype=np.float32)
+            g = np.zeros((b, n), dtype=np.float32)
+            for j in range(l):
+                g += g_enc_real[:, 0, j * n : (j + 1) * n]
+            return g
+
+        input_data = np.ones((b, n), dtype=np.float32)
+        return benchmark(get_grad_mq, input_data, trials=trials,
+                         sync_fn=sync_mq)
+
+    def grad_tc_torch_interface(b, n, l, trials=1):
+        """Test TensorCircuit-NG VQC via torch_interface (PyTorch frontend, JAX backend).
+
+        Circuit runs on TC's JAX backend, but the autograd graph is PyTorch.
+        """
+        import tensorcircuit as tc
+        tc.set_backend("jax")
+        import torch
+        import jax.numpy as jnp
+
+        device = torch.device("cuda")
+
+        def circuit_single(x, w_ry1, w_crz1, w_ry2, w_crz2):
+            c = tc.Circuit(n)
+            for k_idx in range(l):
+                for i in range(n):
+                    c.ry(i, theta=x[i])
+                for i in range(n):
+                    c.ry(i, theta=w_ry1[k_idx, i])
+                for i in range(n - 1, -1, -1):
+                    c.crz(i, (i + 1) % n, theta=w_crz1[k_idx, i])
+                for i in range(n):
+                    c.ry(i, theta=w_ry2[k_idx, i])
+                for i in [n - 1] + list(range(n - 1)):
+                    c.crz(i, (i - 1) % n, theta=w_crz2[k_idx, i])
+            result = sum(c.expectation((tc.gates.z(), [i])) for i in range(n))
+            return tc.backend.real(result)
+
+        batched = tc.backend.vmap(circuit_single, vectorized_argnums=(0,))
+        f_torch = tc.interfaces.torch_interface(batched, jit=True)
+
+        torch.manual_seed(42)
+        w_ry1 = torch.rand(l, n, device=device) * (2 * jnp.pi)
+        w_crz1 = torch.rand(l, n, device=device) * (2 * jnp.pi)
+        w_ry2 = torch.rand(l, n, device=device) * (2 * jnp.pi)
+        w_crz2 = torch.rand(l, n, device=device) * (2 * jnp.pi)
+
+        def get_grad(x):
+            x.grad = None
+            y = f_torch(x, w_ry1, w_crz1, w_ry2, w_crz2)
+            y.sum().backward()
+            return x.grad
+
+        inputs = torch.ones([b, n], device=device, requires_grad=True)
+        # Warmup JIT
+        get_grad(inputs)
+        torch.cuda.synchronize()
+
+        return benchmark(get_grad, inputs, trials=trials,
+                         sync_fn=lambda _: torch.cuda.synchronize())
+
+
+    def grad_vqnet_jax_tn_torch_interface(b, n, l, trials=1):
+        """Test VQNet JAX TN VQC via TNQModule (PyTorch frontend, JAX backend)."""
+        import torch
+        import pyvqnet
+        pyvqnet.backends.set_backend("torch")
+        from pyvqnet.qnn.vqc.tn.torch import TNQMachine, TNQModule, qcircuit, qmeasure
+        from pyvqnet.nn import Parameter
+
+        class QuantumNet(TNQModule):
+            def __init__(self, n_wires, n_layers):
+                super().__init__()
+                self.n_wires = n_wires
+                self.n_layers = n_layers
+                self.w_ry1 = Parameter([n_layers, n_wires])
+                self.w_crz1 = Parameter([n_layers, n_wires])
+                self.w_ry2 = Parameter([n_layers, n_wires])
+                self.w_crz2 = Parameter([n_layers, n_wires])
+                self.qm = TNQMachine(n_wires, dtype=pyvqnet.kcomplex64)
+                self.measure = qmeasure.MeasureAll(
+                    obs=[{f"Z{i}": 1.0} for i in range(n_wires)]
+                )
+
+            def forward(self, x):
+                self.qm.reset_states(x.shape[0])
+                for k_idx in range(self.n_layers):
+                    for i in range(self.n_wires):
+                        qcircuit.ry(q_machine=self.qm, wires=i, params=x[i])
+                    for i in range(self.n_wires):
+                        qcircuit.ry(q_machine=self.qm, wires=i,
+                                    params=self.w_ry1[k_idx, i])
+                    for i in range(self.n_wires - 1, -1, -1):
+                        qcircuit.crz(q_machine=self.qm,
+                                     wires=[i, (i + 1) % self.n_wires],
+                                     params=self.w_crz1[k_idx, i])
+                    for i in range(self.n_wires):
+                        qcircuit.ry(q_machine=self.qm, wires=i,
+                                    params=self.w_ry2[k_idx, i])
+                    for i in [self.n_wires - 1] + list(range(self.n_wires - 1)):
+                        qcircuit.crz(q_machine=self.qm,
+                                     wires=[i, (i - 1) % self.n_wires],
+                                     params=self.w_crz2[k_idx, i])
+                return self.measure(self.qm)
+
+        model = QuantumNet(n, l)
+        model.to_gpu()
+
+        def get_grad(x):
+            x.grad = None
+            y = model(x)
+            y.backward(torch.ones_like(y))
+            return x.grad
+
+        device = torch.device("cuda")
+        inputs = torch.ones([b, n], device=device, requires_grad=True)
+        get_grad(inputs)
+
+        return benchmark(get_grad, inputs, trials=trials,
+                         sync_fn=lambda _: torch.cuda.synchronize())
+
+
+    # ──────────────────────────────────────────────
+    # Plotting
+    # ──────────────────────────────────────────────
+
+    def _parse_trials(results, fw):
+        """Extract trials count from results keys like '*-grad-{fw}-t{N}' (exact framework match)."""
+        import re
+        pat = re.compile(rf'-grad-{re.escape(fw)}-t(\d+)$')
+        for k in results:
+            m = pat.search(k)
+            if m:
+                return m.group(1)
+        return '?'
+
+
+    FRAMEWORK_COLORS = {
+        'pyvqnet': '#1f77b4',
+        'new': '#ff7f0e',
+        'tc-torch': '#17becf',
+        'vqnet-jax-tn-torch': '#2ca02c',
+        'torchquantum': '#9467bd',
+        'pl': '#8c564b',
+        'dq': '#7f7f7f',
+        'mq': '#bcbd22',
+    }
+
+
+    def _fmt_time(t):
+        """Human-readable time label for bar annotations."""
+        if t >= 1:
+            return f'{t:.1f}s'
+        if t >= 1e-3:
+            return f'{t * 1e3:.1f}ms'
+        return f'{t * 1e6:.0f}us'
+
+
+    FRAMEWORK_METHOD = {
+        # 'tn' = tensor-network simulation, 'sv' = statevector simulation
+        'pyvqnet': 'sv',
+        'new': 'sv',
+        'tc-torch': 'tn',
+        'vqnet-jax-tn-torch': 'tn',
+        'torchquantum': 'sv',
+        'pl': 'sv',
+        'dq': 'sv',
+        'mq': 'sv',
+    }
+    METHOD_TITLES = {
+        'tn': '── Tensor-network based ──',
+        'sv': '── Statevector based ──',
+    }
+
+
+    def plot_results(results, output_path="grad_benchmarks_10q_ry_crz.png", frameworks=None):
+        """
+        Grouped bar chart: one group per batch size, one bar per framework,
+        y = running time (log scale), value label on top of each bar.
+        Keys format: "{batch}-{n}-{l}-grad-{framework}-t{trials}".
+        frameworks: optional subset of result keys to plot (default: all supported).
+        """
+        import matplotlib.pyplot as plt
+        import re
+        import numpy as np
+        from matplotlib.patches import Patch
+
+        if frameworks is None:
+            frameworks = ['pyvqnet', 'new', 'tc-torch', 'vqnet-jax-tn-torch', 'torchquantum', 'pl', 'dq', 'mq']
+        labels_base = {
+            'pyvqnet': 'pyVQNet',
+            'new': 'pyVQNet (fused CRZ)',
+            'tc-torch': 'TensorCircuit-NG (torch interface)',
+            'vqnet-jax-tn-torch': 'VQNet JAX TN (torch interface)',
+            'torchquantum': 'TorchQuantum',
+            'pl': 'PennyLane',
+            'dq': 'DeepQuantum',
+            'mq': 'MindQuantum',
+        }
+
+        batch_sizes = sorted({int(k.split('-')[0]) for k in results})
+        n_qubits = sorted({k.split('-')[1] for k in results})
+        n_layers = sorted({k.split('-')[2] for k in results})
+        n_q = int(n_qubits[0]) if n_qubits else 10
+        n_l = int(n_layers[0]) if n_layers else 10
+
+        # data[fw][bs] = running time
+        data = {}
+        for fw in frameworks:
+            trials_str = _parse_trials(results, fw)
+            label = f"{labels_base[fw]} (t={trials_str})"
+            data[fw] = {'label': label, 'times': {}}
+            for bs in batch_sizes:
+                pat = re.compile(rf'^{bs}-{n_q}-{n_l}-grad-{re.escape(fw)}-t\d+$')
+                candidates = [k for k in results if pat.match(k)]
+                if candidates:
+                    data[fw]['times'][bs] = results[candidates[0]][1]
+
+        fig, ax = plt.subplots(figsize=(13, 6.5))
+
+        n_fw = len(frameworks)
+        group_width = 0.82
+        bar_w = group_width / n_fw
+        x = np.arange(len(batch_sizes))
+
+        all_vals = []
+        for i, fw in enumerate(frameworks):
+            xs, ys = [], []
+            for j, bs in enumerate(batch_sizes):
+                t = data[fw]['times'].get(bs)
+                if t is not None:
+                    xs.append(x[j] - group_width / 2 + bar_w * (i + 0.5))
+                    ys.append(t)
+            if not xs:
+                continue
+            all_vals.extend(ys)
+            is_tn = FRAMEWORK_METHOD.get(fw) == 'tn'
+            ax.bar(xs, ys, width=bar_w * 0.92, color=FRAMEWORK_COLORS[fw],
+                   hatch='//' if is_tn else None, edgecolor='#444444', linewidth=0.4,
+                   align='center')
+            for px, py in zip(xs, ys):
+                ax.text(px, py * 1.12, _fmt_time(py), ha='center', va='bottom',
+                        fontsize=7, rotation=90)
+
+        # legend grouped by simulation method (tensor network / statevector)
+        handles = []
+        for method in ('tn', 'sv'):
+            handles.append(Patch(facecolor='none', edgecolor='none',
+                                 label=METHOD_TITLES[method]))
+            for fw in frameworks:
+                if FRAMEWORK_METHOD.get(fw) != method or not data[fw]['times']:
+                    continue
+                handles.append(Patch(
+                    facecolor=FRAMEWORK_COLORS[fw], edgecolor='#444444', linewidth=0.4,
+                    hatch='//' if method == 'tn' else None,
+                    label=data[fw]['label']))
+        ax.set_xlabel('Batch Size', fontsize=13)
+        ax.set_ylabel('Running Time (s) — log scale', fontsize=13)
+        ax.set_title(f'VQC Gradient Benchmark (n_qubits={n_q}, n_layers={n_l})', fontsize=14)
+        ax.set_xticks(x)
+        ax.set_xticklabels(batch_sizes)
+        ax.set_yscale('log')
+        if all_vals:
+            ax.set_ylim(min(all_vals) / 1.6, max(all_vals) * 8)
+        ax.legend(handles=handles, fontsize=10, loc='upper left', bbox_to_anchor=(1.01, 1.0))
+        ax.grid(True, axis='y', alpha=0.3)
+
+        fig.tight_layout()
+        fig.savefig(output_path, dpi=150, bbox_inches='tight')
+
+
+    def plot_results_main(results, output_path="grad_benchmarks_main.png"):
+        """
+        只画主力框架对比。
+        """
+        plot_results(results, output_path,
+                     frameworks=['new', 'vqnet-jax-tn-torch', 'tc-torch', 'torchquantum', 'pl', 'dq', 'mq'])
+
+
+    def test_3():
+        """
+        Run all benchmarks across multiple configs.
+        Fast frameworks: trials=20; slow frameworks (PennyLane, MindQuantum): trials=2.
+        Results are cached to JSON; rerunning with the JSON present only re-plots.
+        """
+        import os
+        import json
+        json_path = "compare_grad_calc_results.json"
+
+        # Import tensorcircuit up-front and pin it to the jax backend, so that
+        # tensorcircuit and pyvqnet's TN modules coexist correctly in one process.
+        try:
+            import tensorcircuit
+            tensorcircuit.set_backend("jax")
+        except Exception as _e:
+            print(f"[WARN] tensorcircuit unavailable: {_e}")
+
+        def plot_from(results):
+            """Generate full + main bar charts, one pair per n_qubits."""
+            ns = sorted({k.split('-')[1] for k in results})
+            for n in ns:
+                sub = {k: v for k, v in results.items() if k.split('-')[1] == n}
+                plot_results(sub, f'grad_bench_full_n{n}.png')
+                plot_results_main(sub, f'grad_bench_main_n{n}.png')
+                print(f'charts written for n_qubits={n}')
+
+        if os.path.exists(json_path):
+            print(f"{json_path} already exists, loading and plotting directly...")
+            with open(json_path) as f:
+                results = json.load(f)
+            print()
+            print("=== Loaded Results ===")
+            for key, ts in results.items():
+                print(f"{key}: staging={ts[0]:.4f}s, running={ts[1]:.4f}s")
+            plot_from(results)
+            return
+
+        results = {}
+        n_list = [4,10,]
+        l_list = [10, ]
+        b_list = [512, 128,32]
+        t_fast, t_slow = 20, 2
+
+        import traceback
+
+        def run_case(name, key, call, seed=False):
+            print(str(b) + '-' + str(n) + '-' + str(l) + '-' + 'grad')
+            print(name)
+            try:
+                if seed:
+                    pyvqnet.utils.set_random_seed(42)
+                _, ts = call()
+            except Exception:
+                traceback.print_exc()
+                print(f"[SKIP] {name} failed, skipping")
+                return
+            results[key] = ts
+
+        for n in n_list:
+            for l in l_list:
+                for b in b_list:
+                    run_case("grad_pyvqnet_vqc",
+                             f'{b}-{n}-{l}-grad-pyvqnet-t{t_fast}',
+                             lambda: grad_pyvqnet_vqc(b, n, l, trials=t_fast), seed=True)
+
+                    run_case("grad_pyvqnet_vqc_new",
+                             f'{b}-{n}-{l}-grad-new-t{t_fast}',
+                             lambda: grad_pyvqnet_vqc_new(b, n, l, trials=t_fast), seed=True)
+
+                    run_case("grad_vqnet_jax_tn_torch_interface",
+                             f'{b}-{n}-{l}-grad-vqnet-jax-tn-torch-t{t_fast}',
+                             lambda: grad_vqnet_jax_tn_torch_interface(b, n, l, trials=t_fast))
+
+                    run_case("grad_tc_torch_interface",
+                             f'{b}-{n}-{l}-grad-tc-torch-t{t_fast}',
+                             lambda: grad_tc_torch_interface(b, n, l, trials=t_fast))
+
+                    run_case("grad_torchquantum_vqc",
+                             f'{b}-{n}-{l}-grad-torchquantum-t{t_fast}',
+                             lambda: grad_tq_vqc(b, n, l, trials=t_fast))
+
+                    run_case("grad_pennylane_vqc",
+                             f'{b}-{n}-{l}-grad-pl-t{t_slow}',
+                             lambda: grad_pl_vqc(b, n, l, trials=t_slow))
+
+                    run_case("grad_deepquantum_vqc",
+                             f'{b}-{n}-{l}-grad-dq-t{t_fast}',
+                             lambda: grad_dq_vqc(b, n, l, trials=t_fast))
+
+                    run_case("grad_mindquantum_vqc",
+                             f'{b}-{n}-{l}-grad-mq-t{t_slow}',
+                             lambda: grad_mq_vqc(b, n, l, trials=t_slow))
+
+        print("\n=== All Results ===")
+        for key, ts in results.items():
+            print(f"{key}: staging={ts[0]:.4f}s, running={ts[1]:.4f}s")
+
+        with open(json_path, 'w') as f:
+            json.dump(results, f, indent=2)
+        print(f"Results saved to {json_path}")
+
+        plot_from(results)
+
+
+    if __name__ == "__main__":
+        test_3()
+
+
+分布式接口
+=================================================
+
+分布式相关功能,当使用 ``torch`` 计算后端时候,封装使用了torch的 ``torch.distributed`` 的功能, 同样使用 CommController。
+
+
+
+
+
+CommController
+-------------------------
+
+.. py:class:: pyvqnet.distributed.ControlComm.CommController(backend,rank=None,world_size=None)
+   :noindex:
+
+    CommController用于控制在cpu、gpu下数据通信的控制器, 通过设置参数 `backend` 来生成cpu(gloo)、gpu(nccl)的控制器。
+    这个类会调用 backend,rank,world_size 初始化 ``torch.distributed.init_process_group(backend,rank,world_size)``
+
+
+    .. note::
+
+        请参考 `torch 分布式接口 <https://pytorch.org/docs/stable/distributed.html>`_  中启动分布式的方法启动。
+        当使用 CPU 上进行分布式,请使用 ``gloo`` 配置backend。
+        当使用 GPU 上进行分布式,请使用 ``nccl`` 启动  配置backend。
+
+    :ref:`vqnet_dist` 下VQNet自己实现的分布式接口不适用 ``torch`` 计算后端。
+
+    :param backend: 用于生成cpu或者gpu的数据通信控制器,'gloo' 或 'nccl'。
+    :param rank: 当前程序所在的进程号。
+    :param world_size: 全局所有的进程数量。
+
+    :return:
+        CommController 实例。
+
+    Example::
+
+        from pyvqnet.distributed import CommController
+        import pyvqnet
+        pyvqnet.backends.set_backend("torch")
+        import os
+        import multiprocessing as mp
+
+
+        def init_process(rank, size):
+            """ Initialize the distributed environment. """
+            os.environ['MASTER_ADDR'] = '127.0.0.1'
+            os.environ['MASTER_PORT'] = '29500'
+            os.environ['LOCAL_RANK'] = f"{rank}"
+            pp = CommController("gloo", rank=rank, world_size=size)
+            
+            local_rank = pp.get_rank()
+            print(local_rank)
+
+
+        if __name__ == "__main__":
+            world_size = 2
+            processes = []
+            mp.set_start_method("spawn")
+            for rank in range(world_size):
+                p = mp.Process(target=init_process, args=(rank, world_size))
+                p.start()
+                processes.append(p)
+
+            for p in processes:
+                p.join()
+        #python test.py
+
+    .. py:method:: getRank()
+        :noindex:
+
+        用于获得当前进程的进程号。
+
+        :return: 返回当前进程的进程号。
+
+        Example::
+
+            from pyvqnet.distributed import CommController
+            import pyvqnet
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                pp = CommController("gloo", rank=rank, world_size=size)
+                
+                local_rank = pp.getRank()
+                print(local_rank)
+
+
+            if __name__ == "__main__":
+                world_size = 2
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+
+
+    .. py:method:: getSize()
+        :noindex:
+
+        用于获得总共启动的进程数。
+
+
+        :return: 返回总共进程的数量。
+
+        Example::
+
+            from pyvqnet.distributed import CommController
+            import pyvqnet
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                pp = CommController("gloo", rank=rank, world_size=size)
+                
+                local_rank = pp.getSize()
+                print(local_rank)
+
+
+            if __name__ == "__main__":
+                world_size = 2
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+
+
+    .. py:method:: getLocalRank()
+        :noindex:
+
+        在每个进程中通过 ``os.environ['LOCAL_RANK'] = rank`` 获取每个机器的局部进程号。
+        需要事先对环境变量 `LOCAL_RANK` 进行设置。
+
+        :return: 当前机器上的当前进程号。
+
+        Example::
+
+            from pyvqnet.distributed import CommController
+            import pyvqnet
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                pp = CommController("gloo", rank=rank, world_size=size)
+                
+                local_rank = pp.getLocalRank()
+                print(local_rank )
+
+
+            if __name__ == "__main__":
+                world_size = 2
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+ 
+    .. py:method:: split_groups(rank_lists)
+        :noindex:
+
+        根据入参设置的进程号列表用于划分多个通信组。
+
+        :param rank_lists: 每个子列表是一个通信组的进程号，例如 ``[[0, 1], [2, 3]]``。
+        :return: 包含 ``torch.distributed.ProcessGroup`` 的列表
+
+        Example::
+
+            from pyvqnet.distributed import get_local_rank,CommController
+            import pyvqnet
+            import numpy as np
+            from pyvqnet.tensor import tensor
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                Comm_OP = CommController("gloo", rank=rank, world_size=size)
+
+                group = Comm_OP.split_groups([[1,3]])
+
+                num = tensor.to_tensor(np.random.rand(1, 5)+get_local_rank()*10)
+                print(f"before rank {Comm_OP.getRank()}  {num}\n")
+                
+                Comm_OP.reduce_group(num, 1,"sum",group[0])
+                print(f"after rank {Comm_OP.getRank()}  {num}\n")
+                
+
+            if __name__ == "__main__":
+                world_size = 4
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+    .. py:method:: barrier()
+        :noindex:
+
+        不同进程的同步。
+
+        :return: 同步操作。
+
+        Example::
+
+            from pyvqnet.distributed import CommController
+            import pyvqnet
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                pp = CommController("gloo", rank=rank, world_size=size)
+                
+                pp.barrier()
+
+
+            if __name__ == "__main__":
+                world_size = 4
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+
+    .. py:method:: allreduce(tensor, c_op = "avg")
+        :noindex:
+
+        支持对数据作allreduce通信。
+
+        :param tensor: 输入数据.
+        :param c_op: 计算方式.
+
+        Example::
+
+            from pyvqnet.distributed import get_local_rank,CommController
+            import pyvqnet
+            import numpy as np
+            from pyvqnet.tensor import tensor
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                Comm_OP = CommController("gloo", rank=rank, world_size=size)
+
+                num = tensor.to_tensor(np.random.rand(1, 5))
+                print(f"rank {Comm_OP.getRank()}  {num}")
+
+                Comm_OP.all_reduce(num, "sum")
+                print(f"rank {Comm_OP.getRank()}  {num}")
+                
+
+            if __name__ == "__main__":
+                world_size = 2
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+
+ 
+    .. py:method:: reduce(tensor, root = 0, c_op = "avg")
+        :noindex:
+
+        支持对数据作reduce通信。
+
+        :param tensor: 输入数据。
+        :param root: 指定数据返回的节点。
+        :param c_op: 计算方式。
+
+        Example::
+
+            from pyvqnet.distributed import get_local_rank,CommController
+            import pyvqnet
+            import numpy as np
+            from pyvqnet.tensor import tensor
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                Comm_OP = CommController("gloo", rank=rank, world_size=size)
+
+                num = tensor.to_tensor(np.random.rand(1, 5))
+                print(f"before rank {Comm_OP.getRank()}  {num}")
+                
+                Comm_OP.reduce(num, 1,"sum")
+                print(f"after rank {Comm_OP.getRank()}  {num}")
+                
+
+            if __name__ == "__main__":
+                world_size = 3
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+ 
+    .. py:method:: broadcast(tensor, root = 0)
+        :noindex:
+
+        将指定进程root上的数据广播到所有进程上。
+
+        :param tensor: 输入数据。
+        :param root: 指定的节点。
+
+        Example::
+
+            from pyvqnet.distributed import get_local_rank,CommController
+            import pyvqnet
+            import numpy as np
+            from pyvqnet.tensor import tensor
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                Comm_OP = CommController("gloo", rank=rank, world_size=size)
+
+                num = tensor.to_tensor(np.random.rand(1, 5))+ rank
+                print(f"before rank {Comm_OP.getRank()}  {num}")
+                
+                Comm_OP.broadcast(num, 1)
+                print(f"after rank {Comm_OP.getRank()}  {num}")
+                
+
+            if __name__ == "__main__":
+                world_size = 3
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+
+ 
+    .. py:method:: allgather(tensor)
+        :noindex:
+
+        将所有进程上数据allgather到一起。本接口只支持nccl后端。
+
+        :param tensor: 输入数据。
+
+        Example::
+
+            from pyvqnet.distributed import get_local_rank,CommController,get_world_size
+            import pyvqnet
+            import numpy as np
+            from pyvqnet.tensor import tensor
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import torch.multiprocessing as mp
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                Comm_OP = CommController("nccl", rank=rank, world_size=size)
+
+                num = tensor.QTensor(np.random.rand(5,4),device=pyvqnet.DEV_GPU_0+rank)
+                print(f"before rank {Comm_OP.getRank()}  {num}\n")
+
+                num = Comm_OP.all_gather(num)
+                print(f"after rank {Comm_OP.getRank()}  {num}\n")
+
+
+            if __name__ == "__main__":
+                world_size = 2
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+
+    .. py:method:: send(tensor, dest)
+        :noindex:
+
+        p2p通信接口。
+
+        :param tensor: 输入数据.
+        :param dest: 目的进程.
+
+        Example::
+
+            from pyvqnet.distributed import get_rank,CommController,get_world_size
+            import pyvqnet
+            import numpy as np
+            from pyvqnet.tensor import tensor
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                Comm_OP = CommController("gloo", rank=rank, world_size=size)
+
+                num = tensor.to_tensor(np.random.rand(1, 5))
+                recv = tensor.zeros_like(num)
+                if get_rank() == 0:
+                    Comm_OP.send(num, 1)
+                elif get_rank() == 1:
+                    Comm_OP.recv(recv, 0)
+                print(f"before rank {Comm_OP.getRank()}  {num}")
+                print(f"after rank {Comm_OP.getRank()}  {recv}")
+
+            if __name__ == "__main__":
+                world_size = 2
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+ 
+    .. py:method:: recv(tensor, source)
+        :noindex:
+
+        p2p通信接口。
+
+        :param tensor: 输入数据.
+        :param source: 接受进程.
+
+        Example::
+
+            from pyvqnet.distributed import get_rank,CommController,get_world_size
+            import pyvqnet
+            import numpy as np
+            from pyvqnet.tensor import tensor
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                Comm_OP = CommController("gloo", rank=rank, world_size=size)
+
+                num = tensor.to_tensor(np.random.rand(1, 5))
+                recv = tensor.zeros_like(num)
+                if get_rank() == 0:
+                    Comm_OP.send(num, 1)
+                elif get_rank() == 1:
+                    Comm_OP.recv(recv, 0)
+                print(f"before rank {Comm_OP.getRank()}  {num}")
+                print(f"after rank {Comm_OP.getRank()}  {recv}")
+
+            if __name__ == "__main__":
+                world_size = 2
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+
+    .. py:method:: allreduce_group(tensor, c_op = "avg", group = None)
+        :noindex:
+
+        组内allreduce通信接口。
+
+        :param tensor: 输入数据.
+        :param c_op: 计算方法.
+        :param group: 通信组.
+
+        Example::
+
+            from pyvqnet.distributed import get_local_rank,CommController
+            import pyvqnet
+            import numpy as np
+            from pyvqnet.tensor import tensor
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                Comm_OP = CommController("gloo", rank=rank, world_size=size)
+
+                rankL = [[0,1],[2,3]]
+                groups = Comm_OP.split_groups(rankL)
+                num = tensor.to_tensor(np.ones(5)+get_local_rank()*1000)
+
+                print(f"before rank {Comm_OP.getRank()}  {num}")
+                if Comm_OP.getRank() in rankL[0]:
+                    Comm_OP.all_reduce_group(num, "sum", groups[0])
+
+                    print(f"after rank {Comm_OP.getRank()}  {num}")
+
+                if Comm_OP.getRank() in rankL[1]:
+                    Comm_OP.all_reduce_group(num, "sum", groups[1])
+
+                    print(f"after rank {Comm_OP.getRank()}  {num}")
+
+            if __name__ == "__main__":
+                world_size = 4
+                mp.set_start_method("spawn")
+                processes = []
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+
+    .. py:method:: reduce_group(tensor, root = 0, c_op = "avg", group = None)
+        :noindex:
+
+        组内reduce通信接口。
+
+        :param tensor: 输入数据.
+        :param root: 指定全局进程号.
+        :param c_op: 计算方法.
+        :param group: 通信组.
+
+        Example::
+            
+            from pyvqnet.distributed import get_local_rank,CommController
+            import pyvqnet
+            import numpy as np
+            from pyvqnet.tensor import tensor
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                Comm_OP = CommController("gloo", rank=rank, world_size=size)
+                rankL = [[1,3],[0,2]]
+                group = Comm_OP.split_groups([[1,3],[0,2]])
+
+                num = tensor.to_tensor(np.random.rand(1, 5)+get_local_rank()*10)
+                print(f"before rank {Comm_OP.getRank()}  {num}\n")
+                if Comm_OP.getRank() in rankL[0]:
+                    Comm_OP.reduce_group(num, rankL[0][1],"sum",group[0])
+                    print(f"after rank {Comm_OP.getRank()}  {num}\n")
+                if Comm_OP.getRank() in rankL[1]:
+                    Comm_OP.reduce_group(num, rankL[1][1],"sum",group[1])
+                    print(f"after rank {Comm_OP.getRank()}  {num}\n")
+
+            if __name__ == "__main__":
+                world_size = 4
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+
+ 
+    .. py:method:: broadcast_group(tensor, root = 0, group = None)
+        :noindex:
+
+        组内broadcast通信接口。
+
+        :param tensor: 输入数据.
+        :param root: 指定全局进程号.
+        :param group: 通信组.
+
+        Example::
+            
+            from pyvqnet.distributed import get_local_rank,CommController
+            import pyvqnet
+            import numpy as np
+            from pyvqnet.tensor import tensor
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+
+
+            def init_process(rank, size):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                Comm_OP = CommController("gloo", rank=rank, world_size=size)
+
+                rankL = [[2,3],[0,1,4]]
+                group = Comm_OP.split_groups(rankL)
+
+                num = tensor.to_tensor(np.random.rand(1, 5))+ rank*1000
+                print(f"before rank {Comm_OP.getRank()}  {num}")
+                
+                if Comm_OP.getRank() in rankL[0]:
+                    Comm_OP.broadcast_group(num, rankL[0][0],group[0])
+                    print(f"after rank {Comm_OP.getRank()}  {num}")
+
+                if Comm_OP.getRank() in rankL[1]:
+                    Comm_OP.broadcast_group(num, rankL[1][1],group[1])
+                    print(f"after rank {Comm_OP.getRank()}  {num}")
+
+            if __name__ == "__main__":
+                world_size = 5
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+            #python test.py
+
+    .. py:method:: allgather_group(tensor, group = None)
+        :noindex:
+
+        组内allgather通信接口,仅支持 `nccl` 后端。
+
+        :param tensor: 输入数据.
+        :param group: 通信组.
+
+        Example::
+            
+            from pyvqnet.distributed import get_local_rank,CommController,get_world_size
+            import pyvqnet
+            import numpy as np
+            from pyvqnet.tensor import tensor
+            pyvqnet.backends.set_backend("torch")
+            import os
+            import multiprocessing as mp
+            
+
+            def init_process(rank, size ):
+                """ Initialize the distributed environment. """
+                os.environ['MASTER_ADDR'] = '127.0.0.1'
+                os.environ['MASTER_PORT'] = '29500'
+                os.environ['LOCAL_RANK'] = f"{rank}"
+                Comm_OP = CommController("nccl", rank=rank, world_size=size)
+
+                group = Comm_OP.split_groups([[0,1]])
+                print(f"get_world_size {get_world_size()}")
+
+                num = tensor.QTensor(np.random.rand(5,4)+get_local_rank()*100,device=pyvqnet.DEV_GPU_0+get_local_rank())
+                print(f"before rank {Comm_OP.getRank()}  {num}\n")
+
+                num = Comm_OP.allgather_group(num,group[0])
+                print(f"after rank {Comm_OP.getRank()}  {num}\n")
+
+
+            if __name__ == "__main__":
+                world_size = 2
+                processes = []
+                mp.set_start_method("spawn")
+                for rank in range(world_size):
+                    p = mp.Process(target=init_process, args=(rank, world_size ))
+                    p.start()
+                    processes.append(p)
+
+                for p in processes:
+                    p.join()
+
+            #python test.py
+
+
 分布式接口
 =================================================
 
@@ -8143,7 +9803,7 @@ CommController
     :param backend: 用于生成cpu或者gpu的数据通信控制器,'gloo' 或 'nccl'。
     :param rank: 当前程序所在的进程号。
     :param world_size: 全局所有的进程数量。
-    :param timeout: 通信超时时间,单位为秒的数字或 ``datetime.timedelta`` ,默认值 None,表示600秒。 ``torch`` 计算后端下 ``torch.distributed`` 进程组的超时时间固定为2分钟,本参数不生效。
+    :param timeout: 通信超时时间,单位为秒的数字或 ``datetime.timedelta`` ,默认值 None,表示600秒。 传入 ``torch`` 计算后端时同样传给 ``torch.distributed.init_process_group``；进程组初始化后不能修改。
 
     :return:
         CommController 实例。

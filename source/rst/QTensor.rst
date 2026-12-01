@@ -1383,9 +1383,6 @@ binomial
 
     创建一个由 :attr:`total_count` 和 :attr:`probs` 参数化的二项分布。
 
-    ``total_counts`` 可以是整数,也可以是与 ``probs`` 同形状的 QTensor。``probs`` 必须是浮点类型。
-    对每个元素:概率小于等于 0 时采样结果为 0,概率大于等于 1 时采样结果为试验次数,试验次数小于等于 0 时采样结果为 0,概率为 ``nan`` 时结果为 ``nan``。
-
     :param total_counts: 伯努利试验的次数。
     :param probs: 事件概率。
     :param generator: 可选的 ``pyvqnet.random.Generator``;默认 ``None``,使用默认随机数引擎。
@@ -1952,9 +1949,6 @@ matmul
 .. py:function:: pyvqnet.tensor.matmul(t1: pyvqnet.tensor.QTensor, t2: pyvqnet.tensor.QTensor)
 
     二维矩阵点乘或3、4维张量进行批矩阵乘法,或一维向量与二维矩阵矩阵向量积,或两个一维向量点积。
-
-    两个操作数的数据类型不同时,先把它们转换成较宽的类型再相乘:含复数操作数时转换成对应的复数类型
-    两个操作数是不同的整数或 ``kbool`` 类型时抛出 ``TypeError``。
 
     :param t1: 第一个 QTensor 。
     :param t2: 第二个 QTensor 。

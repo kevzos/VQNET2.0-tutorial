@@ -2487,365 +2487,8 @@ CrossEntropyLoss
 
 ``pyvqnet.nn.common.functional`` 与 ``pyvqnet.nn.native._sampling`` 模块提供了一系列底层函数式算子,可用于构建自定义层或实现采样逻辑。
 
-rope (旋转位置编码)
-=================================
-
-.. py:function:: pyvqnet.nn.common.functional.rope(q, k, cos, sin)
-
-    对查询与键张量应用旋转位置编码(RoPE)的前向计算。
-
-    :param q: 查询张量。
-    :param k: 键张量。
-    :param cos: 预计算的余弦缓存,形状 ``(seq_len, head_dim/2)``。
-    :param sin: 预计算的正弦缓存,形状 ``(seq_len, head_dim/2)``。
-    :return: 应用 RoPE 后的 (q, k) 张量。
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, tensor, DEV_GPU_0, kfloat32, cos, sin
-        from pyvqnet.nn.common.functional import rope
-        import numpy as np
-
-        # Precompute cos/sin cache
-        head_dim = 4
-        seq_len = 4
-        half = head_dim // 2
-        i = tensor.arange(0, half, dtype=kfloat32)
-        theta = 1.0 / (10000.0 ** (2.0 * i / head_dim))
-        m = tensor.arange(0, seq_len, dtype=kfloat32).reshape([-1, 1])
-        cos_t = cos(m * theta)
-        sin_t = sin(m * theta)
-        print(cos_t)
-
-        # [[ 1.       , 1.       ],
-        #  [ 0.5403023, 0.99995  ],
-        #  [-0.4161468, 0.9998   ],
-        #  [-0.9899925, 0.99955  ]]
-
-        # Move to GPU and apply
-        q = QTensor(np.arange(1.0, 17.0, dtype=np.float32).reshape([1, 1, 4, 4]), device=DEV_GPU_0)
-        k = QTensor(np.arange(17.0, 33.0, dtype=np.float32).reshape([1, 1, 4, 4]), device=DEV_GPU_0)
-        cos_gpu = QTensor(cos_t.to_numpy(), device=DEV_GPU_0)
-        sin_gpu = QTensor(sin_t.to_numpy(), device=DEV_GPU_0)
-        out_q, out_k = rope(q, k, cos_gpu, sin_gpu)
-        print(out_q)
-
-        # [[[[  1.       ,  2.       ,  3.       ,  4.       ],
-        #    [ -3.1887856,  5.919701 ,  7.9894705,  8.059599 ],
-        #    [-13.747593 ,  9.758017 ,  3.6060615, 12.197587 ],
-        #    [-14.986703 , 13.513773 ,-13.015327 , 16.412737 ]]]]
-
-swiglu (门控线性单元)
------------------------------
-
-.. py:function:: pyvqnet.nn.common.functional.swiglu(gate, up)
-
-    SwiGLU 函数式算子: ``SiLU(gate) * up`` 。
-
-    :param gate: 门控张量。
-    :param up: 上投影张量。
-    :return: 计算得到的张量。
-
-    Example::
-
-        from pyvqnet.tensor import QTensor, kfloat32
-        from pyvqnet.nn.common.functional import swiglu
-
-        gate = QTensor([1.0, 2.0, 3.0, 4.0], dtype=kfloat32)
-        up = QTensor([0.5, 1.0, 1.5, 2.0], dtype=kfloat32)
-        out = swiglu(gate, up)
-        print(out)
-
-        # [0.3655293,1.761594 ,4.286584 ,7.85611  ]
-
-scaled_softmax (缩放 Softmax)
-=================================
-
-.. py:function:: pyvqnet.nn.common.functional.scaled_softmax(input, scale: float)
-
-    对输入进行缩放 softmax 计算。
-
-    :param input: 输入张量。
-    :param scale: 缩放系数。
-    :return: 缩放后的 softmax 结果。
-
-    Example::
-
-        from pyvqnet.tensor import QTensor, kfloat32
-        from pyvqnet.nn.common.functional import scaled_softmax
-
-        x = QTensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], dtype=kfloat32)
-        out = scaled_softmax(x, 0.5)
-        print(out)
-
-        # [[0.1863237,0.3071959,0.5064804],
-        #  [0.1863237,0.3071959,0.5064804]]
-
-scaled_masked_softmax (掩码缩放 Softmax)
-==========================================
-
-.. py:function:: pyvqnet.nn.common.functional.scaled_masked_softmax(input, mask, scale: float)
-
-    带掩码的缩放 softmax 计算。
-
-    :param input: 输入张量。
-    :param mask: 掩码张量,与 input 形状相同。0=保留,1=掩盖(对应位置被设为 -inf 后参与 softmax,结果为 0)。
-    :param scale: 缩放系数。
-    :return: 缩放后的掩码 softmax 结果。
-
-    Example::
-
-        from pyvqnet.tensor import QTensor, kfloat32
-        from pyvqnet.nn.common.functional import scaled_masked_softmax
-
-        x = QTensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], dtype=kfloat32)
-        mask = QTensor([[0, 0, 1], [1, 0, 0]], dtype=kfloat32)  # 1=masked
-        out = scaled_masked_softmax(x, mask, 1.0)
-        print(out)
-
-        # [[0.2689414,0.7310586,0.       ],
-        #  [0.       ,0.2689414,0.7310586]]
-
-scaled_upper_triang_masked_softmax (上三角掩码缩放 Softmax)
-=============================================================
-
-.. py:function:: pyvqnet.nn.common.functional.scaled_upper_triang_masked_softmax(input, scale: float)
-
-    对输入上三角部分进行掩码的缩放 softmax 计算。
-
-    :param input: 输入张量。
-    :param scale: 缩放系数。
-    :return: 计算结果。
-
-    Example::
-
-        from pyvqnet.tensor import QTensor, kfloat32
-        from pyvqnet.nn.common.functional import scaled_upper_triang_masked_softmax
-
-        x = QTensor([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], dtype=kfloat32)
-        out = scaled_upper_triang_masked_softmax(x, 1.0)
-        print(out)
-
-        # [[1.       ,0.       ,0.       ],
-        #  [0.2689414,0.7310586,0.       ]]
-
-fused_moe (融合专家混合)
-=====================================
-
-.. py:function:: pyvqnet.nn.common.functional.fused_moe(input, fc1_weight, fc2_weight, probs, indices, num_experts)
-
-    融合专家混合(MoE)前向计算。
-
-    :param input: 输入张量。
-    :param fc1_weight: 第一层专家权重。
-    :param fc2_weight: 第二层专家权重。
-    :param probs: 专家路由概率。
-    :param indices: 专家索引。
-    :param num_experts: 专家数量。
-    :return: MoE 计算的输出张量。
-
-    .. note::
-
-            该函数仅在 GPU 下运行。请参考上方「GPU下模型训练」部分将模型与数据转移至 GPU。
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, DEV_GPU_0, kfloat32
-        from pyvqnet.dtype import kint32
-        from pyvqnet.nn.common.functional import fused_moe
-        import numpy as np
-
-        np.random.seed(42)
-        E = 2
-        x = QTensor(np.random.randn(2, 4).astype(np.float32), device=DEV_GPU_0)
-        w1 = QTensor(np.random.randn(E, 4, 8).astype(np.float32), device=DEV_GPU_0)
-        w2 = QTensor(np.random.randn(E, 4, 4).astype(np.float32), device=DEV_GPU_0)
-        probs = QTensor([[0.7], [0.8]], dtype=kfloat32, device=DEV_GPU_0)
-        idx = QTensor([[0], [1]], dtype=kint32, device=DEV_GPU_0)
-        y = fused_moe(x, w1, w2, probs, idx, E)
-        print(y)
-
-        # [[ 0.4034894,-0.2737532,-1.0371764,-1.3686538],
-        #  [ 3.2209034, 0.9456251, 0.8900909, 2.3802228]]
-
-基于logits的 Top-K 和 Top-P 采样
-=====================================
-
-.. py:function:: pyvqnet.nn.native._sampling.top_k_top_p_sampling_from_logits(logits, temperature: Union[QTensor, float] = 1.0, top_k: Union[QTensor, int] = 0, top_p: Union[QTensor, float] = 1.0, deterministic: bool = True)
-
-    基于 logits 进行 top-k 与 top-p 联合采样。
-
-    :param logits: 输入 logits 张量。
-    :param temperature: 温度系数,默认为 1.0。
-    :param top_k: 保留概率最高的 k 个词元,0 表示不限制,默认为 0。
-    :param top_p: 累积概率阈值,默认为 1.0(不限制)。
-    :param deterministic: 是否确定性采样,默认为 True。
-    :return: (tokens, valid_mask) 元组。tokens 为采样词元索引,valid_mask 标记每个样本的采样是否有效。
-
-    .. note::
-
-            该函数仅在 GPU 下运行。请参考上方「GPU下模型训练」部分将模型与数据转移至 GPU。
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, DEV_GPU_0, kfloat32
-        from pyvqnet.nn.native._sampling import top_k_top_p_sampling_from_logits
-
-        logits = QTensor([[1.0, 2.0, 3.0, 4.0], [4.0, 3.0, 2.0, 1.0]],
-                         dtype=kfloat32, device=DEV_GPU_0)
-        tokens, valid = top_k_top_p_sampling_from_logits(logits, 1.0, 0, 1.0, True)
-        print(tokens)
-        # [3, 0]
-        print(valid)
-        # [ True, True]
-
-基于概率的 Top-K 和 Top-P 联合采样
----------------------------------------------------------------
-
-.. py:function:: pyvqnet.nn.native._sampling.top_k_top_p_sampling_from_probs(probs, top_k: Union[QTensor, int] = 0, top_p: Union[QTensor, float] = 1.0, deterministic: bool = True)
-
-    基于概率分布进行 top-k 与 top-p 联合采样。
-
-    :param probs: 输入概率张量。
-    :param top_k: 保留概率最高的 k 个词元,0 表示不限制,默认为 0。
-    :param top_p: 累积概率阈值,默认为 1.0。
-    :param deterministic: 是否确定性采样,默认为 True。
-    :return: (tokens, valid_mask) 元组。
-
-    .. note::
-
-            该函数仅在 GPU 下运行。请参考上方「GPU下模型训练」部分将模型与数据转移至 GPU。
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, DEV_GPU_0, kfloat32
-        from pyvqnet.nn.native._sampling import top_k_top_p_sampling_from_probs
-        from pyvqnet.utils import set_random_seed
-
-        set_random_seed(42)
-        probs = QTensor([[0.1, 0.2, 0.3, 0.4], [0.4, 0.3, 0.2, 0.1]],
-                        dtype=kfloat32, device=DEV_GPU_0)
-        tokens, valid = top_k_top_p_sampling_from_probs(probs, 0, 1.0, True)
-        print(tokens)
-        # [3,0]
-        print(valid)
-        # [ True, True]
-
-基于概率的 Top-K 采样
----------------------------------------------
-
-.. py:function:: pyvqnet.nn.native._sampling.top_k_sampling_from_probs(probs, top_k: Union[QTensor, int] = 0, deterministic: bool = True)
-
-    基于概率分布进行 top-k 采样。
-
-    :param probs: 输入概率张量。
-    :param top_k: 保留概率最高的 k 个词元,0 表示不限制,默认为 0。
-    :param deterministic: 是否确定性采样,默认为 True。
-    :return: (tokens, valid_mask) 元组。
-
-    .. note::
-
-            该函数仅在 GPU 下运行。请参考上方「GPU下模型训练」部分将模型与数据转移至 GPU。
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, DEV_GPU_0, kfloat32
-        from pyvqnet.nn.native._sampling import top_k_sampling_from_probs
-        from pyvqnet.utils import set_random_seed
-
-        set_random_seed(42)
-        probs = QTensor([[0.1, 0.2, 0.3, 0.4], [0.4, 0.3, 0.2, 0.1]],
-                        dtype=kfloat32, device=DEV_GPU_0)
-        tokens, valid = top_k_sampling_from_probs(probs, 0, True)
-        print(tokens)
-        # [3,0]
-        print(valid)
-        # [ True, True]
-
-基于概率的 Top-P 采样
----------------------------------------------
-
-.. py:function:: pyvqnet.nn.native._sampling.top_p_sampling_from_probs(probs, top_p: Union[QTensor, float] = 1.0, deterministic: bool = True)
-
-    基于概率分布进行 top-p 采样。
-
-    :param probs: 输入概率张量。
-    :param top_p: 累积概率阈值,默认为 1.0。
-    :param deterministic: 是否确定性采样,默认为 True。
-    :return: (tokens, valid_mask) 元组。
-
-    .. note::
-
-            该函数仅在 GPU 下运行。请参考上方「GPU下模型训练」部分将模型与数据转移至 GPU。
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, DEV_GPU_0, kfloat32
-        from pyvqnet.nn.native._sampling import top_p_sampling_from_probs
-        from pyvqnet.utils import set_random_seed
-
-        set_random_seed(42)
-        probs = QTensor([[0.1, 0.2, 0.3, 0.4], [0.4, 0.3, 0.2, 0.1]],
-                        dtype=kfloat32, device=DEV_GPU_0)
-        tokens, valid = top_p_sampling_from_probs(probs, 1.0, True)
-        print(tokens)
-        # [3,0]
-        print(valid)
-        # [ True, True]
-
-基于概率的 Min-P 采样
----------------------------------------------
-
-.. py:function:: pyvqnet.nn.native._sampling.min_p_sampling_from_probs(probs, min_p: Union[QTensor, float] = 0.0, deterministic: bool = True)
-
-    基于 min-p 策略的概率采样。
-
-    :param probs: 输入概率张量。
-    :param min_p: 最小概率阈值,默认为 0.0。
-    :param deterministic: 是否确定性采样,默认为 True。
-    :return: (tokens, valid_mask) 元组。
-
-    .. note::
-
-            该函数仅在 GPU 下运行。请参考上方「GPU下模型训练」部分将模型与数据转移至 GPU。
-
-    Example::
-
-        import pyvqnet
-        from pyvqnet.tensor import QTensor, DEV_GPU_0, kfloat32
-        from pyvqnet.nn.native._sampling import min_p_sampling_from_probs
-        from pyvqnet.utils import set_random_seed
-
-        set_random_seed(42)
-        probs = QTensor([[0.1, 0.2, 0.3, 0.4], [0.4, 0.3, 0.2, 0.1]],
-                        dtype=kfloat32, device=DEV_GPU_0)
-        tokens, valid = min_p_sampling_from_probs(probs, 0.0, True)
-        print(tokens)
-        # [3,0]
-        print(valid)
-        # [ True, True]
-
-
-
-
 激活函数
 *********************************************************
-
-Activation
-=================================
-.. py:class:: pyvqnet.nn.native.activation.Activation(name: str = "")
-
-    激活的基类。 特定的激活函数继承了这个类。
-
-    子类必须实现 ``forward(x)``;直接调用没有实现 ``forward`` 的子类会抛出 ``NotImplementedError``。
-
-    :param name: 激活模块名,默认为""。
 
 Sigmoid
 =================================
@@ -3718,6 +3361,23 @@ precision_recall_f1_2_score
         - recall - 召回率
         - f1 - F1 分数
 
+
+    Example::
+
+        import numpy as np
+        from pyvqnet.tensor import tensor
+        from pyvqnet.utils import metrics as vqnet_metrics
+
+        y_true_Qtensor = tensor.QTensor([0, 0, 0, 0, 0, 1, 1, 1, 1, 1])
+        y_pred_Qtensor = tensor.QTensor([0, 0, 1, 1, 1, 0, 0, 1, 1, 1])
+
+        precision, recall, f1 = vqnet_metrics.precision_recall_f1_2_score(
+            y_true_Qtensor, y_pred_Qtensor)
+        print(precision, recall, f1)
+        # 0.5 0.6 0.5454545454545454
+
+
+
 precision_recall_f1_N_score
 =================================
 
@@ -3743,6 +3403,35 @@ precision_recall_f1_N_score
         - precision - 精确率
         - recall - 召回率
         - f1 - F1 分数
+
+
+    Example::
+
+        import numpy as np
+        from pyvqnet.tensor import tensor
+        from pyvqnet.utils import metrics as vqnet_metrics
+
+        reference_list = [1, 1, 2, 2, 2, 3, 3, 3, 3, 3]
+        prediciton_list = [1, 2, 2, 2, 3, 1, 2, 3, 3, 3]
+        y_true_Qtensor = tensor.QTensor(reference_list)
+        y_pred_Qtensor = tensor.QTensor(prediciton_list)
+
+        precision_micro, recall_micro, f1_micro = vqnet_metrics.precision_recall_f1_N_score(
+            y_true_Qtensor, y_pred_Qtensor, 3, average='micro')
+        print(precision_micro, recall_micro, f1_micro)
+        # 0.6 0.6 0.6
+
+        precision_macro, recall_macro, f1_macro = vqnet_metrics.precision_recall_f1_N_score(
+            y_true_Qtensor, y_pred_Qtensor, 3, average='macro')
+        print(precision_macro, recall_macro, f1_macro)
+        # 0.5833333333333334 0.5888888888888889 0.5793650793650794
+
+        precision_weighted, recall_weighted, f1_weighted = vqnet_metrics.precision_recall_f1_N_score(
+            y_true_Qtensor, y_pred_Qtensor, 3, average='weighted')
+        print(precision_weighted, recall_weighted, f1_weighted)
+        # 0.625 0.6 0.6047619047619047
+
+
 
 precision_recall_f1_Multi_score
 =================================
