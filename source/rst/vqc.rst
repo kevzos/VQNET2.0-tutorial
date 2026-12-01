@@ -209,8 +209,10 @@
     .. code-block::
 
         from pyvqnet.qnn.vqc import QMachine, MeasureAll, ry
+        from pyvqnet import tensor
 
 
+        qm = QMachine(4)
         x = tensor.QTensor([[0.3], [1.2]], requires_grad=True)
         qm.reset_states(2)
         ry(q_machine=qm, wires=0, params=x)
@@ -220,11 +222,12 @@
         print(x.grad)
 
         #
-        # [[0.9556],
-        #  [0.3618]]
+        # [[0.9553365],
+        #  [0.3623577]]
+        # <QTensor [2, 1] DEV_CPU float32> float32
         #
-        # [[-0.2954102],
-        #  [-0.9321289]]
+        # [[-0.2955202],
+        #  [-0.9320391]]
         # <QTensor [2, 1] DEV_CPU float32>
 
     .. py:method:: reset_states(batchsize)
@@ -1149,18 +1152,15 @@ u1
         u1(q_machine=qm, wires=1,params=QTensor([24.0]),)
         print(qm.states)
 
-        # [[[[1.+0.j 0.+0.j]
-        #     [0.+0.j 0.+0.j]]
-        # 
-        #    [[0.+0.j 0.+0.j]
-        #     [0.+0.j 0.+0.j]]]
-        # 
-        # 
-        #   [[[0.+0.j 0.+0.j]
-        #     [0.+0.j 0.+0.j]]
-        # 
-        #    [[0.+0.j 0.+0.j]
-        #     [0.+0.j 0.+0.j]]]]
+        # [[[[[1.+0.j,0.+0.j],
+        #     [0.+0.j,0.+0.j]],
+        #    [[0.+0.j,0.+0.j],
+        #     [0.+0.j,0.+0.j]]],
+        #   [[[0.+0.j,0.+0.j],
+        #     [0.+0.j,0.+0.j]],
+        #    [[0.+0.j,0.+0.j],
+        #     [0.+0.j,0.+0.j]]]]]
+        # <QTensor [1, 2, 2, 2, 2] DEV_CPU complex64>
 
 U1
 ---------------------------------------------------------------
@@ -3491,6 +3491,10 @@ VQC_HardwareEfficientAnsatz
 
     Example::
 
+        from pyvqnet.utils import set_random_seed
+        set_random_seed(42)
+        import numpy as np
+        np.random.seed(42)
         from pyvqnet.nn import Module,Linear,ModuleList
         from pyvqnet.qnn.vqc import VQC_HardwareEfficientAnsatz,RZZ,RZ
         from pyvqnet.qnn.vqc import Probability,QMachine
@@ -3524,9 +3528,10 @@ VQC_HardwareEfficientAnsatz
         y.backward()
         print(y)
 
-        # [[0.3075959 0.2315064 0.2491432 0.2117545]
-        #  [0.3075958 0.2315062 0.2491433 0.2117546]
-        #  [0.3075958 0.2315062 0.2491432 0.2117545]]
+        # [[0.5648382,0.1359332,0.1855411,0.1136878],
+        #  [0.5648379,0.1359332,0.1855411,0.1136878],
+        #  [0.5648382,0.1359332,0.1855411,0.1136879]]
+        # <QTensor [3, 4] DEV_CPU float32>
 
 VQC_BasicEntanglerTemplate
 -----------------------------------------
@@ -4307,11 +4312,16 @@ VQC_AllSinglesDoubles
         VQC_AllSinglesDoubles(q_machine=qm, weights=QTensor([0.55, 0.11, 0.53]), 
                               hf_state = QTensor([1,1,0,0]), singles=[[0, 2], [1, 3]], doubles=[[0, 1, 2, 3]], wires=[0,1,2,3])
         print(qm.states)
-        
-        # [ 0.        +0.j  0.        +0.j  0.        +0.j -0.23728043+0.j
-        #   0.        +0.j  0.        +0.j -0.27552837+0.j  0.        +0.j
-        #   0.        +0.j -0.12207296+0.j  0.        +0.j  0.        +0.j
-        #   0.9235152 +0.j  0.        +0.j  0.        +0.j  0.        +0.j]
+
+        # [[[[[ 0.       +0.j, 0.       +0.j],
+        #     [ 0.       +0.j,-0.2372804+0.j]],
+        #    [[ 0.       +0.j, 0.       +0.j],
+        #     [-0.2755284+0.j, 0.       +0.j]]],
+        #   [[[ 0.       +0.j,-0.122073 +0.j],
+        #     [ 0.       +0.j, 0.       +0.j]],
+        #    [[ 0.9235151+0.j, 0.       +0.j],
+        #     [ 0.       +0.j, 0.       +0.j]]]]]
+        # <QTensor [1, 2, 2, 2, 2] DEV_CPU complex64>
 
 
 VQC_BasisRotation
@@ -4358,11 +4368,11 @@ VQC_BasisRotation
         
         print(qm.states)
         
-        # [[[[ 0.3402686-0.0960063j  0.4140436-0.3069579j]
-        #    [ 0.1206574+0.1982292j  0.5662895-0.0949503j]]
+        # [[[[ 0.3402686-0.0960063j -0.0739484+0.1027842j]
+        #    [-0.3820386-0.3368758j -0.0613614+0.1073108j]]
         # 
-        #   [[-0.1715559-0.1614315j  0.1624039-0.0598041j]
-        #    [ 0.0608986-0.1078906j -0.305845 +0.1773662j]]]]
+        #   [[-0.3145452+0.0242788j -0.4530545+0.1151677j]
+        #    [-0.3256218-0.18753j   -0.305845 +0.1773663j]]]]
 
 vqc_qft_add_to_register
 -------------------------------------
@@ -4639,13 +4649,14 @@ Quanvolution
 
         print(qlayer.m_para)
         print(qlayer.m_para.grad)
-        #[3, 4, 8, 8]
 
-        #[4.0270405,4.3587413,2.4935627,2.8155506,0.3314773,0.8889271,3.7357519, 0.9196261]
-        #<Parameter [8] DEV_CPU kfloat32>
-
-        #[ -0.2364242, -0.6942478, -8.445061 , -0.0558891, -0.       ,-49.498577 ,40.339344 , 40.339344 ]
-        #<QTensor [8] DEV_CPU kfloat32>
+        # [3, 4, 8, 8]
+        # [0.2964419,5.2830105,5.032628 ,3.1262136,2.6112015,2.3938208,3.6674879,
+        #  3.0154355]
+        # <Parameter [8] DEV_CPU float32>
+        # [ 20.105627 , -2.4156373, 20.105629 , 20.105627 ,  6.1212344, -2.4156373,
+        #    0.       ,-77.89984  ]
+        # <QTensor [8] DEV_CPU float32>
 
 
 QDRL
@@ -4836,7 +4847,7 @@ QRLModel
         model = QRLModel(num_qubits=num_qubits, n_layers=2)
 
         batch_size = 3
-        x = QTensor([[1.1, 0.3, 1.2, 0.6], [0.2, 1.1, 0, 1.1], [1.3, 1.3, 0.3, 0.3]])
+        x = QTensor([[1, 0, 1, 0], [0, 1, 0, 1], [1, 1, 0, 0]])
         output = model(x)
         output.backward()
 
@@ -5209,32 +5220,29 @@ originir_to_vqc
 
         from pyvqnet.qnn.vqc import originir_to_vqc
         ss = "QINIT 3\nCREG 3\nH q[1]"
-        
+
         Z = originir_to_vqc(ss,verbose=True)
 
         exec(Z)
         m =Exported_Model()
         print(m(2))
 
-        # from pyvqnet.nn import Module
+        # [2026-12-01 12:18:51,150] [INFO] [b.py:4:<module>] from pyvqnet.nn import Module
         # from pyvqnet.tensor import QTensor
         # from pyvqnet.qnn.vqc import *
         # class Exported_Model(Module):
-        #         def __init__(self, name=""):
-        #                 super().__init__(name)
-
-        #                 self.q_machine = QMachine(num_wires=3)
-        #                 self.H_0 = Hadamard(wires=1, use_dagger = False)
-
-        #         def forward(self, x, *args, **kwargs):
-        #                 x = self.H_0(q_machine=self.q_machine)
-        #                 return self.q_machine.states
-
-        # [[[[0.7071068+0.j 0.       +0.j]
-        #    [0.7071068+0.j 0.       +0.j]]
-
-        #   [[0.       +0.j 0.       +0.j]
-        #    [0.       +0.j 0.       +0.j]]]]
+        # 	def __init__(self, name=""):
+        # 		super().__init__(name)
+        # 		self.q_machine = QMachine(num_wires=3)
+        # 		self.H_0 = Hadamard(wires=1, use_dagger = False)
+        # 	def forward(self, x, *args, **kwargs):
+        # 		x = self.H_0(q_machine=self.q_machine)
+        # 		return self.q_machine.states
+        # [[[[0.7071068+0.j,0.       +0.j],
+        #    [0.7071068+0.j,0.       +0.j]],
+        #   [[0.       +0.j,0.       +0.j],
+        #    [0.       +0.j,0.       +0.j]]]]
+        # <QTensor [1, 2, 2, 2] DEV_CPU complex64>
 
 
 model_summary
@@ -8790,7 +8798,8 @@ vqc_uccsd
         exp = m(q_machine=qm)
         print(exp)
 
-        # [[0.963802]]
+        # [0.9637905]
+        # <QTensor [1] DEV_CPU float32>
 
 
 vqc_zfeaturemap
@@ -9344,6 +9353,13 @@ readout
     # 无噪声时的损失
     print(2 * np.cos(theta))
 
+    # 0 1.6423771
+    # 5 -1.6083918
+    # 10 -1.7026367
+    # 15 -1.7158203
+    # 20 -1.7021484
+    # 3.1415927410125732
+    # -1.7099999999999935
     # -1.9999999999999925
 
 测量接口在噪声下的返回
@@ -9493,39 +9509,38 @@ get_noise_model
 .. _density-matrix-simulator:
 
 精确密度矩阵模拟器
-------------------------------------------------------------
+---------------------------------------------------------------
 
-``pyvqnet.qnn.vqc.dm`` 提供精确的密度矩阵模拟器: 它直接演化密度矩阵,噪声通道作为超算符整体作用,没有采样误差。该包需要显式导入。
+``pyvqnet.qnn.vqc.dm`` 提供精确的密度矩阵模拟器：直接演化密度矩阵，噪声通道作为超算符整体作用，没有采样误差。该包需要显式导入，``pyvqnet.qnn.vqc.dm.native`` 对应 ``pyvqnet`` 后端，``pyvqnet.qnn.vqc.dm.torch`` 对应 ``torch`` 后端（使用前执行 ``pyvqnet.backends.set_backend("torch")``）。两者都导出 ``QMachine`` 与 ``pyvqnet.qnn.vqc`` 中同名的量子逻辑门、``MeasureAll``、``Probability``、``Samples``、``QInfoMeasurement``；噪声通道函数两个后端共用，从 ``pyvqnet.qnn.vqc`` 导入。
 
-* ``pyvqnet.qnn.vqc.dm.native``: ``pyvqnet`` 后端的 ``QMachine`` (别名 ``DensityMatrixQMachine``),并重新导出量子逻辑门的函数与模块(``ry``, ``CNOT`` 等)以及 ``MeasureAll``, ``Probability``, ``Samples``, ``QInfoMeasurement``。
-* ``pyvqnet.qnn.vqc.dm.torch``: ``torch`` 后端的同名导出,使用前需要执行 ``pyvqnet.backends.set_backend("torch")``。
-* 噪声通道函数(``depolarizing`` 等)两个后端共用,从 ``pyvqnet.qnn.vqc`` 导入。
-
-模拟器的 ``states`` 是形状为 ``[batch, 2**n, 2**n]`` 的密度矩阵 ``rho``: 行下标是 ket 一侧,列下标是 bra 一侧。``reset_states(batchsize)`` 把它重置为 ``|0...0><0...0|`` 并复制 ``batchsize`` 份。与态矢模拟器一样,batch 维用于批量数据(每个样本可以有自己的角度);噪声不再需要轨迹, ``batch`` 也就不再表示轨迹数。
-
-模拟器有两条执行路径:
-
-* 逐门执行: 逻辑门按 ``rho -> U rho U^\dagger`` 逐个作用,用普通的自动微分(``backward()``)求梯度。这是直接运行模型时的路径。
-
-态包含 ``4**n`` 个复数元素。比特数没有固定的上限,只受内存限制: ``complex64`` 下每个样本 ``n = 8`` 约 0.5 MB, ``n = 12`` 约 134 MB, ``n = 14`` 约 2 GB。
-
-QMachine(pyvqnet 后端)
+QMachine
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:class:: pyvqnet.qnn.vqc.dm.native.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
 
----------------------------------------------------------------
-
-
-    ``pyvqnet`` 后端的精确密度矩阵模拟器。 ``pyvqnet.qnn.vqc.dm.native.DensityMatrixQMachine`` 是它的别名。 ``states`` 属性是形状为 ``[batch, 2**num_wires, 2**num_wires]`` 的密度矩阵。
+    精确密度矩阵模拟器，``pyvqnet.qnn.vqc.dm.native.DensityMatrixQMachine`` 是它的别名。``states`` 是形状为 ``[batch, 2**num_wires, 2**num_wires]`` 的密度矩阵；与态矢模拟器一样，``batch`` 维用于批量数据，每个样本可以有自己的角度。
 
     .. note::
 
-        与态矢模拟器一样,每次运行完整的量子线路之前必须调用 ``reset_states(batchsize)``。密度矩阵不参与 ``state_dict`` 的保存与载入。
+        每次运行完整的量子线路之前必须调用 ``reset_states(batchsize)``。密度矩阵不参与 ``state_dict`` 的保存与载入。
 
     :param num_wires: 量子比特数。
-    :param dtype: 计算数据类型, ``pyvqnet.kcomplex64`` (默认值)或 ``pyvqnet.kcomplex128``,对应的参数精度分别是 ``pyvqnet.kfloat32`` 与 ``pyvqnet.kfloat64``。
-    :param save_ir: 是否保存 OriginIR,默认值 False。逐门执行的逻辑门不写入 OriginIR 与 ``op_history``,因此该开关只生成 ``QINIT``/``CREG`` 头。
+    :param dtype: 计算数据类型，``pyvqnet.kcomplex64``（默认值）或 ``pyvqnet.kcomplex128``，对应的参数精度分别是 ``pyvqnet.kfloat32`` 与 ``pyvqnet.kfloat64``。
+    :param save_ir: 是否保存 OriginIR，默认值 False。密度矩阵线路逐门执行，只生成 ``QINIT``/``CREG`` 头。
     :return: 精确密度矩阵模拟器。
+
+    该模拟器上的其他接口：
+
+    * ``pyvqnet.qnn.vqc`` 中的量子逻辑门、``MeasureAll``、``Probability``、``Samples`` 与 ``QInfoMeasurement`` 直接可用，用法与态矢模拟器相同；测量返回精确值，并且不改变 ``states``（``Samples`` 从分布中采样）。
+    * 噪声通道函数（``depolarizing`` 等）作用的是通道的精确映射，不需要轨迹；``readout(..., at_measurement=True)`` 在测量边界作用到态上。``NoiseModel`` 同样可用。
+    * 量子逻辑门与噪声通道都在自动微分图中，对输出调用 ``backward()`` 得到精确的梯度；伴随梯度只能通过 ``QuantumLayerAdjoint`` 使用。
+
+    不支持的操作：
+
+    * ``fused_*`` 系列融合门：抛出 ``FusedKernelUnavailable``，请使用标准的量子逻辑门接口。
+    * ``ShadowExpval`` 与 ``DerandomizedShadowExpval``：抛出 ``ValueError``。
+    * 手动开启 adjoint 模式，以及定义模式（``set_just_defined(True)``）下的量子逻辑门与噪声通道：抛出 ``ValueError``。
+    * 张量网络模式、比特重排（分布式）模式与分布式通信：抛出 ``ValueError``。
 
     Example::
 
@@ -9538,15 +9553,14 @@ QMachine(pyvqnet 后端)
 
         # True
 
-        qm = QMachine(2)                         # 精确密度矩阵模拟器
+        qm = QMachine(2)
         qm.reset_states(3)
-        # [batch, 2**n, 2**n]
-        print(qm.states.shape, qm.states.dtype)
+        print(qm.states.shape, qm.states.dtype)       # [batch, 2**n, 2**n]
 
         # [3, 4, 4] complex64
 
         ry(q_machine=qm, wires=0, params=np.pi / 2)
-        cnot(q_machine=qm, wires=[0, 1])         # 贝尔态
+        cnot(q_machine=qm, wires=[0, 1])
         print(np.round(qm.states.to_numpy()[0], 4))
 
         # [[0.5+0.j 0. +0.j 0. +0.j 0.5+0.j]
@@ -9565,8 +9579,7 @@ QMachine(pyvqnet 后端)
         # [0.49999997 0.         0.         0.49999997]
 
         set_random_seed(11)
-        samples = Samples(wires=[0, 1], shots=4)(q_machine=qm)
-        # [batch, shots, len(wires)]
+        samples = Samples(wires=[0, 1], shots=4)(q_machine=qm)   # [batch, shots, len(wires)]
         print(samples.shape)
 
         # [3, 4, 2]
@@ -9578,205 +9591,28 @@ QMachine(pyvqnet 后端)
         #  [0 0]
         #  [1 1]]
 
-        # 比特 0 的约化态是最大混态, 纯度为 0.5
         print(QInfoMeasurement("purity", wires=[0])(q_machine=qm).to_numpy())
 
         # [0.49999994 0.49999994 0.49999994]
 
-密度矩阵模拟器上的量子逻辑门与编码
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    噪声通道与梯度::
 
-``pyvqnet.qnn.vqc`` 中的量子逻辑门接口(函数形式与模块形式)可以直接作用在精确密度矩阵模拟器上,按 ``rho -> U rho U^\dagger`` 演化; ``use_dagger`` 与逐样本的角度同样有效。振幅编码(例如 ``VQC_AmplitudeEmbedding``)把纯态的振幅写成 ``|psi><psi|``。
+        import pyvqnet
+        from pyvqnet.qnn.vqc import MeasureAll, depolarizing, ry
+        from pyvqnet.qnn.vqc.dm.native import QMachine
+        from pyvqnet.tensor import QTensor, tensor
 
-密度矩阵模拟器上的测量
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-* ``MeasureAll(obs, name="")`` 返回 Pauli 和的精确期望,形状是 ``[batch, 1]`` (``obs`` 为字典)或 ``[batch, len(obs)]`` (``obs`` 为列表)。 ``Z`` 项直接由 ``rho`` 的对角元计算, ``X``/``Y`` 项通过对角化旋转之后的边缘概率计算;测量之后 ``rho`` 保持不变。
-* ``Probability(wires, name="")`` 返回 ``rho`` 对角元的联合边缘概率,形状是 ``[batch, 2**len(wires)]``。
-* ``Samples(wires=None, obs=None, shots=1, name="")`` 从对角元的分布中采样,形状是 ``[batch, shots, len(wires)]``,随机数同样由 ``pyvqnet.utils.set_random_seed`` 控制。
-* ``QInfoMeasurement(quantity, wires=None, obs=None, name="")`` 的 ``"purity"``, ``"entropy"``, ``"mutual_info"``, ``"variance"``, ``"meyer_wallach"`` 与 ``"expectation"`` 都可以直接读取密度矩阵,其中 ``"expectation"`` 计算的是 ``Tr(M rho)``。
-* ``ShadowExpval`` 与 ``DerandomizedShadowExpval`` 建立在纯态采样之上,在密度矩阵模拟器上抛出 ``ValueError``。
-
-下面的例子在贝尔态的一个比特上作用去极化通道得到混合态,再读取几个量子信息量。
-
-.. code-block::
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet.qnn.vqc import QInfoMeasurement, depolarizing
-    from pyvqnet.qnn.vqc.dm.native import QMachine, ry, cnot, hadamard
-    from pyvqnet.tensor import QTensor
-
-    qm = QMachine(2, dtype=pyvqnet.kcomplex128)
-    qm.reset_states(1)
-    ry(q_machine=qm, wires=0, params=np.pi / 2)
-    cnot(q_machine=qm, wires=[0, 1])               # 贝尔态
-    depolarizing(q_machine=qm, wire=1, p=0.3)      # 混合态: 0.7 |Bell><Bell| + 0.3 I/4
-    print(QInfoMeasurement("purity", wires=[0, 1])(q_machine=qm).to_numpy())
-
-    # [[0.6175]]
-    print(0.7 ** 2 + 2 * 0.7 * 0.3 / 4 + 0.3 ** 2 / 4)
-
-    # 0.6174999999999999
-
-    # 自然对数
-    print(QInfoMeasurement("entropy", wires=[0])(q_machine=qm).to_numpy())
-
-    # [0.69314718]
-    print(QInfoMeasurement("mutual_info", wires=([0], [1]))(q_machine=qm).to_numpy())
-
-    # [0.60594276]
-
-    qm = QMachine(2, dtype=pyvqnet.kcomplex128)
-    qm.reset_states(1)
-    hadamard(q_machine=qm, wires=0)
-    Z = QTensor(np.diag([1.0, -1.0]), dtype=pyvqnet.kcomplex128)
-    print(QInfoMeasurement("expectation", obs={"wires": [0], "observables": Z})(q_machine=qm).to_numpy())
-
-    # [[0.]]
-    print(QInfoMeasurement("variance", wires=[0], obs=Z)(q_machine=qm).to_numpy())
-
-    # [[1.]]
-
-密度矩阵模拟器上的噪声通道
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-噪声通道函数与态矢模拟器上相同(``depolarizing``, ``amplitude_damping``, ``phase_damping``, ``decoherence``, ``bit_flip``, ``readout``),但在密度矩阵上作用的是通道的精确映射: 先由 Kraus 算子构造超算符 ``S = sum_k K_k ⊗ conj(K_k)`` (按后端、通道名、强度、数据类型与设备缓存),再把 ``S`` 作为 ``{wire, wire + num_wires}`` 这两个比特上的 4x4 矩阵作用于 ``vec(rho)``。因此 ``batch`` 维不需要轨迹,测量结果就是精确的噪声期望,对 ``rho`` 的梯度也是精确的。
-
-精确值与态矢模拟器的采样结果对比如下。
-
-.. code-block::
-
-    import numpy as np
-    from pyvqnet.qnn.vqc import QMachine as StateVectorQMachine, MeasureAll, depolarizing, ry
-    from pyvqnet.qnn.vqc.dm.native import QMachine
-
-    theta, p = 0.7, 0.2
-
-    # 精确密度矩阵: 通道作为超算符整体作用, 没有采样误差
-    qm = QMachine(1)
-    qm.reset_states(1)
-    ry(q_machine=qm, wires=0, params=theta)
-    depolarizing(q_machine=qm, wire=0, p=p)
-    print(MeasureAll(obs={"Z0": 1.0})(q_machine=qm).to_numpy())
-
-    # [[0.6118738]]
-
-    # 态矢模拟器: 每个样本是一条轨迹, 对轨迹取平均
-    for trajectories in (200, 2000, 20000):
-        sv = StateVectorQMachine(1)
-        sv.set_noise_seed(11)
-        sv.reset_states(trajectories)
-        ry(q_machine=sv, wires=0, params=theta)
-        depolarizing(q_machine=sv, wire=0, p=p)
-        print(MeasureAll(obs={"Z0": 1.0})(q_machine=sv).to_numpy().mean())
-
-    # 0.6042252
-    # 0.61569786
-    # 0.6151625
-
-    # 精确值
-    print((1 - p) * np.cos(theta))
-
-    # 0.6118737498275908
-
-``readout(..., at_measurement=True)`` 在密度矩阵模拟器上不做折算: 任何测量都在测量边界把它作为精确通道作用到态上。``NoiseModel`` 在逐门执行时同样可用。
-
-.. code-block::
-
-    import numpy as np
-    from pyvqnet.qnn.vqc import (MeasureAll, Probability, depolarizing, amplitude_damping,
-                                  bit_flip, readout, ry, x)
-    from pyvqnet.qnn.vqc.dm.native import QMachine
-
-    theta, p, gamma = 0.7, 0.2, 0.3
-    M = ((0.9, 0.1), (0.3, 0.7))
-
-
-    def z_after(channel):
-        qm = QMachine(1)
-        qm.reset_states(1)
-        ry(q_machine=qm, wires=0, params=theta)
-        channel(qm)
-        return MeasureAll(obs={"Z0": 1.0})(q_machine=qm).to_numpy()[0, 0]
-
-
-    print(z_after(lambda qm: depolarizing(q_machine=qm, wire=0, p=p)), (1 - p) * np.cos(theta))
-
-    # 0.6118738 0.6118737498275908
-    print(z_after(lambda qm: amplitude_damping(q_machine=qm, wire=0, gamma=gamma)),
-          np.cos(theta / 2) ** 2 + (2 * gamma - 1) * np.sin(theta / 2) ** 2)
-
-    # 0.8353895 0.8353895310991419
-    print(z_after(lambda qm: bit_flip(q_machine=qm, wire=0, p=p)), (1 - 2 * p) * np.cos(theta))
-
-    # 0.45890525 0.4589053123706931
-    print(z_after(lambda qm: readout(q_machine=qm, wire=0, matrix=M)),
-          np.cos(theta / 2) ** 2 * (M[0][0] - M[0][1]) + np.sin(theta / 2) ** 2 * (2 * M[1][0] - 1))
-
-    # 0.6589054 0.6589053123706932
-
-    # 延迟读出在密度矩阵上作为精确通道作用在测量边界
-    qm = QMachine(1)
-    qm.reset_states(1)
-    x(q_machine=qm, wires=0)
-    readout(q_machine=qm, wire=0, matrix=M, at_measurement=True)
-    print(Probability(wires=[0])(q_machine=qm).to_numpy())
-
-    # [[0.3 0.7]]
-
-    # 态被改变: 0.3|0><0| + 0.7|1><1|
-    print(np.round(qm.states.to_numpy()[0].real, 4))
-
-    # [[0.3 0. ]
-    #  [0.  0.7]]
-
-密度矩阵模拟器上的梯度
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-逐门执行时,门与通道都在自动微分图中,直接对输出调用 ``backward()`` 即可得到精确的梯度。
-
-.. code-block::
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet.qnn.vqc import MeasureAll, depolarizing
-    from pyvqnet.qnn.vqc.dm.native import QMachine, ry
-    from pyvqnet.tensor import QTensor, tensor
-
-
-    def noisy_z(theta):
+        theta = QTensor([[0.7]], dtype=pyvqnet.kfloat64, requires_grad=True)
         qm = QMachine(1, dtype=pyvqnet.kcomplex128)
         qm.reset_states(1)
         ry(q_machine=qm, wires=0, params=theta)
         depolarizing(q_machine=qm, wire=0, p=0.2)
-        return MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
+        z = MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
+        print(z.to_numpy())
 
+        # [[0.61187375]]
 
-    theta = QTensor([[0.7]], dtype=pyvqnet.kfloat64, requires_grad=True)
-    y = noisy_z(theta)
-    tensor.sums(y).backward()
-    print(theta.grad.to_numpy())
+        tensor.sums(z).backward()
+        print(theta.grad.to_numpy())
 
-    # [[-0.51537415]]
-
-    step = 1e-5                            # 中心差分对照
-    up = noisy_z(QTensor([[0.7 + step]], dtype=pyvqnet.kfloat64)).to_numpy()
-    down = noisy_z(QTensor([[0.7 - step]], dtype=pyvqnet.kfloat64)).to_numpy()
-    print((up - down) / (2 * step))
-
-    # [[-0.51537415]]
-    print(-(1 - 0.2) * np.sin(0.7))
-
-    # -0.5153741497901528
-
-密度矩阵的伴随梯度只能通过 ``QuantumLayerAdjoint`` 使用；不要手动开启 adjoint 模式。
-
-密度矩阵模拟器不支持的操作
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-* ``fused_*`` 系列融合门: 它们按态矢的布局编写,调用时抛出 ``FusedKernelUnavailable``,模拟器的状态保持不变。请使用标准的逻辑门接口。
-* ``ShadowExpval`` 与 ``DerandomizedShadowExpval``: 抛出 ``ValueError``。
-* 直接开启 adjoint 模式( ``reset_states`` 抛出 ``ValueError``),以及定义模式( ``set_just_defined(True)``)下的逻辑门与噪声通道(调用时抛出 ``ValueError``)。
-* 张量网络模式、比特重排(分布式)模式与分布式通信: ``reset_states`` 抛出 ``ValueError``。
-
+        # [[-0.51537415]]
