@@ -5043,134 +5043,17 @@ QuantumLayerAdjoint
 DataParallelVQCAdjointLayer
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.distributed.DataParallelVQCAdjointLayer(Comm_OP, vqc_module, name="", use_bucket_cpp_allreduce=True, bucket_bytes_cap=25*1024*1024, first_bucket_bytes_cap=1024*1024, find_unused_parameters=False, gradient_as_bucket_view=False)
+.. py:class:: pyvqnet.distributed.DataParallelVQCAdjointLayer(Comm_OP, vqc_module, name="", bucket_bytes_cap=25*1024*1024, first_bucket_bytes_cap=1024*1024, find_unused_parameters=False, gradient_as_bucket_view=False)
 
-    使用分布式数据并行训练变分量子线路并以伴随方式计算梯度的模块。该类继承自 ``QuantumLayerAdjoint``: ``vqc_module`` 是一个仅使用 ``pyvqnet.qnn.vqc`` 接口搭建的 VQC 模块, 每个进程持有一份相同的模型并处理自己的数据分片 (数据划分需要用户在调用 ``forward`` 之前完成); 反向传播时各进程的梯度通过 all-reduce 汇总 (MEAN 语义: 梯度先除以进程数再求和)。
+    使用数据并行训练 VQC，并以 ``QuantumLayerAdjoint`` 的伴随方式计算梯度。每个进程持有同一份模型并处理自己的数据分片；反向传播时对梯度做 MEAN 语义的 all-reduce。
 
     :param Comm_OP: 设置分布式环境的通信控制器。
-    :param vqc_module: 带有 forward() 的 VQC模块,确保qmachine 已正确设置。
-    :param name: 模块的名称。默认值为空字符串。
-    :param use_bucket_cpp_allreduce: 是否使用 C++ 分桶 all-reduce 实现。当前必须为 True; 传 False 会抛出 NotImplementedError,因为逐参数的 all-reduce 已移除。默认值: True。
-    :param bucket_bytes_cap: 梯度桶的最大字节数。默认值: 25*1024*1024。
-    :param first_bucket_bytes_cap: 第一个梯度桶的最大字节数。默认值: 1024*1024。
-    :param find_unused_parameters: 是否查找 autograd 图中未使用的参数。默认值: False。
-    :param gradient_as_bucket_view: 是否将梯度暴露为通信桶的视图。默认值: False。
-    :return: 可以计算量子电路的模块。
-
-    Example::
-
-        # 单进程运行: vqnetrun --nproc_per_node 1 python test.py
-        # 多进程运行: vqnetrun --nproc_per_node 2 python test.py
-
-        import pyvqnet
-        from pyvqnet.device import DEV_GPU_0
-        from pyvqnet.distributed import CommController, DataParallelVQCAdjointLayer
-        from pyvqnet.nn import Module
-        from pyvqnet.qnn.vqc import (
-            CR, CZ, CNOT, Hadamard, I, MeasureAll, PauliX, PauliY, PauliZ, QMachine, RXX, RY,
-            RZ, RZX, RX, RYY, RZZ, S, SWAP, T, Toffoli, U1, U2, U3, X1, Y1, Z1, iSWAP,
-        )
-        from pyvqnet.tensor import tensor
-
-        bsize = 100
-
-
-        class QModel(Module):
-            def __init__(self, num_wires, dtype):
-                super(QModel, self).__init__()
-
-                self._num_wires = num_wires
-                self._dtype = dtype
-                self.qm = QMachine(num_wires, dtype=dtype)
-                self.rx_layer = RX(trainable=False, wires=0)
-                self.ry_layer = RY(trainable=False, wires=1)
-                self.rz_layer = RZ(trainable=False, wires=1)
-                self.u1 = U1(trainable=True, wires=[2])
-                self.u2 = U2(trainable=True, wires=[3])
-                self.u3 = U3(trainable=True, wires=[1])
-                self.i = I(wires=[3])
-                self.s = S(wires=[3])
-                self.x1 = X1(wires=[3])
-                self.y1 = Y1(wires=[3])
-                self.z1 = Z1(wires=[3])
-                self.x = PauliX(wires=[3])
-                self.y = PauliY(wires=[3])
-                self.z = PauliZ(wires=[3])
-                self.swap = SWAP(wires=[2, 3])
-                self.cz = CZ(wires=[2, 3])
-                self.cr = CR(trainable=True, wires=[2, 3])
-                self.rxx = RXX(trainable=True, wires=[2, 3])
-                self.ryy = RYY(trainable=True, wires=[2, 3])
-                self.rzz = RZZ(trainable=True, wires=[2, 3])
-                self.rzx = RZX(trainable=False, wires=[2, 3])
-                self.toffoli = Toffoli(wires=[2, 3, 4], use_dagger=True)
-
-                self.h = Hadamard(wires=[1])
-
-                self.iSWAP = iSWAP(wires=[0, 2])
-                self.tlayer = T(wires=1)
-                self.cnot = CNOT(wires=[0, 1])
-                self.measure = MeasureAll(obs={'Z0': 2})
-
-            def forward(self, x, *args, **kwargs):
-                self.qm.reset_states(x.shape[0])
-                self.i(q_machine=self.qm)
-                self.s(q_machine=self.qm)
-                self.swap(q_machine=self.qm)
-                self.cz(q_machine=self.qm)
-                self.x(q_machine=self.qm)
-                self.x1(q_machine=self.qm)
-                self.y(q_machine=self.qm)
-                self.y1(q_machine=self.qm)
-                self.z(q_machine=self.qm)
-                self.z1(q_machine=self.qm)
-                self.rxx(q_machine=self.qm)
-                self.ryy(q_machine=self.qm)
-                self.rzz(q_machine=self.qm)
-                self.rzx(q_machine=self.qm, params=x[:, [1]])
-
-                self.u1(q_machine=self.qm)
-                self.u2(q_machine=self.qm)
-                self.u3(q_machine=self.qm)
-                self.rx_layer(params=x[:, [0]], q_machine=self.qm)
-                self.cnot(q_machine=self.qm)
-                self.h(q_machine=self.qm)
-                self.iSWAP(q_machine=self.qm)
-                self.ry_layer(params=x[:, [1]], q_machine=self.qm)
-                self.tlayer(q_machine=self.qm)
-                self.rz_layer(params=x[:, [2]], q_machine=self.qm)
-                self.toffoli(q_machine=self.qm)
-                rlt = self.measure(q_machine=self.qm)
-
-                return rlt
-
-
-        pyvqnet.utils.set_random_seed(42)
-
-        Comm_OP = CommController("nccl")
-
-        input_x = tensor.QTensor([[0.1, 0.2, 0.3]])
-        input_x = tensor.broadcast_to(input_x, [bsize, 3])
-        input_x = input_x.toGPU(Comm_OP.get_local_rank() + DEV_GPU_0)
-        input_x.requires_grad = True
-
-        qunatum_model = QModel(num_wires=6, dtype=pyvqnet.kcomplex64)
-        qunatum_model.toGPU(Comm_OP.get_local_rank() + DEV_GPU_0)
-
-        l = DataParallelVQCAdjointLayer(
-            Comm_OP,
-            qunatum_model,
-        )
-        l.train()
-        y = l(input_x)
-
-        y.backward()
-        print("rank", Comm_OP.get_local_rank(), "y.shape", tuple(y.shape),
-              "x.grad.shape", tuple(input_x.grad.shape), "last_execution_impl", l.last_execution_impl)
-
-
-        # rank 0 y.shape (100, 1) x.grad.shape (100, 3) last_execution_impl cpp
-
+    :param vqc_module: 使用 ``pyvqnet.qnn.vqc`` 接口搭建、且 qmachine 已正确设置的 VQC 模块。
+    :param name: 模块名称，默认空字符串。
+    :param bucket_bytes_cap: 梯度桶的最大字节数，默认 ``25*1024*1024``。
+    :param first_bucket_bytes_cap: 第一个梯度桶的最大字节数，默认 ``1024*1024``。
+    :param find_unused_parameters: 是否查找 autograd 图中未使用的参数，默认 ``False``。
+    :param gradient_as_bucket_view: 是否把梯度暴露为通信桶的视图，默认 ``False``。
 
 
 DataParallelVQCLayer
