@@ -37,7 +37,6 @@ VQNet 采用 Python 作为前端语言，提供类似于主流神经网络训练
 - **本地计算优化**：对于本地计算需求，VQNet 提供基于 CPU 或 GPU 的量子机器学习编程接口，利用自动微分技术进行量子变分线路梯度计算。相比传统参数移位法，梯度计算效率提升明显，性能测试可见 :ref:`benchmarks` 。针对 RX、RY、RZ、CNOT、测量等高频操作提供融合 CUDA 算子，降低大规模参数化线路的训练与模拟耗时。
 - **分布式计算支持**：VQNet 内置基于 gloo/NCCL 集合通信的多进程分布式运行时（ ``vqnetrun`` 启动器），支持数据并行、张量并行（ ``ColumnParallelLinear`` / ``RowParallelLinear`` ）、流水线并行及混合并行策略（ ``ParallelTrainingWrapper`` ），并提供 ``DistributedQMachine`` / ``DistQuantumLayerAdjoint`` 支撑多进程、多节点环境下的量子线路梯度计算与混合量子-经典模型训练。
 - **噪声与精确密度矩阵模拟**：提供 ``depolarizing`` 、 ``bit_flip`` 、 ``amplitude_damping`` 、 ``phase_damping`` 等噪声信道； ``pyvqnet.qnn.vqc.dm`` 提供精确的密度矩阵模拟器，配合 ``QInfoMeasurement`` 以及 ``VQC_DensityMatrix`` 、 ``VQC_Purity`` 、 ``VQC_PartialTrace`` 等接口计算密度矩阵、纯度、约化密度矩阵等量子信息量。
-- **可训练性诊断**： ``pyvqnet.qnn.vqc.diagnostics`` 在不同的参数初始化与噪声设置下统计梯度方差（ ``scan_trainability`` 、 ``summarize_trainability`` ）。
 - **声明式的混合并行分布式训练**：流水线阶段用 ``parse_pipeline_def`` 接受的声明式列表描述（ ``classical`` / ``vqc_split`` / ``vqc_whole`` 三类阶段），由 ``ParallelTrainingWrapper`` 包装为混合并行的分布式训练。
 
 丰富的应用场景与示例支持

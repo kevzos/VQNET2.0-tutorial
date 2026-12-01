@@ -5848,156 +5848,6 @@ QNSPSAOptimizer
         # argmin of mean_b cos(x_b + theta) = 2.4915926178270063
 
 
-可训练性诊断
----------------------------------------------------------------
-
-``pyvqnet.qnn.vqc.diagnostics`` 在一系列随机初始化和噪声设置上测量梯度的方差, 用来判断变分量子线路是否会出现贫瘠高地 (barren plateau)。每个配置点使用参数平移 (位移 :math:`\pm\pi/2`) 计算每个旋转门参数的梯度, 代价是全局磁化强度 :math:`(1/n)\sum_i \langle Z_i\rangle`; 带噪声时对每个种子的若干条 Monte-Carlo 轨迹取平均。
-
-.. py:data:: pyvqnet.qnn.vqc.diagnostics.ANSATZE
-
-    内置拟设的名称元组: ``("hardware_efficient", "strongly_entangling")``。``"hardware_efficient"`` 每层是一排 ``RY`` 加一个 ``CNOT`` 环; ``"strongly_entangling"`` 每层是 ``RY`` 加 ``CNOT`` 环, 再接 ``RZ`` 加 ``CZ`` 环。每层的参数个数分别为 ``n_qubits`` 和 ``2 * n_qubits``。
-
-.. py:data:: pyvqnet.qnn.vqc.diagnostics.RISK_SLOPE_HIGH
-
-    高风险的最大宽度斜率, ``-3.0``。
-
-.. py:data:: pyvqnet.qnn.vqc.diagnostics.RISK_VARIANCE_HIGH
-
-    高风险的最大梯度方差, ``1e-3``。
-
-.. py:data:: pyvqnet.qnn.vqc.diagnostics.RISK_SLOPE_MEDIUM
-
-    中等风险的最大宽度斜率, ``-1.5``。
-
-.. py:data:: pyvqnet.qnn.vqc.diagnostics.RISK_VARIANCE_MEDIUM
-
-    中等风险的最大梯度方差, ``1e-2``。
-
-    ``summarize_trainability`` 用这四个阈值标记风险: ``log(平均梯度方差)`` 对 ``log(量子比特数)`` 的最小二乘斜率不超过 ``RISK_SLOPE_HIGH`` 或者平均梯度方差小于 ``RISK_VARIANCE_HIGH`` 时为 ``"high"``; 斜率不超过 ``RISK_SLOPE_MEDIUM`` 或者平均梯度方差小于 ``RISK_VARIANCE_MEDIUM`` 时为 ``"medium"``; 否则为 ``"low"``。
-
-
-.. py:class:: pyvqnet.qnn.vqc.diagnostics.TrainabilityConfig(ansatz, n_qubits, depth, noise, strength, trajectories, seeds, dtype=pyvqnet.kcomplex64, device=pyvqnet.DEV_CPU)
-
-    扫描矩阵中的一个配置点 (不可变的 dataclass)。种子同时决定参数初始化的取值和噪声的随机序列。
-
-    :param ansatz: 拟设名称, 必须是 ``ANSATZE`` 之一。
-    :param n_qubits: 量子比特数, 正整数。
-    :param depth: 层数, 正整数。
-    :param noise: 噪声信道, ``None`` 或 ``"depolarizing"``。带噪声时每层之后在每个量子比特上作用去极化信道。
-    :param strength: 噪声强度, 取值范围 ``[0, 1]``; ``noise`` 为 ``None`` 时必须为 0。
-    :param trajectories: 每个参数点的 Monte-Carlo 轨迹数, 正整数。
-    :param seeds: 随机种子的元组, 不能为空。
-    :param dtype: ``pyvqnet.kcomplex64`` 或 ``pyvqnet.kcomplex128``。默认值: ``pyvqnet.kcomplex64``。
-    :param device: 运行设备。默认值: ``pyvqnet.DEV_CPU``。
-    :return: 配置对象。取值不合法时抛出 ``ValueError``。
-
-.. py:function:: pyvqnet.qnn.vqc.diagnostics.quick_trainability_config(ansatz, seeds=(0, 1, 2))
-
-    返回一个用于快速检查的配置: 4 个量子比特、深度 1、无噪声、每个种子 32 条轨迹。
-
-    :param ansatz: 拟设名称, ``ANSATZE`` 之一。
-    :param seeds: 随机种子的元组。默认值: ``(0, 1, 2)``。
-    :return: ``TrainabilityConfig`` 对象。
-
-.. py:function:: pyvqnet.qnn.vqc.diagnostics.gradient_samples(cfg, samples_per_seed=1)
-
-    计算一个配置的参数平移梯度样本。每个种子用 ``numpy.random.default_rng(seed)`` 在 :math:`[0, 2\pi)` 内均匀抽取参数点, 每个参数点有 :math:`P` 个参数 (:math:`P` 为该拟设的参数个数), 参数点数向上取整为 ``samples_per_seed / P``。
-
-    :param cfg: ``TrainabilityConfig`` 对象。
-    :param samples_per_seed: 每个种子需要的梯度系数个数, 正整数。默认值: 1。
-    :return: ``numpy`` 数组, 形状 ``[参数点数 * P, 种子数]``。
-
-.. py:function:: pyvqnet.qnn.vqc.diagnostics.scan_trainability(configs, samples_per_seed=1, bootstrap_replicates=200)
-
-    依次运行每个配置, 返回逐种子的梯度方差记录。
-
-    :param configs: ``TrainabilityConfig`` 的可迭代对象, 不能为空。
-    :param samples_per_seed: 每个种子的梯度系数个数, 会向上取整到完整的参数点。默认值: 1。
-    :param bootstrap_replicates: 计算方差相对标准误 (``rse``) 的 bootstrap 重抽样次数。默认值: 200。
-
-.. py:function:: pyvqnet.qnn.vqc.diagnostics.summarize_trainability(rows)
-
-    把逐种子的记录汇总为每个配置一组的统计量和改进建议。
-
-    :param rows: ``scan_trainability`` 返回的列表, 每项必须含有 ``grad_variance``。
-    :return: 字典, 键为 ``variance_means`` (所有记录的 ``grad_variance``)、``configs``、``recommendations`` 和 ``risk_thresholds`` (四个风险阈值)。``configs`` 的每一项含有 ``ansatz``、``n_qubits``、``depth``、``noise``、``strength``、``trajectories``、``seeds``、``seed_variances``、``mean_grad_variance``、``std_grad_variance``、``ci95``、``ci95_half_width``、``rse_mean``、``rse_max``、``n_points_mean``、``effective_n_mean``、``grad_variance_mean_marginal_mean``、``grad_kurtosis_excess_mean``、``slope_vs_width`` 和 ``risk``。``recommendations`` 的每一项含有 ``id``、``action`` 和 ``evidence``, ``id`` 为 ``cap_width``、``cap_depth``、``noise_budget``、``start_config``、``seed_precision`` 或 ``risk_summary``。
-
-.. py:function:: pyvqnet.qnn.vqc.diagnostics.write_report(results, path)
-
-    把 ``summarize_trainability`` 的结果 (可以附加 ``rows`` 和 ``metadata``) 写入 JSON 文件 ``path``, 并在同目录写入同名的 Markdown 报告 (扩展名为 ``.md``)。
-
-    :param results: 字典, 必须含有非空的 ``configs`` 和 ``recommendations``。
-    :param path: 输出的 JSON 文件路径, 目录不存在时会创建。
-    :return: 无返回值。
-
-.. code-block::
-
-    from dataclasses import replace
-
-    from pyvqnet.qnn.vqc.diagnostics import (
-        ANSATZE,
-        RISK_SLOPE_HIGH,
-        RISK_VARIANCE_HIGH,
-        TrainabilityConfig,
-        gradient_samples,
-        quick_trainability_config,
-        scan_trainability,
-        summarize_trainability,
-        write_report,
-    )
-
-    # 1. 快速配置: 4 个比特, 深度 1, 无噪声, 32 条轨迹
-    print(ANSATZE)
-    print(quick_trainability_config("hardware_efficient", seeds=(0, 1)))
-
-    # 2. 扫描矩阵: 2 个拟设 x 2 种宽度, 每个拟设 2 个随机种子
-    configs = []
-    for ansatz in ANSATZE:
-        for width in (4, 6):
-            configs.append(replace(quick_trainability_config(ansatz, seeds=(0, 1)), n_qubits=width))
-    rows = scan_trainability(configs, samples_per_seed=64)
-    print(len(rows), sorted(rows[0]))
-
-    # 3. 汇总每个配置并给出建议
-    summary = summarize_trainability(rows)
-    for config in summary["configs"]:
-        print(config["ansatz"], config["n_qubits"], f"{config['mean_grad_variance']:.6g}",
-              config["risk"], f"{config['slope_vs_width']:.3f}")
-    for recommendation in summary["recommendations"]:
-        print(recommendation["id"], ":", recommendation["action"])
-
-    # 4. 写出 JSON 与 Markdown 报告
-    results = dict(summary)
-    results["rows"] = rows
-    write_report(results, "out/trainability_report.json")
-
-    # 5. 单独获取梯度样本: 形状 [n_points * P, 种子数]
-    samples = gradient_samples(quick_trainability_config("hardware_efficient", seeds=(0,)))
-    print(samples.shape)
-
-    # 6. 自定义配置: 带去极化噪声
-    noisy = TrainabilityConfig(ansatz="hardware_efficient", n_qubits=4, depth=2,
-                               noise="depolarizing", strength=0.05, trajectories=128,
-                               seeds=(0, 1, 2))
-    print(noisy)
-    print(RISK_SLOPE_HIGH, RISK_VARIANCE_HIGH)
-
-
-    # ('hardware_efficient', 'strongly_entangling')
-    # 8 ['ansatz', 'depth', 'effective_n', 'grad_kurtosis_excess', 'grad_variance', 'grad_variance_mean_marginal', 'mean_gradient', 'n_coefficients', 'n_parameters', 'n_points', 'n_qubits', 'noise', 'rse', 'samples_per_seed', 'seed', 'strength', 'trajectories']
-    # hardware_efficient 4 0.0168729 medium -2.171
-    # hardware_efficient 6 0.00699567 medium -2.171
-    # strongly_entangling 4 0.00654054 medium -1.358
-    # strongly_entangling 6 0.00377074 medium -1.358
-    # cap_width : Cap hardware_efficient circuits at depth 1 to n_qubits <= 4: the gradient variance falls 2.4x from width 4 to 6 (log-log slope -2.17).
-    # start_config : Start training from hardware_efficient n=4 depth=1 noise=none trajectories=32: it has the largest measured mean gradient variance (0.01687).
-    # seed_precision : Treat the seed mean as resolved to +/-368.8% on average; add seeds or --samples-per-seed before comparing sub-10% differences.
-    # risk_summary : 0 of 4 measured configurations are high risk; the smallest gradient variance is 0.003771 at strongly_entangling n=6 depth=1 noise=none trajectories=32.
-    # (4, 1)
-    # -3.0 0.001
-
-``pyvqnet.qnn.vqc.diagnostics`` 同时提供生成完整报告的命令行脚本 ``pyVQNet/examples/qml_alg/trainability_report.py`` (``--quick`` 使用小规模矩阵)。
-
 .. _benchmarks:
 
 量子机器学习批量数据训练基准测试
@@ -9740,183 +9590,42 @@ readout
 噪声模型
 ============================================================
 
-噪声模型把一组通道规则安装到模拟器上,由引擎在匹配的逻辑门之后(``after_gate``)以及每次测量之前(``before_measurement``)自动作用通道,与在相同位置手工调用通道函数逐位等价。一台模拟器最多安装一个模型。本节的类与函数从 ``pyvqnet.qnn.vqc.common.noise_model`` 导入。
-
-模型中可用的通道是 ``depolarizing``, ``decoherence``, ``bit_flip`` 与 ``readout``。
-
-.. warning::
-
-    模型依赖逐门注入通道的执行路径。张量网络模拟器不能使用启用的模型。态矢与密度矩阵模拟器支持模型；在 CUDA 态矢模拟器上，启用模型后线路不再交给 C++ 录制器，门逐个执行。``fused_*`` 系列融合门不经过逐门注入入口，在安装了启用模型的模拟器上调用会抛出 ``RuntimeError``。
+噪声模型把一组通道规则安装到 ``QMachine`` 上，最多一个；规则在匹配的逻辑门之后或测量之前作用。可用通道为 ``depolarizing``、``decoherence``、``bit_flip`` 与 ``readout``。
 
 NoiseRule
 ---------------------------------------------------------------
 
 .. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseRule(channel, params, gate_names=("*",), qubits=("*",), position="after_gate")
 
-    一条通道规则: 把一个通道作用到与它匹配的逻辑门(``position="after_gate"``)或测量(``position="before_measurement"``)上。不可变的 dataclass。
-
-    :param channel: 通道名, ``"depolarizing"``, ``"decoherence"``, ``"bit_flip"`` 或 ``"readout"``。
-    :param params: 通道强度参数的字典,键必须与通道完全一致: ``depolarizing`` 与 ``bit_flip`` 是 ``{"p"}``, ``decoherence`` 是 ``{"T1", "T2", "gate_time"}``, ``readout`` 是 ``{"matrix"}``。
-    :param gate_names: 匹配的逻辑门名,字符串或字符串的序列; ``"*"`` (默认值)匹配所有门,比较时不区分大小写。
-    :param qubits: 匹配的量子比特,整数、``"*"`` 或由整数与 ``"*"`` 组成的序列; ``"*"`` (默认值)匹配所有比特。
-    :param position: 规则的位置, ``"after_gate"`` (默认值)或 ``"before_measurement"``。
-
-    构造时即校验: 不支持的通道或位置, ``params`` 中缺失或未知的键,越界的强度参数,类型不符的 ``gate_names`` 或 ``qubits`` 都抛出 ``ValueError``。构造之后 ``gate_names`` 被存为小写的元组, ``qubits`` 被存为元组, ``params`` 中的数值被存为浮点数。
-
-    ``after_gate`` 规则在每个逻辑门执行之后应用: 规则的 ``gate_names`` 匹配该门时,对门涉及的每一个比特,若 ``qubits`` 也匹配,就在该比特上作用通道。定义模式下的门,以及测量 X/Y 分量时插入的对角化旋转门不触发规则。
-
-    ``before_measurement`` 规则在每次测量之前、对测量的比特应用一次: ``Samples`` 与 ``Probability`` 是它们的 ``wires``; ``MeasureAll`` 是观测量中带 ``Z`` 的比特,且要求观测量中非零的项都只由 ``Z`` 与 ``I`` 组成,否则不注入通道;其他测量不注入通道。
+    一条通道规则。``depolarizing`` 与 ``bit_flip`` 的 ``params`` 为 ``{"p"}``；``decoherence`` 为 ``{"T1", "T2", "gate_time"}``；``readout`` 为 ``{"matrix"}``。
 
 NoiseModel
 ---------------------------------------------------------------
 
 .. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseModel(rules, enabled=True)
 
-    一个有序的规则集合(不可变的 dataclass)。门与测量的入口按规则顺序依次应用其中启用的规则。
-
-    :param rules: ``NoiseRule`` 的序列,按顺序应用;可以为空。
-    :param enabled: 为 ``False`` 时模型被安装但不注入任何通道,默认值 ``True``。
-
-    .. py:method:: to_json()
-
-        把模型序列化为 JSON 字符串。
-
-        :return: JSON 字符串。
-
-    .. py:method:: from_dict(data)
-
-        类方法。从字典构造模型,是严格的解析器: 未知的键、缺失的 ``"rules"``、不是 ``bool`` 的 ``"enabled"`` 都抛出 ``ValueError``。``"rules"`` 是规则的列表,每条规则是只含 ``"channel"``, ``"params"``, ``"gate_names"``, ``"qubits"``, ``"position"`` 的映射,其中 ``"channel"`` 与 ``"params"`` 必填。
-
-        :param data: 模型的字典。
-        :return: NoiseModel。
-
-    .. py:method:: from_json(text)
-
-        类方法。从 JSON 字符串构造模型,格式要求与 ``from_dict`` 相同。
-
-        :param text: JSON 字符串。
-        :return: NoiseModel。
-
-    Example::
-
-        import numpy as np
-        from pyvqnet.qnn.vqc import QMachine, Probability, depolarizing, readout, ry, cnot
-        from pyvqnet.qnn.vqc.common.noise_model import NoiseModel, NoiseRule, set_noise_model, clear_noise_model, get_noise_model
-
-        model = NoiseModel(rules=(
-            NoiseRule(channel="depolarizing", params={"p": 0.02}, gate_names="ry"),
-            NoiseRule(channel="readout", params={"matrix": ((0.85, 0.15), (0.25, 0.75))},
-                      position="before_measurement"),
-        ))
-
-        # 模型自动注入: 每个 ry 之后、每次测量之前
-        qm = QMachine(2)
-        qm.set_noise_seed(13)
-        set_noise_model(qm, model)
-        qm.reset_states(512)                   # 512 条轨迹
-        ry(q_machine=qm, wires=0, params=0.3)
-        cnot(q_machine=qm, wires=[0, 1])
-        ry(q_machine=qm, wires=1, params=0.5)
-        auto = Probability(wires=[0, 1])(q_machine=qm).to_numpy()
-        print(get_noise_model(qm) is model)
-
-        # True
-        clear_noise_model(qm)
-
-        # 等价的手工写法: 在相同位置显式调用通道
-        qm = QMachine(2)
-        qm.set_noise_seed(13)
-        qm.reset_states(512)                   # 512 条轨迹
-        ry(q_machine=qm, wires=0, params=0.3)
-        depolarizing(q_machine=qm, wire=0, p=0.02)
-        cnot(q_machine=qm, wires=[0, 1])
-        ry(q_machine=qm, wires=1, params=0.5)
-        depolarizing(q_machine=qm, wire=1, p=0.02)
-        readout(q_machine=qm, wire=0, matrix=((0.85, 0.15), (0.25, 0.75)))
-        readout(q_machine=qm, wire=1, matrix=((0.85, 0.15), (0.25, 0.75)))
-        manual = Probability(wires=[0, 1])(q_machine=qm).to_numpy()
-        print(np.array_equal(auto, manual))
-
-        # True
-        print(auto.mean(axis=0))
-
-        # [0.64453125 0.15625    0.14648438 0.05273438]
-        print(model.to_json())
-
-        # {"enabled": true, "rules": [{"channel": "depolarizing", "gate_names": ["ry"], "params": {"p": 0.02}, "position": "after_gate", "qubits": ["*"]}, {"channel": "readout", "gate_names": ["*"], "params": {"matrix": [[0.85, 0.15], [0.25, 0.75]]}, "position": "before_measurement", "qubits": ["*"]}]}
-        print(NoiseModel.from_json(model.to_json()) == model)
-
-        # True
+    规则集合。``enabled=False`` 时模型被安装但不注入通道。
 
 set_noise_model
 ---------------------------------------------------------------
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.set_noise_model(q_machine, config)
 
-    把模型 ``config`` 安装到 ``q_machine`` 上,替换此前安装的模型。此后的逻辑门与测量按 ``config`` 注入通道。
-
-    :param q_machine: 量子虚拟机设备。
-    :param config: 要安装的 ``NoiseModel``。
-    :return: None。 ``config`` 处于启用状态而该模拟器的执行路径会绕过模型时抛出 ``RuntimeError``。
+    在 ``q_machine`` 上安装 ``config``，替换此前安装的模型。
 
 clear_noise_model
 ---------------------------------------------------------------
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.clear_noise_model(q_machine)
 
-    卸载 ``q_machine`` 上的模型,此后的逻辑门与测量不再注入通道。
-
-    :param q_machine: 量子虚拟机设备。
-    :return: None。
+    卸载 ``q_machine`` 上的模型。
 
 get_noise_model
 ---------------------------------------------------------------
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.get_noise_model(q_machine)
 
-    返回 ``q_machine`` 上安装的 ``NoiseModel``,没有安装时返回 ``None``。
-
-    :param q_machine: 量子虚拟机设备。
-    :return: 已安装的 ``NoiseModel`` 或 ``None``。
-
-check_noise_model_supported
----------------------------------------------------------------
-
-.. py:function:: pyvqnet.qnn.vqc.common.noise_model.check_noise_model_supported(q_machine)
-
-    检查 ``q_machine`` 上安装的模型能否被它的执行路径执行: 没有安装模型或模型未启用时什么都不做;模型已启用而执行路径会绕过它时抛出 ``RuntimeError``。逻辑门与测量的入口在执行前都会调用它。
-
-    :param q_machine: 量子虚拟机设备。
-    :return: None。
-
-    Example::
-
-        from pyvqnet.qnn.vqc import QMachine
-        from pyvqnet.qnn.vqc.common.noise_model import (
-            NoiseModel, NoiseRule, set_noise_model, clear_noise_model, get_noise_model, check_noise_model_supported,
-        )
-
-        qm = QMachine(2)
-        # 未安装模型
-        print(get_noise_model(qm))
-
-        # None
-
-        model = NoiseModel(rules=(NoiseRule(channel="bit_flip", params={"p": 0.01}),))
-        set_noise_model(qm, model)                   # 替换此前安装的模型
-        print(get_noise_model(qm) is model)
-
-        # True
-        check_noise_model_supported(qm)         # 这台模拟器能执行该模型: 不抛出
-
-        set_noise_model(qm, NoiseModel(rules=model.rules, enabled=False))
-        print(get_noise_model(qm).enabled)
-
-        # False
-        clear_noise_model(qm)
-        print(get_noise_model(qm))
-
-        # None
+    返回已安装的 ``NoiseModel``，没有时返回 ``None``。
 
 
 精确密度矩阵模拟器
