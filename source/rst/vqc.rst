@@ -5059,80 +5059,17 @@ DataParallelVQCAdjointLayer
 DataParallelVQCLayer
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.distributed.DataParallelVQCLayer(Comm_OP, vqc_module, name="", use_bucket_cpp_allreduce=True, bucket_bytes_cap=25*1024*1024, first_bucket_bytes_cap=1024*1024, find_unused_parameters=False, gradient_as_bucket_view=False)
+.. py:class:: pyvqnet.distributed.DataParallelVQCLayer(Comm_OP, vqc_module, name="", bucket_bytes_cap=25*1024*1024, first_bucket_bytes_cap=1024*1024, find_unused_parameters=False, gradient_as_bucket_view=False)
 
-    使用分布式数据并行训练变分量子线路并使用自动微分计算梯度的模块。``vqc_module`` 是一个带有 ``forward()`` 的 VQC 模块, 每个进程持有一份相同的模型并处理自己的数据分片 (数据划分需要用户在调用 ``forward`` 之前完成); 反向传播时各进程的梯度通过 all-reduce 汇总 (MEAN 语义: 梯度先除以进程数再求和)。
+    使用数据并行训练 VQC，并用自动微分计算梯度。每个进程持有同一份模型并处理自己的数据分片；反向传播时对梯度做 MEAN 语义的 all-reduce。
 
     :param Comm_OP: 设置分布式环境的通信控制器。
-    :param vqc_module: 带有 forward() 的 VQC模块,确保qmachine 已正确设置。
-    :param name: 模块的名称。默认值为空字符串。
-    :param use_bucket_cpp_allreduce: 是否使用 C++ 分桶 all-reduce 实现。当前必须为 True; 传 False 会抛出 NotImplementedError,因为逐参数的 all-reduce 已移除。默认值: True。
-    :param bucket_bytes_cap: 梯度桶的最大字节数。默认值: 25*1024*1024。
-    :param first_bucket_bytes_cap: 第一个梯度桶的最大字节数。默认值: 1024*1024。
-    :param find_unused_parameters: 是否查找 autograd 图中未使用的参数。默认值: False。
-    :param gradient_as_bucket_view: 是否将梯度暴露为通信桶的视图。默认值: False。
-    :return: 可以计算量子电路的模块。
-
-    Example::
-
-        # 单进程运行: vqnetrun --nproc_per_node 1 python xxx.py
-        # 多进程运行: vqnetrun --nproc_per_node 2 python xxx.py
-
-        import pyvqnet
-        from pyvqnet.device import DEV_GPU_0
-        from pyvqnet.distributed import CommController, DataParallelVQCLayer
-        from pyvqnet.nn import Module
-        from pyvqnet.qnn.vqc import MeasureAll, QMachine, cnot, rx, rz
-        from pyvqnet.tensor import tensor
-
-
-        class QModel(Module):
-            def __init__(self, num_wires, num_layer, dtype):
-                super(QModel, self).__init__()
-                self.qm = QMachine(num_wires, dtype=dtype)
-                self.measure = MeasureAll(obs={"Z0": 1})
-                self.n = num_wires
-                self.l = num_layer
-
-            def forward(self, param, *args, **kwargs):
-                n = self.n
-                l = self.l
-                qm = self.qm
-                qm.reset_states(param.shape[0])
-                for j in range(l):
-                    cnot(qm, wires=[j, (j + 1) % l])
-                    for i in range(n):
-                        rx(qm, i, param[:, 3 * n * j + i])
-                    for i in range(n):
-                        rz(qm, i, param[:, 3 * n * j + i + n])
-                    for i in range(n):
-                        rx(qm, i, param[:, 3 * n * j + i + 2 * n])
-                return self.measure(qm)
-
-
-        n = 4
-        b = 4
-        l = 2
-
-        input = tensor.ones([b, 3 * n * l])
-
-        Comm = CommController("nccl")
-
-        input = input.toGPU(Comm.get_local_rank() + DEV_GPU_0)
-        input.requires_grad = True
-        qunatum_model = QModel(num_wires=n, num_layer=l, dtype=pyvqnet.kcomplex64)
-        qunatum_model.toGPU(Comm.get_local_rank() + DEV_GPU_0)
-
-        layer = DataParallelVQCLayer(
-            Comm,
-            qunatum_model,
-        )
-        y = layer(input)
-        y.backward()
-        print("rank", Comm.get_local_rank(), "y.shape", tuple(y.shape), "x.grad.shape", tuple(input.grad.shape))
-
-
-        # rank 0 y.shape (4, 1) x.grad.shape (4, 24)
+    :param vqc_module: 带有 ``forward()``、且 qmachine 已正确设置的 VQC 模块。
+    :param name: 模块名称，默认空字符串。
+    :param bucket_bytes_cap: 梯度桶的最大字节数，默认 ``25*1024*1024``。
+    :param first_bucket_bytes_cap: 第一个梯度桶的最大字节数，默认 ``1024*1024``。
+    :param find_unused_parameters: 是否查找 autograd 图中未使用的参数，默认 ``False``。
+    :param gradient_as_bucket_view: 是否把梯度暴露为通信桶的视图，默认 ``False``。
 
 
 vqc_to_originir_list
