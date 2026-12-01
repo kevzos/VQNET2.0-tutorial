@@ -5456,53 +5456,6 @@ vqc_basisrotation
 
     :param seed: 随机种子; ``None`` 表示使用新的随机熵。
 
-噪声训练（torch 后端）
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-噪声信道见本节上方的“噪声信道”；``NoiseModel`` 与 native 共用，见 :ref:`noise-model`。
-
-精确密度矩阵模拟器
-------------------
-
-torch 版本与 native 共用门、测量和噪声通道的语义，见 :ref:`density-matrix-simulator`；下面只列 torch 独立的 ``QMachine``。
-
-QMachine(torch 后端)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-.. py:class:: pyvqnet.qnn.vqc.dm.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
-   :noindex:
-
-    ``torch`` 后端的精确密度矩阵模拟器,继承自 ``pyvqnet.nn.torch.TorchModule``。 ``pyvqnet.qnn.vqc.dm.torch.DensityMatrixQMachine`` 是它的别名。构造参数与 ``pyvqnet.qnn.vqc.dm.native.QMachine`` 相同。 ``states`` 与测量结果是 ``torch.Tensor``,梯度由 ``torch`` 的自动微分计算。
-
-    Example::
-
-        import numpy as np
-        import torch
-        import pyvqnet
-        from pyvqnet.qnn.vqc import depolarizing          # 噪声通道由两个后端共用
-
-        saved = pyvqnet.backends.get_backend_name()
-        pyvqnet.backends.set_backend("torch")
-        import pyvqnet.qnn.vqc.dm.torch as dm_torch
-
-        theta = torch.tensor([[0.7]], dtype=torch.float64, requires_grad=True)
-        qm = dm_torch.QMachine(1, dtype=pyvqnet.kcomplex128)
-        qm.reset_states(1)
-        dm_torch.ry(q_machine=qm, wires=0, params=theta)
-        depolarizing(q_machine=qm, wire=0, p=0.2)
-        y = dm_torch.MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
-        print(type(y).__name__, y.dtype, y.detach().numpy())
-
-        # Tensor torch.float64 [[0.61187375]]
-        y.sum().backward()
-        print(theta.grad.item())
-
-        # -0.5153741497901528
-        print(-(1 - 0.2) * np.sin(0.7))
-
-        # -0.5153741497901528
-        pyvqnet.backends.set_backend(saved)
-
 QuantumLayerAdjoint
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -5596,6 +5549,56 @@ QuantumLayerAdjoint
         # tensor([ 0.1328, -0.0076,  0.0527])
         # [2.1095683574676514]
         # cpp
+
+噪声训练（torch 后端）
+---------------------------------------------------------------
+
+NoiseModel
+^^^^^^^^^^^^^^
+
+噪声信道见本节上方的“噪声信道”；``NoiseModel`` 与 native 共用，见 :ref:`noise-model`。
+
+精确密度矩阵模拟器
+^^^^^^^^^^^^^^^^^^
+
+torch 版本与 native 共用门、测量和噪声通道的语义，见 :ref:`density-matrix-simulator`；下面只列 torch 独立的 ``QMachine``。
+
+QMachine(torch 后端)
+"""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""""
+
+.. py:class:: pyvqnet.qnn.vqc.dm.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
+   :noindex:
+
+    ``torch`` 后端的精确密度矩阵模拟器,继承自 ``pyvqnet.nn.torch.TorchModule``。 ``pyvqnet.qnn.vqc.dm.torch.DensityMatrixQMachine`` 是它的别名。构造参数与 ``pyvqnet.qnn.vqc.dm.native.QMachine`` 相同。 ``states`` 与测量结果是 ``torch.Tensor``,梯度由 ``torch`` 的自动微分计算。
+
+    Example::
+
+        import numpy as np
+        import torch
+        import pyvqnet
+        from pyvqnet.qnn.vqc import depolarizing          # 噪声通道由两个后端共用
+
+        saved = pyvqnet.backends.get_backend_name()
+        pyvqnet.backends.set_backend("torch")
+        import pyvqnet.qnn.vqc.dm.torch as dm_torch
+
+        theta = torch.tensor([[0.7]], dtype=torch.float64, requires_grad=True)
+        qm = dm_torch.QMachine(1, dtype=pyvqnet.kcomplex128)
+        qm.reset_states(1)
+        dm_torch.ry(q_machine=qm, wires=0, params=theta)
+        depolarizing(q_machine=qm, wire=0, p=0.2)
+        y = dm_torch.MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
+        print(type(y).__name__, y.dtype, y.detach().numpy())
+
+        # Tensor torch.float64 [[0.61187375]]
+        y.sum().backward()
+        print(theta.grad.item())
+
+        # -0.5153741497901528
+        print(-(1 - 0.2) * np.sin(0.7))
+
+        # -0.5153741497901528
+        pyvqnet.backends.set_backend(saved)
 
 张量网络后端变分量子线路模块
 ============================================
