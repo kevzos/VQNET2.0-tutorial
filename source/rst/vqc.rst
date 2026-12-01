@@ -9354,46 +9354,109 @@ readout
 * ``Samples(wires=None, obs=None, shots=1, name="")`` 对每个样本,从它当前的概率分布中有放回地抽取 ``shots`` 个样本,返回 int64 的 ``[batchsize, shots, len(wires)]``。随机数来自后端的默认随机数生成器: ``pyvqnet.utils.set_random_seed(seed)`` 重置该随机流,之后的第一次采样结果相同,连续调用则依次前进。在 ``readout(..., at_measurement=True)`` 之后调用时,先把读出矩阵折算进概率再采样。
 
 
-噪声模型
-------------------------------------------------------------
+.. _noise-model:
 
-噪声模型把一组通道规则安装到 ``QMachine`` 上，最多一个；native 与 torch 后端共用同一实现；规则在匹配的逻辑门之后或测量之前作用。可用通道为 ``depolarizing``、``decoherence``、``bit_flip`` 与 ``readout``。
+噪声模型
+---------------------------------------------------------------
+
+每个 ``QMachine`` 可以挂一个 ``NoiseModel``，模型不是进程全局的；不同 ``QMachine`` 可以挂不同模型。规则在匹配的逻辑门之后或测量之前作用。``NoiseModel`` 只接受 ``depolarizing``、``decoherence``、``bit_flip`` 与 ``readout`` 四种规则通道；``amplitude_damping`` 与 ``phase_damping`` 不能写进规则，需要直接调用通道函数。native 与 torch 后端共用这一套 API，torch 下只需把 ``QMachine`` 换成 ``pyvqnet.qnn.vqc.sv.torch.QMachine``。
 
 NoiseRule
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseRule(channel, params, gate_names=("*",), qubits=("*",), position="after_gate")
 
-    一条通道规则。``depolarizing`` 与 ``bit_flip`` 的 ``params`` 为 ``{"p"}``；``decoherence`` 为 ``{"T1", "T2", "gate_time"}``；``readout`` 为 ``{"matrix"}``。
+    一条通道规则：匹配指定的门或测量位置，再对匹配的比特作用一个通道。
+
+    :param channel: 通道名，可选 ``"depolarizing"``、``"decoherence"``、``"bit_flip"`` 或 ``"readout"``。
+    :param params: 通道参数。``depolarizing`` 与 ``bit_flip`` 为 ``{"p"}``；``decoherence`` 为 ``{"T1", "T2", "gate_time"}``；``readout`` 为 ``{"matrix"}``。
+    :param gate_names: 要匹配的逻辑门名，字符串或字符串序列；默认 ``("*",)``，匹配所有门。
+    :param qubits: 要匹配的量子比特，整数、``"*"`` 或由它们组成的序列；默认 ``("*",)``，匹配所有比特。
+    :param position: 规则作用的位置，``"after_gate"``（默认）或 ``"before_measurement"``。
+
+    Example::
+
+        from pyvqnet.qnn.vqc.common.noise_model import NoiseRule
+
+        rule = NoiseRule(
+            channel="depolarizing",
+            params={"p": 0.01},
+            gate_names=("ry", "cnot"),
+        )
 
 NoiseModel
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseModel(rules, enabled=True)
 
-    规则集合。``enabled=False`` 时模型被安装但不注入通道。
+    按顺序应用的一组规则。
+
+    :param rules: ``NoiseRule`` 的序列，可以为空。
+    :param enabled: 为 ``False`` 时模型仍然挂到机器上，但不注入任何通道；默认 ``True``。
 
 set_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.set_noise_model(q_machine, config)
 
-    在 ``q_machine`` 上安装 ``config``，替换此前安装的模型。
+    将模型 ``config`` 挂到 ``q_machine`` 上，并替换此前的模型。
+
+    :param q_machine: 要使用该模型的量子虚拟机。
+    :param config: 要挂上的 ``NoiseModel``。
+    :return: ``None``。启用的模型无法在该机器上执行时抛出 ``RuntimeError``。
 
 clear_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.clear_noise_model(q_machine)
 
-    卸载 ``q_machine`` 上的模型。
+    移除 ``q_machine`` 上的噪声模型。
+
+    :param q_machine: 要移除模型的量子虚拟机。
+    :return: ``None``。
 
 get_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.get_noise_model(q_machine)
 
-    返回已安装的 ``NoiseModel``，没有时返回 ``None``。
+    返回 ``q_machine`` 上挂着的模型，没有时返回 ``None``。
 
+    :param q_machine: 要查询的量子虚拟机。
+    :return: 已挂上的 ``NoiseModel`` 或 ``None``。
+
+    .. note::
+
+        * 模型按 ``QMachine`` 隔离，不是全局配置。
+        * 模型只支持 ``depolarizing``、``decoherence``、``bit_flip`` 与 ``readout``；``amplitude_damping`` 与 ``phase_damping`` 只能直接调用。
+        * ``readout`` 通常使用 ``position="before_measurement"``。
+        * 使用 ``qm.set_noise_seed(seed)`` 可以固定噪声采样结果。
+
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine, Probability, ry
+        from pyvqnet.qnn.vqc.common.noise_model import (
+            NoiseModel, NoiseRule, set_noise_model, clear_noise_model, get_noise_model,
+        )
+
+        qm = QMachine(2)
+        qm.set_noise_seed(7)
+        model = NoiseModel(rules=(
+            NoiseRule(channel="depolarizing", params={"p": 0.01}, gate_names=("ry", "cnot")),
+            NoiseRule(
+                channel="readout",
+                params={"matrix": ((0.98, 0.02), (0.03, 0.97))},
+                position="before_measurement",
+            ),
+        ))
+
+        set_noise_model(qm, model)
+        qm.reset_states(2000)
+        ry(q_machine=qm, wires=0, params=0.3)
+        print(Probability(wires=[0, 1])(q_machine=qm).to_numpy())
+        print(get_noise_model(qm) is model)
+        clear_noise_model(qm)
+.. _density-matrix-simulator:
 
 精确密度矩阵模拟器
 ------------------------------------------------------------
@@ -9485,42 +9548,6 @@ QMachine(pyvqnet 后端)
         print(QInfoMeasurement("purity", wires=[0])(q_machine=qm).to_numpy())
 
         # [0.49999994 0.49999994 0.49999994]
-
-QMachine(torch 后端)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-.. py:class:: pyvqnet.qnn.vqc.dm.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
-
-    ``torch`` 后端的精确密度矩阵模拟器,继承自 ``pyvqnet.nn.torch.TorchModule``。 ``pyvqnet.qnn.vqc.dm.torch.DensityMatrixQMachine`` 是它的别名。构造参数与 ``pyvqnet.qnn.vqc.dm.native.QMachine`` 相同。 ``states`` 与测量结果是 ``torch.Tensor``,梯度由 ``torch`` 的自动微分计算。
-
-    Example::
-
-        import numpy as np
-        import torch
-        import pyvqnet
-        from pyvqnet.qnn.vqc import depolarizing          # 噪声通道由两个后端共用
-
-        saved = pyvqnet.backends.get_backend_name()
-        pyvqnet.backends.set_backend("torch")
-        import pyvqnet.qnn.vqc.dm.torch as dm_torch
-
-        theta = torch.tensor([[0.7]], dtype=torch.float64, requires_grad=True)
-        qm = dm_torch.QMachine(1, dtype=pyvqnet.kcomplex128)
-        qm.reset_states(1)
-        dm_torch.ry(q_machine=qm, wires=0, params=theta)
-        depolarizing(q_machine=qm, wire=0, p=0.2)
-        y = dm_torch.MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
-        print(type(y).__name__, y.dtype, y.detach().numpy())
-
-        # Tensor torch.float64 [[0.61187375]]
-        y.sum().backward()
-        print(theta.grad.item())
-
-        # -0.5153741497901528
-        print(-(1 - 0.2) * np.sin(0.7))
-
-        # -0.5153741497901528
-        pyvqnet.backends.set_backend(saved)
 
 密度矩阵模拟器上的量子逻辑门与编码
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -9719,44 +9746,3 @@ QMachine(torch 后端)
 * 直接开启 adjoint 模式( ``reset_states`` 抛出 ``ValueError``),以及定义模式( ``set_just_defined(True)``)下的逻辑门与噪声通道(调用时抛出 ``ValueError``)。
 * 张量网络模式、比特重排(分布式)模式与分布式通信: ``reset_states`` 抛出 ``ValueError``。
 
-GPU 支持
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-把模拟器(或整个模型)用 ``toGPU`` 放到 CUDA 设备之后,态矢模拟器上的蒙特卡洛噪声通道、有限采样工具,以及精确密度矩阵模拟器的逐门执行可以在 GPU 上运行; ``torch`` 后端的密度矩阵模拟器同样支持 GPU。噪声策略在 GPU 上的密度矩阵模拟器中可用,并使 ``QuantumLayerAdjoint`` 回退到逐门执行。
-
-噪声采样器的随机流按后端与设备区分,同一种子在 CPU 与 GPU 上不保证得到同一组轨迹。
-
-.. code-block::
-
-    import numpy as np
-    import pyvqnet
-    from pyvqnet.qnn.vqc import MeasureAll, QMachine as StateVectorQMachine, depolarizing, ry
-    from pyvqnet.qnn.vqc.dm.native import QMachine
-    from pyvqnet.tensor import QTensor, tensor
-
-    # 态矢模拟器: 蒙特卡洛轨迹
-    sv = StateVectorQMachine(1)
-    sv.toGPU(pyvqnet.DEV_GPU_0)
-    sv.set_noise_seed(11)
-    sv.reset_states(20000)                # 20000 条轨迹
-    ry(q_machine=sv, wires=0, params=0.7)
-    depolarizing(q_machine=sv, wire=0, p=0.2)
-    print(sv.states.is_cuda, MeasureAll(obs={"Z0": 1.0})(q_machine=sv).to_numpy().mean())
-
-    # True 0.612868
-
-    # 精确密度矩阵模拟器: 前向与自动微分梯度
-    theta = QTensor([[0.7]], dtype=pyvqnet.kfloat32, requires_grad=True)
-    qm = QMachine(1)
-    qm.toGPU(pyvqnet.DEV_GPU_0)
-    qm.reset_states(1)
-    ry(q_machine=qm, wires=0, params=theta)
-    depolarizing(q_machine=qm, wire=0, p=0.2)
-    y = MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
-    tensor.sums(y).backward()
-    print(qm.states.is_cuda, y.to_numpy(), theta.grad.to_numpy())
-
-    # True [[0.6118738]] [[-0.5153742]]
-    print((1 - 0.2) * np.cos(0.7), -(1 - 0.2) * np.sin(0.7))
-
-    # 0.6118737498275908 -0.5153741497901528
