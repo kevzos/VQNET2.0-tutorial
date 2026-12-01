@@ -507,44 +507,29 @@ Parameter.from_tensor
 
 .. py:method:: pyvqnet.nn.Parameter.from_tensor(t)
 
-    类方法。用张量 ``t`` 的数值、形状、设备和数据类型构造一个跟踪梯度的 ``Parameter``。
+    类方法。用普通 QTensor 的数值、形状、设备和数据类型创建 ``Parameter``，并复制其数据；之后修改原 QTensor 不会改变 ``Parameter``。如果 ``t`` 已经是 ``Parameter``，则原样返回，不复制。
 
-    :param t: 输入 QTensor。如果 ``t`` 已经是 ``Parameter``,则原样返回。
+    :param t: 输入 QTensor。
 
     :return: 一个 ``Parameter``。
 
     Example::
 
-        from pyvqnet.nn import Module, Parameter, ParameterDict
+        from pyvqnet.nn import Parameter
         from pyvqnet.tensor import QTensor
-        from pyvqnet.utils import set_random_seed
-        set_random_seed(42)
 
-        p = Parameter.from_tensor(QTensor([[1.0, 2.0], [3.0, 4.0]]))
-        print(type(p).__name__, p.requires_grad, p.shape, p.dtype)
-        print(p)
+        source = QTensor([[1.0, 2.0], [3.0, 4.0]])
+        param = Parameter.from_tensor(source)
+        source[0, 0] = 9.0
+        print(param.to_numpy())
 
-        print(Parameter.from_tensor(p) is p)
+        # [[1. 2.]
+        #  [3. 4.]]
 
-        class Net(Module):
-            def __init__(self):
-                super().__init__()
+        same = Parameter.from_tensor(param)
+        print(same is param)
 
-            def forward(self, x):
-                return x * self.pd["scale"]
-
-        net = Net()
-        print(type(net.pd["scale"]).__name__, net.pd["scale"].dtype)
-        print(list(net.state_dict().keys()))
-
-        # Parameter True [2, 2] float32
-
-        # [[1.,2.],
-        #  [3.,4.]]
-        # <Parameter [2, 2] DEV_CPU float32>
         # True
-        # ['pd.scale']
-
 
 经典神经网络层
 *********************************************************
