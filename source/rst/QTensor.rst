@@ -226,6 +226,17 @@ QTensor 的函数与属性
 
             numpy不支持bfloat16类型，需要先转成其他numpy支持的数据类型例如float32，再调用该接口。
 
+        Example::
+
+            from pyvqnet.tensor import tensor
+            from pyvqnet.tensor import QTensor
+            t3 = QTensor([2.0, 3.0, 4.0, 5.0], requires_grad=True)
+            t4 = t3.to_numpy()
+            print(t4)
+
+            # [2. 3. 4. 5.]
+
+
     .. py:method:: item()
 
         从只包含单个元素的 QTensor 返回唯一的元素。
@@ -270,6 +281,37 @@ QTensor 的函数与属性
 
         当 ``dim`` 为 ``None`` 且张量不含元素时,抛出 ``ValueError``。
 
+        Example::
+
+            from pyvqnet.tensor import tensor
+            from pyvqnet.tensor import QTensor
+            a = QTensor([[1.3398, 0.2663, -0.2686, 0.2450],
+                        [-0.7401, -0.8805, -0.3402, -1.1936],
+                        [0.4907, -1.3948, -1.0691, -0.3132],
+                        [-1.6092, 0.5419, -0.2993, 0.3195]])
+            flag = a.argmax()
+            print(flag)
+            
+            # [0.]
+
+            flag_0 = a.argmax([0], True)
+            print(flag_0)
+
+            # [
+            # [0., 3., 0., 3.]
+            # ]
+
+            flag_1 = a.argmax([1], True)
+            print(flag_1)
+
+            # [
+            # [0.],
+            # [2.],
+            # [0.],
+            # [1.]
+            # ]
+
+
     .. py:method:: argmin(*kargs)
 
         返回输入 QTensor 中所有元素的最小值的索引, 或返回 QTensor 按某一维度的最小值的索引。
@@ -280,6 +322,32 @@ QTensor 的函数与属性
         :return: 输入 QTensor 中最小值的索引。
 
         当 ``dim`` 为 ``None`` 且张量不含元素时,抛出 ``ValueError``。
+
+        Example::
+
+            from pyvqnet.tensor import tensor
+            from pyvqnet.tensor import QTensor
+            a = QTensor([[1.3398, 0.2663, -0.2686, 0.2450],
+                        [-0.7401, -0.8805, -0.3402, -1.1936],
+                        [0.4907, -1.3948, -1.0691, -0.3132],
+                        [-1.6092, 0.5419, -0.2993, 0.3195]])
+            flag = a.argmin()
+            print(flag)
+
+            # [12.]
+
+            flag_0 = a.argmin([0], True)
+            print(flag_0)
+
+            # [
+            # [3., 2., 2., 1.]
+            # ]
+
+            flag_1 = a.argmin([1], False)
+            print(flag_1)
+
+            # [2., 3., 1., 0.]
+
 
     .. py:method:: fill_(v)
 
@@ -1440,6 +1508,25 @@ multinomial
 triu
 ==============================
 
+    Example::
+
+        from pyvqnet import tensor
+        weights = tensor.QTensor([0.1,10, 3, 1]) 
+        idx = tensor.multinomial(weights,3)
+        print(idx)
+
+        from pyvqnet import tensor
+        weights = tensor.QTensor([0,10, 3, 2.2,0.0]) 
+        idx = tensor.multinomial(weights,3)
+        print(idx)
+
+        # [1 0 3]
+        # [1 3 2]
+
+triu
+==============================
+
+
 .. py:function:: pyvqnet.tensor.triu(t, diagonal=0)
 
     返回输入 t 的上三角矩阵,其余部分被设为0。
@@ -1648,6 +1735,30 @@ topK
 argtopK
 ==============================
 
+    Example::
+
+        from pyvqnet.tensor import tensor, QTensor
+        x = QTensor([
+            24., 13., 15., 4., 3., 8., 11., 3., 6., 15., 24., 13., 15., 3., 3., 8., 7.,
+            3., 6., 11.
+        ])
+        x=x.reshape([2, 5, 1, 2])
+        x.requires_grad = True
+        y = tensor.topK(x, 3, 1)
+        print(y)
+        # [
+        # [[[24., 15.]],
+        # [[15., 13.]],
+        # [[11., 8.]]],
+        # [[[24., 13.]],
+        # [[15., 11.]],
+        # [[7., 8.]]]
+        # ]
+
+argtopK
+==============================
+
+
 .. py:function:: pyvqnet.tensor.argtopK(t, k, dim=-1, if_descent=True)
 
     返回给定输入张量沿给定维度的 k 个最大元素的索引。
@@ -1829,6 +1940,22 @@ cumsum
 mean
 ==============================
 
+    Example::
+
+        from pyvqnet.tensor import tensor, QTensor
+        t = QTensor(([1, 2, 3], [4, 5, 6]))
+        x = tensor.cumsum(t,-1)
+        print(x)
+        # [
+        # [1., 3., 6.], 
+        # [4., 9., 15.]
+        # ]
+
+
+mean
+==============================
+
+
 .. py:function:: pyvqnet.tensor.mean(t: pyvqnet.tensor.QTensor, dim=None, keepdim=False)
 
     对输入的 QTensor 按 dim 设定的轴计算元素的平均,如果 dim 是None,则返回所有元素平均。
@@ -1864,6 +1991,30 @@ median
 
 std
 ==============================
+
+    Example::
+
+        from pyvqnet.tensor import tensor
+        from pyvqnet.tensor import QTensor
+
+        a = QTensor([[1.5219, -1.5212,  0.2202]])
+        median_a = tensor.median(a)
+        print(median_a)
+
+        # [0.2202000]
+
+        b = QTensor([[0.2505, -0.3982, -0.9948,  0.3518, -1.3131],
+                    [0.3180, -0.6993,  1.0436,  0.0438,  0.2270],
+                    [-0.2751,  0.7303,  0.2192,  0.3321,  0.2488],
+                    [1.0778, -1.9510,  0.7048,  0.4742, -0.7125]])
+        median_b = tensor.median(b,1, False)
+        print(median_b)
+
+        # [-0.3982000, 0.2269999, 0.2487999, 0.4742000]
+
+std
+==============================
+
 
 .. py:function:: pyvqnet.tensor.std(t: pyvqnet.tensor.QTensor, dim=None, keepdim=False, unbiased=True)
 
@@ -1956,6 +2107,34 @@ matmul
 
 kron
 ==============================
+
+    Example::
+
+        from pyvqnet.tensor import tensor
+        t1 = tensor.ones([2,3])
+        t1.requires_grad = True
+        t2 = tensor.ones([3,4])
+        t2.requires_grad = True
+        t3  = tensor.matmul(t1,t2)
+        t3.backward(tensor.ones_like(t3))
+        print(t1.grad)
+
+        # [
+        # [4., 4., 4.],
+        #  [4., 4., 4.]
+        # ]
+
+        print(t2.grad)
+
+        # [
+        # [2., 2., 2., 2.],
+        #  [2., 2., 2., 2.],
+        #  [2., 2., 2., 2.]
+        # ]
+
+kron
+==============================
+
 
 .. py:function:: pyvqnet.tensor.kron(t1: pyvqnet.tensor.QTensor, t2: pyvqnet.tensor.QTensor)
 
@@ -2691,6 +2870,23 @@ min
 max
 ==============================
 
+    Example::
+
+        from pyvqnet.tensor import tensor
+        from pyvqnet.tensor import QTensor
+        t = QTensor([[1, 2, 3], [4, 5, 6]])
+        x = tensor.min(t, dim=1, keepdim=True)
+        print(x)
+
+        # [
+        # [1.],
+        #  [4.]
+        # ]
+
+max
+==============================
+
+
 .. py:function:: pyvqnet.tensor.max(t: pyvqnet.tensor.QTensor, dim=None, keepdim=False)
 
     对输入的 QTensor 按 dim 设定的轴计算元素的最大值,如果 dim 是None,则返回所有元素的最大值。
@@ -2705,6 +2901,23 @@ max
 
 clip
 ==============================
+
+    Example::
+
+        from pyvqnet.tensor import tensor
+        from pyvqnet.tensor import QTensor
+        t = QTensor([[1, 2, 3], [4, 5, 6]])
+        x = tensor.max(t, dim=1, keepdim=True)
+        print(x)
+
+        # [
+        # [3.],
+        #  [6.]
+        # ]
+
+clip
+==============================
+
 
 .. py:function:: pyvqnet.tensor.clip(t: pyvqnet.tensor.QTensor, min_val, max_val)
 
@@ -3317,6 +3530,33 @@ permute
 
 transpose
 ==============================
+
+    Example::
+
+        from pyvqnet.tensor import tensor
+        from pyvqnet.tensor import QTensor
+
+        import numpy as np
+        R, C = 3, 4
+        a = np.arange(R * C).reshape([2,2,3]).astype(np.float32)
+        t = QTensor(a)
+        tt = tensor.permute(t,[2,0,1])
+        print(tt)
+        
+        # [
+        # [[0., 3.],
+        #  [6., 9.]],
+        # [[1., 4.],
+        #  [7., 10.]],
+        # [[2., 5.],
+        #  [8., 11.]]
+        # ]
+                
+        
+
+transpose
+==============================
+
 
 .. py:function:: pyvqnet.tensor.transpose(t: pyvqnet.tensor.QTensor, dim: list)
 
