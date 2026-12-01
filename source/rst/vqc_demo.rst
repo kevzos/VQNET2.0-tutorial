@@ -2549,7 +2549,7 @@ QMLP模型示例
 ===================
 
 
-以下代码实现了一种量子多层感知器 (QMLP) 架构,其特点是具有容错输入嵌入、丰富的非线性和带有参数化双量子比特纠缠门的增强变分电路模拟。`QMLP: An Error-Tolerant Nonlinear Quantum MLP Architecture using Parameterized Two-Qubit Gates <https://arxiv.org/pdf/2206.01345.pdf>`_ 。
+以下代码实现了一种量子多层感知器 (QMLP) 架构,其特点是具有容错输入嵌入、丰富的非线性和带有参数化双量子比特纠缠门的增强变分电路模拟。`QMLP: An Error-Tolerant Nonlinear Quantum MLP Architecture using Parameterized Two-Qubit Gates <https://arxiv.org/pdf/2206.01345.pdf>`_ 。示例使用 16 个量子比特,输入为 MNIST 图像 7×7 平均池化后的 16 维特征,在前 1000 张训练图像上训练 30 轮,并在训练中打印训练集准确率。
 
 
 以下代码实现变分量子线路:
@@ -2571,12 +2571,7 @@ QMLP模型示例
 
     from pyvqnet.qnn.vqc import QMachine,QModule,rot, crx,rx,MeasureAll
     from pyvqnet.nn import Parameter
-    import matplotlib
-    from matplotlib import pyplot as plt
-    try:
-        matplotlib.use("TkAgg")
-    except:  
-        print("Can not use matplot TkAgg")
+    from pyvqnet.utils import set_random_seed
 
     try:
         import urllib.request
@@ -2623,9 +2618,9 @@ QMLP模型示例
         def __init__(self):
             super(QMLPModel, self).__init__()
             self.ave_pool2d = AvgPool2D([7, 7], [7, 7], "valid")
-            self.quantum_circuit = build_qmlp_vqc(4)
+            self.quantum_circuit = build_qmlp_vqc(16)
 
-            self.linear = Linear(4, 10)
+            self.linear = Linear(16, 10)
 
         def forward(self, x):
             bsz = x.shape[0]
@@ -2659,6 +2654,7 @@ QMLP模型示例
         if os.path.exists(file_path):
             with gzip.GzipFile(file_path) as file:
                 file_path_ungz = file_path[:-3].replace("\\", "/")
+                file_path_ungz = file_path_ungz.replace("-idx", ".idx")
                 if not os.path.exists(file_path_ungz):
                     open(file_path_ungz, "wb").write(file.read())
             return
@@ -2717,38 +2713,9 @@ QMLP模型示例
 
         return images, labels
 
-    def data_select(train_num, test_num):
-        """
-        Select data from mnist dataset.
-        """
-        x_train, y_train = load_mnist("training_data")  
-        x_test, y_test = load_mnist("testing_data")  
-        idx_train = np.append(
-            np.where(y_train == 0)[0][:train_num],
-            np.where(y_train == 1)[0][:train_num])
-
-        x_train = x_train[idx_train]
-        y_train = y_train[idx_train]
-
-        x_train = x_train / 255
-        y_train = np.eye(2)[y_train].reshape(-1, 2)
-
-        # Test Leaving only labels 0 and 1
-        idx_test = np.append(
-            np.where(y_test == 0)[0][:test_num],
-            np.where(y_test == 1)[0][:test_num])
-
-        x_test = x_test[idx_test]
-        y_test = y_test[idx_test]
-        x_test = x_test / 255
-        y_test = np.eye(2)[y_test].reshape(-1, 2)
-
-        return x_train, y_train, x_test, y_test
-
-
-
     def vqnet_test_QMLPModel():
 
+        set_random_seed(13)
         train_size = 1000
         eval_size = 100
         x_train, y_train = load_mnist("training_data", digits=np.arange(10))
@@ -2761,15 +2728,15 @@ QMLP模型示例
 
         x_train = x_train / 255
         x_test = x_test / 255
-        y_train = np.eye(10)[y_train].reshape(-1, 10)
-        y_test = np.eye(10)[y_test].reshape(-1, 10)
+        y_train = y_train.reshape(-1)
+        y_test = y_test.reshape(-1)
 
         model = QMLPModel()
         optimizer = Adam(model.parameters(), lr=0.005)
         loss_func = CrossEntropyLoss()
         loss_list = []
         epochs = 30
-        for epoch in range(1, epochs):
+        for epoch in range(epochs):
             total_loss = []
 
             correct = 0
@@ -2790,17 +2757,13 @@ QMLP模型示例
                 np_output = np.array(output.data, copy=False)
 
                 temp_out = np_output.argmax(axis=1)
-                temp_output = np.zeros((temp_out.size, 10))
-                temp_output[np.arange(temp_out.size), temp_out] = 1
-                temp_maks = (temp_output == y)
-
-                correct += np.sum(np.array(temp_maks))
-                n_train += 160
+                correct += np.sum(temp_out == y)
+                n_train += x.shape[0]
 
                 # Backward pass
                 loss.backward()
                 # Optimize the weights
-                optimizer._step()
+                optimizer.step()
                 total_loss.append(loss_np)
             print("##########################")
             print(f"Train Accuracy: {correct / n_train}")
@@ -2815,45 +2778,125 @@ QMLP模型示例
         vqnet_test_QMLPModel()
     """
     ##########################
-    Train Accuracy: 0.8111111111111111
+    Train Accuracy: 0.13
+    epoch:  0
+    0 loss is : 2.3097424507
+    ##########################
+    Train Accuracy: 0.196
     epoch:  1
-    1 loss is : 1.5855706836
+    1 loss is : 2.2372839451
     ##########################
-    Train Accuracy: 0.8128968253968254
+    Train Accuracy: 0.299
     epoch:  2
-    2 loss is : 0.5768806215
+    2 loss is : 2.1705083847
     ##########################
-    Train Accuracy: 0.8128968253968254
+    Train Accuracy: 0.338
     epoch:  3
-    3 loss is : 0.3712821839
+    3 loss is : 2.0804388523
     ##########################
-    Train Accuracy: 0.8128968253968254
+    Train Accuracy: 0.398
     epoch:  4
-    4 loss is : 0.3419296628
+    4 loss is : 1.9668583870
     ##########################
-    Train Accuracy: 0.8128968253968254
+    Train Accuracy: 0.47
     epoch:  5
-    5 loss is : 0.3328191666
+    5 loss is : 1.8570606709
     ##########################
-    Train Accuracy: 0.8128968253968254
+    Train Accuracy: 0.499
     epoch:  6
-    6 loss is : 0.3280464354
+    6 loss is : 1.7455687523
     ##########################
-    Train Accuracy: 0.8128968253968254
+    Train Accuracy: 0.518
     epoch:  7
-    7 loss is : 0.3252888937
+    7 loss is : 1.6425012350
     ##########################
-    Train Accuracy: 0.8128968253968254
+    Train Accuracy: 0.552
     epoch:  8
-    8 loss is : 0.3235242934
+    8 loss is : 1.5528001785
     ##########################
-    Train Accuracy: 0.8128968253968254
+    Train Accuracy: 0.566
     epoch:  9
-    9 loss is : 0.3226686205
+    9 loss is : 1.4875853062
     ##########################
-    Train Accuracy: 0.8128968253968254
+    Train Accuracy: 0.562
     epoch:  10
-    10 loss is : 0.3220652020
+    10 loss is : 1.4381464720
+    ##########################
+    Train Accuracy: 0.587
+    epoch:  11
+    11 loss is : 1.3969725370
+    ##########################
+    Train Accuracy: 0.586
+    epoch:  12
+    12 loss is : 1.3615024090
+    ##########################
+    Train Accuracy: 0.592
+    epoch:  13
+    13 loss is : 1.3310869932
+    ##########################
+    Train Accuracy: 0.603
+    epoch:  14
+    14 loss is : 1.3022944927
+    ##########################
+    Train Accuracy: 0.603
+    epoch:  15
+    15 loss is : 1.2841361761
+    ##########################
+    Train Accuracy: 0.612
+    epoch:  16
+    16 loss is : 1.2604978085
+    ##########################
+    Train Accuracy: 0.605
+    epoch:  17
+    17 loss is : 1.2456811666
+    ##########################
+    Train Accuracy: 0.623
+    epoch:  18
+    18 loss is : 1.2263169289
+    ##########################
+    Train Accuracy: 0.617
+    epoch:  19
+    19 loss is : 1.2142786980
+    ##########################
+    Train Accuracy: 0.616
+    epoch:  20
+    20 loss is : 1.2073490620
+    ##########################
+    Train Accuracy: 0.629
+    epoch:  21
+    21 loss is : 1.1868232489
+    ##########################
+    Train Accuracy: 0.629
+    epoch:  22
+    22 loss is : 1.1768198013
+    ##########################
+    Train Accuracy: 0.622
+    epoch:  23
+    23 loss is : 1.1648869514
+    ##########################
+    Train Accuracy: 0.637
+    epoch:  24
+    24 loss is : 1.1644978523
+    ##########################
+    Train Accuracy: 0.634
+    epoch:  25
+    25 loss is : 1.1503349543
+    ##########################
+    Train Accuracy: 0.65
+    epoch:  26
+    26 loss is : 1.1404699087
+    ##########################
+    Train Accuracy: 0.645
+    epoch:  27
+    27 loss is : 1.1358531713
+    ##########################
+    Train Accuracy: 0.652
+    epoch:  28
+    28 loss is : 1.1202015877
+    ##########################
+    Train Accuracy: 0.637
+    epoch:  29
+    29 loss is : 1.1271606684
     """
 
 
