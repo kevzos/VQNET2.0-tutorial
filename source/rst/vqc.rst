@@ -9394,6 +9394,17 @@ NoiseModel
     :param rules: ``NoiseRule`` 的序列，可以为空。
     :param enabled: 为 ``False`` 时模型仍然挂到机器上，但不注入任何通道；默认 ``True``。
 
+    Example::
+
+        from pyvqnet.qnn.vqc.common.noise_model import NoiseModel, NoiseRule
+
+        model = NoiseModel(rules=(
+            NoiseRule(channel="bit_flip", params={"p": 0.001}),
+        ))
+        print(model.enabled)
+
+        # True
+
 set_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -9405,6 +9416,18 @@ set_noise_model
     :param config: 要挂上的 ``NoiseModel``。
     :return: ``None``。启用的模型无法在该机器上执行时抛出 ``RuntimeError``。
 
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine
+        from pyvqnet.qnn.vqc.common.noise_model import (
+            NoiseModel, NoiseRule, set_noise_model,
+        )
+
+        qm = QMachine(1)
+        set_noise_model(qm, NoiseModel(rules=(
+            NoiseRule(channel="bit_flip", params={"p": 0.001}),
+        )))
+
 clear_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -9414,6 +9437,17 @@ clear_noise_model
 
     :param q_machine: 要移除模型的量子虚拟机。
     :return: ``None``。
+
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine
+        from pyvqnet.qnn.vqc.common.noise_model import clear_noise_model, get_noise_model
+
+        qm = QMachine(1)
+        clear_noise_model(qm)
+        print(get_noise_model(qm))
+
+        # None
 
 get_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
