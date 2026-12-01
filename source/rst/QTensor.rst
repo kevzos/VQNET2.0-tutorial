@@ -993,38 +993,6 @@ QTensor 的函数与属性
 
         :return: 当前 QTensor。
 
-    .. py:method:: bernoulli_(p=0.5, generator=None)
-
-        用伯努利采样的 0/1 值原地填充张量:每个元素以概率 ``p`` 取 1,否则取 0。
-
-        :param p: 元素取 1 的概率,范围 [0, 1],默认为 0.5。
-        :param generator: 可选的 ``pyvqnet.random.Generator``;默认 ``None``,使用默认随机数引擎。
-
-        :return: 当前 QTensor,可以链式调用。
-
-        .. note::
-
-            ``p`` 超出 [0, 1] 时抛出 ``ValueError``。该操作只支持浮点类型的张量,对整数或复数张量抛出 ``NotImplementedError``。
-            该操作为原地操作:如果张量的 ``requires_grad`` 为 ``True``,自动微分不会记录这次修改,并发出 ``UserWarning``。
-
-    .. py:method:: bool()
-
-        将张量转换为 ``pyvqnet.kbool`` 类型,等价于 ``astype(kbool)``:非零元素为 ``True``,零元素为 ``False``。
-
-        :return: 数据类型为 ``pyvqnet.kbool`` 的 QTensor。
-
-        Example::
-
-            from pyvqnet.tensor import QTensor
-
-            print(QTensor([1.0, 0.0, 2.5]).bool())
-            print(QTensor([True, False]).bool().dtype)
-
-            # [ True,False, True]
-            # <QTensor [3] DEV_CPU bool>
-            # bool
-            # bool
-
 创建函数
 *************
 
