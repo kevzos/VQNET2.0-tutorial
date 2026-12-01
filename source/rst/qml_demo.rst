@@ -427,315 +427,315 @@ VSQL中各个量子比特上的局部量子线路图如下:
 
     """
 
-        import sys
-        sys.path.insert(0, "../")
-        import os
-        import os.path
-        import struct
-        import gzip
-        from pyvqnet.nn import Module
-        from pyvqnet.nn import CategoricalCrossEntropy
-        from pyvqnet.optim.adam import Adam
-        from pyvqnet.data.data import data_generator
-        from pyvqnet.tensor import tensor
-        from pyvqnet.qnn.pq3.measure import expval
-        from pyvqnet.qnn.pq3.quantumlayer import QuantumLayer
-        from pyvqnet.qnn.pq3.template import AmplitudeEmbeddingCircuit
-        from pyvqnet.nn import Linear
-        import numpy as np
-        import pyqpanda3.core as pq
-        import matplotlib.pyplot as plt
-        import matplotlib
-        try:
-            matplotlib.use("TkAgg")
-        except:  
-            print("Can not use matplot TkAgg")
-            pass
+    import sys
+    sys.path.insert(0, "../")
+    import os
+    import os.path
+    import struct
+    import gzip
+    from pyvqnet.nn import Module
+    from pyvqnet.nn import CategoricalCrossEntropy
+    from pyvqnet.optim.adam import Adam
+    from pyvqnet.data.data import data_generator
+    from pyvqnet.tensor import tensor
+    from pyvqnet.qnn.pq3.measure import expval
+    from pyvqnet.qnn.pq3.quantumlayer import QuantumLayer
+    from pyvqnet.qnn.pq3.template import AmplitudeEmbeddingCircuit
+    from pyvqnet.nn import Linear
+    import numpy as np
+    import pyqpanda3.core as pq
+    import matplotlib.pyplot as plt
+    import matplotlib
+    try:
+        matplotlib.use("TkAgg")
+    except:  
+        print("Can not use matplot TkAgg")
+        pass
 
-        try:
-            import urllib.request
-        except ImportError:
-            raise ImportError("You should use Python 3.x")
+    try:
+        import urllib.request
+    except ImportError:
+        raise ImportError("You should use Python 3.x")
 
-        url_base = 'https://ossci-datasets.s3.amazonaws.com/mnist/'
-        key_file = {
-            "train_img": "train-images-idx3-ubyte.gz",
-            "train_label": "train-labels-idx1-ubyte.gz",
-            "test_img": "t10k-images-idx3-ubyte.gz",
-            "test_label": "t10k-labels-idx1-ubyte.gz"
-        }
-
-
-        def _download(dataset_dir, file_name):
-            """
-            Download function for mnist dataset file
-            """
-            file_path = dataset_dir + "/" + file_name
-
-            if os.path.exists(file_path):
-                with gzip.GzipFile(file_path) as file:
-                    file_path_ungz = file_path[:-3].replace("\\", "/")
-                    if not os.path.exists(file_path_ungz):
-                        open(file_path_ungz, "wb").write(file.read())
-                return
-
-            print("Downloading " + file_name + " ... ")
-            urllib.request.urlretrieve(url_base + file_name, file_path)
-            if os.path.exists(file_path):
-                with gzip.GzipFile(file_path) as file:
-                    file_path_ungz = file_path[:-3].replace("\\", "/")
-                    file_path_ungz = file_path_ungz.replace("-idx", ".idx")
-                    if not os.path.exists(file_path_ungz):
-                        open(file_path_ungz, "wb").write(file.read())
-            print("Done")
+    url_base = 'https://ossci-datasets.s3.amazonaws.com/mnist/'
+    key_file = {
+        "train_img": "train-images-idx3-ubyte.gz",
+        "train_label": "train-labels-idx1-ubyte.gz",
+        "test_img": "t10k-images-idx3-ubyte.gz",
+        "test_label": "t10k-labels-idx1-ubyte.gz"
+    }
 
 
-        def download_mnist(dataset_dir):
-            for v in key_file.values():
-                _download(dataset_dir, v)
+    def _download(dataset_dir, file_name):
+        """
+        Download function for mnist dataset file
+        """
+        file_path = dataset_dir + "/" + file_name
+
+        if os.path.exists(file_path):
+            with gzip.GzipFile(file_path) as file:
+                file_path_ungz = file_path[:-3].replace("\\", "/")
+                if not os.path.exists(file_path_ungz):
+                    open(file_path_ungz, "wb").write(file.read())
+            return
+
+        print("Downloading " + file_name + " ... ")
+        urllib.request.urlretrieve(url_base + file_name, file_path)
+        if os.path.exists(file_path):
+            with gzip.GzipFile(file_path) as file:
+                file_path_ungz = file_path[:-3].replace("\\", "/")
+                file_path_ungz = file_path_ungz.replace("-idx", ".idx")
+                if not os.path.exists(file_path_ungz):
+                    open(file_path_ungz, "wb").write(file.read())
+        print("Done")
 
 
-        if not os.path.exists("./result"):
-            os.makedirs("./result")
-        else:
-            pass
+    def download_mnist(dataset_dir):
+        for v in key_file.values():
+            _download(dataset_dir, v)
 
 
-        def circuits_of_vsql(x, weights):  
-            """
-            VSQL model of quantum circuits
-            """
-            qlist = range(n)
-            machine = pq.CPUQVM()
-            weights = weights.reshape([depth + 1, 3, n_qsc])
+    if not os.path.exists("./result"):
+        os.makedirs("./result")
+    else:
+        pass
 
-            def subcir(weights, qlist, depth, n_qsc, n_start):  
-                cir = pq.QCircuit()
 
+    def circuits_of_vsql(x, weights):  
+        """
+        VSQL model of quantum circuits
+        """
+        qlist = range(n)
+        machine = pq.CPUQVM()
+        weights = weights.reshape([depth + 1, 3, n_qsc])
+
+        def subcir(weights, qlist, depth, n_qsc, n_start):  
+            cir = pq.QCircuit()
+
+            for i in range(n_qsc):
+                cir << pq.RX(qlist[n_start + i], weights[0][0][i])
+                cir << pq.RY(qlist[n_start + i], weights[0][1][i])
+                cir << pq.RX(qlist[n_start + i], weights[0][2][i])
+            for repeat in range(1, depth + 1):
+                for i in range(n_qsc - 1):
+                    cir << pq.CNOT(qlist[n_start + i], qlist[n_start + i + 1])
+                cir << pq.CNOT(qlist[n_start + n_qsc - 1], qlist[n_start])
                 for i in range(n_qsc):
-                    cir << pq.RX(qlist[n_start + i], weights[0][0][i])
-                    cir << pq.RY(qlist[n_start + i], weights[0][1][i])
-                    cir << pq.RX(qlist[n_start + i], weights[0][2][i])
-                for repeat in range(1, depth + 1):
-                    for i in range(n_qsc - 1):
-                        cir << pq.CNOT(qlist[n_start + i], qlist[n_start + i + 1])
-                    cir << pq.CNOT(qlist[n_start + n_qsc - 1], qlist[n_start])
-                    for i in range(n_qsc):
-                        cir << pq.RY(qlist[n_start + i], weights[repeat][1][i])
+                    cir << pq.RY(qlist[n_start + i], weights[repeat][1][i])
 
-                return cir
+            return cir
 
-            def get_pauli_str(n_start, n_qsc):  
-                pauli_str = " ".join("X" + str(i)
-                                    for i in range(n_start, n_start + n_qsc))
-                return {pauli_str: 1.0}
+        def get_pauli_str(n_start, n_qsc):  
+            pauli_str = " ".join("X" + str(i)
+                                for i in range(n_start, n_start + n_qsc))
+            return {pauli_str: 1.0}
 
-            f_i = []
-            origin_in = AmplitudeEmbeddingCircuit(x, qlist)
-            for st in range(n - n_qsc + 1):
-                psd = get_pauli_str(st, n_qsc)
-                cir = pq.QCircuit()
-                cir << origin_in
-                cir << subcir(weights, qlist, depth, n_qsc, st)
-                prog = pq.QProg()
-                prog << cir
+        f_i = []
+        origin_in = AmplitudeEmbeddingCircuit(x, qlist)
+        for st in range(n - n_qsc + 1):
+            psd = get_pauli_str(st, n_qsc)
+            cir = pq.QCircuit()
+            cir << origin_in
+            cir << subcir(weights, qlist, depth, n_qsc, st)
+            prog = pq.QProg()
+            prog << cir
 
-                f_ij = expval(machine, prog, psd)
-                f_i.append(f_ij)
-            f_i = np.array(f_i)
-            return f_i
+            f_ij = expval(machine, prog, psd)
+            f_i.append(f_ij)
+        f_i = np.array(f_i)
+        return f_i
 
 
-        #GLOBAL VAR
-        n = 10
-        n_qsc = 2
-        depth = 1
+    #GLOBAL VAR
+    n = 10
+    n_qsc = 2
+    depth = 1
 
 
-        class QModel(Module):
-            """
-            Model of VSQL
-            """
-            def __init__(self):
-                super().__init__()
-                self.vq = QuantumLayer(circuits_of_vsql, (depth + 1) * 3 * n_qsc)
-                self.fc = Linear(n - n_qsc + 1, 2)
+    class QModel(Module):
+        """
+        Model of VSQL
+        """
+        def __init__(self):
+            super().__init__()
+            self.vq = QuantumLayer(circuits_of_vsql, (depth + 1) * 3 * n_qsc)
+            self.fc = Linear(n - n_qsc + 1, 2)
 
-            def forward(self, x):
-                x = self.vq(x)
-                x = self.fc(x)
+        def forward(self, x):
+            x = self.vq(x)
+            x = self.fc(x)
 
-                return x
-
-
-        class Model(Module):
-            def __init__(self):
-                super().__init__()
-                self.fc1 = Linear(input_channels=28 * 28, output_channels=2)
-
-            def forward(self, x):
-
-                x = tensor.flatten(x, 1)
-                x = self.fc1(x)
-                return x
+            return x
 
 
-        def load_mnist(dataset="training_data", digits=np.arange(2), path="./"):
-            """
-            load mnist data
-            """
-            from array import array as pyarray
-            download_mnist(path)
-            if dataset == "training_data":
-                fname_image = os.path.join(path, "train-images.idx3-ubyte").replace(
-                    "\\", "/")
-                fname_label = os.path.join(path, "train-labels.idx1-ubyte").replace(
-                    "\\", "/")
-            elif dataset == "testing_data":
-                fname_image = os.path.join(path, "t10k-images.idx3-ubyte").replace(
-                    "\\", "/")
-                fname_label = os.path.join(path, "t10k-labels.idx1-ubyte").replace(
-                    "\\", "/")
-            else:
-                raise ValueError("dataset must be 'training_data' or 'testing_data'")
+    class Model(Module):
+        def __init__(self):
+            super().__init__()
+            self.fc1 = Linear(input_channels=28 * 28, output_channels=2)
 
-            flbl = open(fname_label, "rb")
-            _, size = struct.unpack(">II", flbl.read(8))
+        def forward(self, x):
 
-            lbl = pyarray("b", flbl.read())
-            flbl.close()
-
-            fimg = open(fname_image, "rb")
-            _, size, rows, cols = struct.unpack(">IIII", fimg.read(16))
-            img = pyarray("B", fimg.read())
-            fimg.close()
-
-            ind = [k for k in range(size) if lbl[k] in digits]
-            num = len(ind)
-            images = np.zeros((num, rows, cols), dtype=np.float32)
-
-            labels = np.zeros((num, 1), dtype=int)
-            for i in range(len(ind)):
-                images[i] = np.array(img[ind[i] * rows * cols:(ind[i] + 1) * rows *
-                                        cols]).reshape((rows, cols))
-                labels[i] = lbl[ind[i]]
-
-            return images, labels
+            x = tensor.flatten(x, 1)
+            x = self.fc1(x)
+            return x
 
 
-        def run_vsql():
-            """
-            VQSL MODEL
-            """
-            digits = [0, 1]
-            x_train, y_train = load_mnist("training_data", digits)
-            x_train = x_train / 255
-            y_train = y_train.reshape(-1, 1)
-            y_train = np.eye(len(digits))[y_train].reshape(-1, len(digits)).astype(
-                np.int64)
-            x_test, y_test = load_mnist("testing_data", digits)
-            x_test = x_test / 255
-            y_test = y_test.reshape(-1, 1)
-            y_test = np.eye(len(digits))[y_test].reshape(-1,
-                                                        len(digits)).astype(np.int64)
+    def load_mnist(dataset="training_data", digits=np.arange(2), path="examples"):
+        """
+        load mnist data
+        """
+        from array import array as pyarray
+        download_mnist(path)
+        if dataset == "training_data":
+            fname_image = os.path.join(path, "train-images.idx3-ubyte").replace(
+                "\\", "/")
+            fname_label = os.path.join(path, "train-labels.idx1-ubyte").replace(
+                "\\", "/")
+        elif dataset == "testing_data":
+            fname_image = os.path.join(path, "t10k-images.idx3-ubyte").replace(
+                "\\", "/")
+            fname_label = os.path.join(path, "t10k-labels.idx1-ubyte").replace(
+                "\\", "/")
+        else:
+            raise ValueError("dataset must be 'training_data' or 'testing_data'")
 
-            x_train_list = []
-            x_test_list = []
-            for i in range(x_train.shape[0]):
-                x_train_list.append(
-                    np.pad(x_train[i, :, :].flatten(), (0, 240),
-                        constant_values=(0, 0)))
-            x_train = np.array(x_train_list)
+        flbl = open(fname_label, "rb")
+        _, size = struct.unpack(">II", flbl.read(8))
 
-            for i in range(x_test.shape[0]):
-                x_test_list.append(
-                    np.pad(x_test[i, :, :].flatten(), (0, 240),
-                        constant_values=(0, 0)))
+        lbl = pyarray("b", flbl.read())
+        flbl.close()
 
-            x_test = np.array(x_test_list)
+        fimg = open(fname_image, "rb")
+        _, size, rows, cols = struct.unpack(">IIII", fimg.read(16))
+        img = pyarray("B", fimg.read())
+        fimg.close()
 
-            x_train = x_train[:500]
-            y_train = y_train[:500]
+        ind = [k for k in range(size) if lbl[k] in digits]
+        num = len(ind)
+        images = np.zeros((num, rows, cols), dtype=np.float32)
 
-            x_test = x_test[:100]
-            y_test = y_test[:100]
-            print("model start")
-            model = QModel()
+        labels = np.zeros((num, 1), dtype=int)
+        for i in range(len(ind)):
+            images[i] = np.array(img[ind[i] * rows * cols:(ind[i] + 1) * rows *
+                                    cols]).reshape((rows, cols))
+            labels[i] = lbl[ind[i]]
 
-            optimizer = Adam(model.parameters(), lr=0.1)
+        return images, labels
+
+
+    def run_vsql():
+        """
+        VQSL MODEL
+        """
+        digits = [0, 1]
+        x_train, y_train = load_mnist("training_data", digits)
+        x_train = x_train / 255
+        y_train = y_train.reshape(-1, 1)
+        y_train = np.eye(len(digits))[y_train].reshape(-1, len(digits)).astype(
+            np.int64)
+        x_test, y_test = load_mnist("testing_data", digits)
+        x_test = x_test / 255
+        y_test = y_test.reshape(-1, 1)
+        y_test = np.eye(len(digits))[y_test].reshape(-1,
+                                                    len(digits)).astype(np.int64)
+
+        x_train_list = []
+        x_test_list = []
+        for i in range(x_train.shape[0]):
+            x_train_list.append(
+                np.pad(x_train[i, :, :].flatten(), (0, 240),
+                    constant_values=(0, 0)))
+        x_train = np.array(x_train_list)
+
+        for i in range(x_test.shape[0]):
+            x_test_list.append(
+                np.pad(x_test[i, :, :].flatten(), (0, 240),
+                    constant_values=(0, 0)))
+
+        x_test = np.array(x_test_list)
+
+        x_train = x_train[:500]
+        y_train = y_train[:500]
+
+        x_test = x_test[:100]
+        y_test = y_test[:100]
+        print("model start")
+        model = QModel()
+
+        optimizer = Adam(model.parameters(), lr=0.1)
+
+        model.train()
+        result_file = open("./result/vqslrlt.txt", "w")
+        for epoch in range(1, 3):
 
             model.train()
-            result_file = open("./result/vqslrlt.txt", "w")
-            for epoch in range(1, 3):
+            full_loss = 0
+            n_loss = 0
+            n_eval = 0
+            batch_size = 1
+            correct = 0
+            for x, y in data_generator(x_train,
+                                    y_train,
+                                    batch_size=batch_size,
+                                    shuffle=True):
+                optimizer.zero_grad()
+                try:
+                    x = x.reshape(batch_size, 1024)
+                except:  
+                    x = x.reshape(-1, 1024)
 
-                model.train()
-                full_loss = 0
-                n_loss = 0
-                n_eval = 0
-                batch_size = 1
-                correct = 0
-                for x, y in data_generator(x_train,
-                                        y_train,
-                                        batch_size=batch_size,
-                                        shuffle=True):
-                    optimizer.zero_grad()
-                    try:
-                        x = x.reshape(batch_size, 1024)
-                    except:  
-                        x = x.reshape(-1, 1024)
+                output = model(x)
+                cceloss = CategoricalCrossEntropy()
+                loss = cceloss(y, output)
+                loss.backward()
+                optimizer._step()
 
-                    output = model(x)
-                    cceloss = CategoricalCrossEntropy()
-                    loss = cceloss(y, output)
-                    loss.backward()
-                    optimizer._step()
+                full_loss += loss.item()
+                n_loss += batch_size
+                np_output = np.array(output.data, copy=False)
+                mask = np_output.argmax(1) == y.argmax(1)
+                correct += sum(mask)
+                print(f" n_loss {n_loss} Train Accuracy: {correct/n_loss} ")
+            print(f"Train Accuracy: {correct/n_loss} ")
+            print(f"Epoch: {epoch}, Loss: {full_loss / n_loss}")
+            result_file.write(f"{epoch}\t{full_loss / n_loss}\t{correct/n_loss}\t")
 
-                    full_loss += loss.item()
-                    n_loss += batch_size
-                    np_output = np.array(output.data, copy=False)
-                    mask = np_output.argmax(1) == y.argmax(1)
-                    correct += sum(mask)
-                    print(f" n_loss {n_loss} Train Accuracy: {correct/n_loss} ")
-                print(f"Train Accuracy: {correct/n_loss} ")
-                print(f"Epoch: {epoch}, Loss: {full_loss / n_loss}")
-                result_file.write(f"{epoch}\t{full_loss / n_loss}\t{correct/n_loss}\t")
+            # Evaluation
+            model.eval()
+            print("eval")
+            correct = 0
+            full_loss = 0
+            n_loss = 0
+            n_eval = 0
+            batch_size = 1
+            for x, y in data_generator(x_test,
+                                    y_test,
+                                    batch_size=batch_size,
+                                    shuffle=True):
+                x = x.reshape(1, 1024)
+                output = model(x)
 
-                # Evaluation
-                model.eval()
-                print("eval")
-                correct = 0
-                full_loss = 0
-                n_loss = 0
-                n_eval = 0
-                batch_size = 1
-                for x, y in data_generator(x_test,
-                                        y_test,
-                                        batch_size=batch_size,
-                                        shuffle=True):
-                    x = x.reshape(1, 1024)
-                    output = model(x)
+                cceloss = CategoricalCrossEntropy()
+                loss = cceloss(y, output)
+                full_loss += loss.item()
 
-                    cceloss = CategoricalCrossEntropy()
-                    loss = cceloss(y, output)
-                    full_loss += loss.item()
+                np_output = np.array(output.data, copy=False)
+                mask = np_output.argmax(1) == y.argmax(1)
+                correct += sum(mask)
+                n_eval += 1
+                n_loss += 1
 
-                    np_output = np.array(output.data, copy=False)
-                    mask = np_output.argmax(1) == y.argmax(1)
-                    correct += sum(mask)
-                    n_eval += 1
-                    n_loss += 1
+            print(f"Eval Accuracy: {correct/n_eval}")
+            result_file.write(f"{full_loss / n_loss}\t{correct/n_eval}\n")
 
-                print(f"Eval Accuracy: {correct/n_eval}")
-                result_file.write(f"{full_loss / n_loss}\t{correct/n_eval}\n")
-
-            result_file.close()
-            del model
-            print("\ndone vqsl\n")
+        result_file.close()
+        del model
+        print("\ndone vqsl\n")
 
 
-        if __name__ == "__main__":
+    if __name__ == "__main__":
 
-            run_vsql()
+        run_vsql()
 
 
 VSQL在测试数据上准确率变化情况:
@@ -855,7 +855,7 @@ Mnist数据集定义
         pass
 
 
-    def load_mnist(dataset="training_data", digits=np.arange(10), path="./"):
+    def load_mnist(dataset="training_data", digits=np.arange(10), path="examples"):
         """
         load mnist data
         """
@@ -900,6 +900,8 @@ Mnist数据集定义
 模型定义与运行函数定义
 
 .. code-block::
+
+    from pyvqnet.nn import Module
 
     class QModel(Module):
 
@@ -1134,7 +1136,7 @@ QAE量子线路:
             x = self.pqc(x)
             return x
 
-    def load_mnist(dataset="training_data", digits=np.arange(2), path="./"):         # 下载数据
+    def load_mnist(dataset="training_data", digits=np.arange(2), path="examples"):         # 下载数据
         import os, struct
         from array import array as pyarray
         download_mnist(path)
@@ -1522,7 +1524,7 @@ Quantum circuit structure learning任务的核心目标就是找到最优的带�
         for v in key_file.values():
             _download(dataset_dir,v)
     
-    def load_mnist(dataset="training_data", digits=np.arange(2), path="./"):         # 下载数据
+    def load_mnist(dataset="training_data", digits=np.arange(2), path="examples"):         # 下载数据
         import os, struct
         from array import array as pyarray
         download_mnist(path)
@@ -1711,6 +1713,8 @@ Quantum circuit structure learning任务的核心目标就是找到最优的带�
 |
 
 .. code-block::
+
+    import matplotlib.pyplot as plt
 
     x_train, y_train, x_test, y_test = data_select(1000, 100)
     #实例化
@@ -1979,7 +1983,7 @@ Quantum circuit structure learning任务的核心目标就是找到最优的带�
             x = self.fc3(x)  # 1 1
             return x
 
-    def load_mnist(dataset="training_data", digits=np.arange(2), path="./"):
+    def load_mnist(dataset="training_data", digits=np.arange(2), path="examples"):
         import os, struct
         from array import array as pyarray
         download_mnist(path)
@@ -2720,6 +2724,8 @@ QUnet主要是用于解决图像分割的技术。
 
 .. code-block::
 
+    from pyvqnet.nn import Module
+
     #下采样神经网络层的定义
     class DownsampleLayer(Module):
         def __init__(self, in_ch, out_ch):
@@ -2946,7 +2952,7 @@ QUnet主要是用于解决图像分割的技术。
     loss_list = []
     SAVE_FLAG = True
     temp_loss = 0
-    file = open("./result/result.txt", 'w').close()
+    file = open("result.txt", 'w').close()
     for epoch in range(1, epochs):
         total_loss = []
         model.train()
@@ -2987,7 +2993,7 @@ QUnet主要是用于解决图像分割的技术。
             total_loss.append(loss_data)
 
         loss_list.append(np.sum(total_loss) / len(total_loss))
-        out_read = open("./result/result.txt", 'a')
+        out_read = open("result.txt", 'a')
         out_read.write(str(loss_list[-1]))
         out_read.write(str("\n"))
         out_read.close()
@@ -3009,7 +3015,7 @@ QUnet主要是用于解决图像分割的技术。
 
 .. code-block::
 
-    out_read = open("./result/result.txt", 'r')
+    out_read = open("result.txt", 'r')
     plt.figure()
     lines_read = out_read.readlines()
     data_read = []
@@ -4999,6 +5005,8 @@ VQNet实现了该算法的一个示例: 使用VQE 求解目标Hamiltonian的基�
 vqe_func_analytic()函数是使用参数移位计算理论梯度,vqe_func_shots()则是使用随机采样值以及随机采样哈密顿期望子集的“双随机”梯度计算。
 
 .. code-block::
+
+    import numpy as np
 
     terms = np.array([
         2 * np.kron(I, X),

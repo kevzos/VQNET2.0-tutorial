@@ -150,6 +150,8 @@ VQNet支持将量子计算模块与经典计算模块(例如: 卷积,池化,全�
     #量子计算模块量子比特数
     qbit_num  = 1
     #定义一个继承于Module的机器学习模型类
+    from pyvqnet.nn import Module
+
     class Model(Module):
         def __init__(self):
             super(Model, self).__init__()
@@ -165,6 +167,8 @@ VQNet支持将量子计算模块与经典计算模块(例如: 卷积,池化,全�
 .. code-block::
 
     # 随机产生待训练数据的函数
+    import numpy as np
+
     def circle(samples:int,  rads =  np.sqrt(2/np.pi)) :
         data_x, data_y = [], []
         for i in range(samples):

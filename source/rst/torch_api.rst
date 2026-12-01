@@ -238,7 +238,7 @@ TorchModule
             test_conv = ConvT2D(3, 2, [4,4], [2, 2], (0,0))
             test_conv = test_conv.toGPU()
             print(test_conv.backend)
-            #1000
+                # cuda:0
 
     .. py:method:: pyvqnet.nn.torch.TorchModule.toCPU()
 
@@ -254,7 +254,7 @@ TorchModule
             test_conv = ConvT2D(3, 2, [4,4], [2, 2], (0,0))
             test_conv = test_conv.toCPU()
             print(test_conv.backend)
-            #0
+                # cpu
 
 
 TorchModuleList
@@ -1107,6 +1107,10 @@ DropPath
 
     Example::
 
+        from pyvqnet.utils import set_random_seed
+        set_random_seed(42)
+        import numpy as np
+        np.random.seed(42)
         import pyvqnet.nn.torch as nn
         import pyvqnet.tensor as tensor
         import pyvqnet
@@ -1114,7 +1118,7 @@ DropPath
         x = tensor.randu([4])
         y = nn.DropPath()(x)
         print(y)
-        #[0.2008128,0.3908308,0.7102265,0.3784221]
+            # tensor([0.1780, 0.6950, 0.4271, 0.1468])
 
 Pixel_Shuffle 
 ^^^^^^^^^^^^^^^^^^^^^^^^
@@ -2412,7 +2416,7 @@ dpo_loss
             torch.tensor([[1,1,1,1,1,1]]), torch.tensor([[1,1,1,1,1,1]]),
             beta=0.1)
         print(loss.item())
-        # 0.7008
+            # 0.8221775889396667
 
 ppo_loss
 -----------------------------
@@ -2465,7 +2469,7 @@ ppo_loss
             torch.ones(1,6), torch.zeros(1,6), torch.zeros(1,6),
             torch.ones(1,6), torch.ones(1,6))
         print(loss.item())
-        # 1.3638
+            # 1.234082818031311
 
 grpo_loss
 -----------------------------
@@ -2507,7 +2511,7 @@ grpo_loss
             torch.zeros(2,3), torch.tensor([1.0, -0.5]),
             beta=0.0, epsilon=0.2)
         print(loss.item())
-        # 0.1405
+            # 0.16354987025260925
 
 reward_loss
 -----------------------------
@@ -2540,7 +2544,7 @@ reward_loss
 
         loss = reward_loss(TinyLM(), torch.tensor([[1,2,3]]), torch.tensor([[3,2,1]]))
         print(loss.item())
-        # 0.7172
+            # 0.7184274792671204
 
 优化器模块
 ---------------------------------------------
@@ -5207,7 +5211,7 @@ vqc_uccsd
         exp = m(q_machine=qm)
         print(exp)
 
-        # [[0.963802]]
+            # tensor([[0.9638]])
 
 
 vqc_zfeaturemap
@@ -7005,7 +7009,7 @@ VQC_VarMeasure
             def __init__(self, name=""):
                 super().__init__(name)
                 self.device = TNQMachine(3)
-                
+
             def forward(self, x):
                 self.device.reset_states(2)
                 qcircuit.rx(q_machine=self.device, wires=0, params=x[0])
@@ -7014,15 +7018,14 @@ VQC_VarMeasure
                 qcircuit.cnot(q_machine=self.device, wires=[0, 1])
                 qcircuit.cnot(q_machine=self.device, wires=[2, 1])
                 return VQC_VarMeasure(q_machine= self.device, obs=PauliY(wires=0))
-            
+
         model = QM().toGPU()
         y = model(x)
         x.data.retain_grad()
         y.backward(pyvqnet.tensor.ones_like(y))
         print(y)
 
-        # [[0.9370641],
-        # [0.9516521]]
+        # tensor([0.9370, 0.9517], device='cuda:0', grad_fn=<_VQNetJaxFunctionBackward>)
 
 
 VQC_DensityMatrixFromQstate
@@ -7048,7 +7051,7 @@ VQC_DensityMatrixFromQstate
             def __init__(self, name=""):
                 super().__init__(name=name, use_jit=True)
                 self.device = TNQMachine(3)
-                
+
             def forward(self, x):
                 self.device.reset_states(2)
                 qcircuit.rx(q_machine=self.device, wires=0, params=x[0])
@@ -7057,30 +7060,22 @@ VQC_DensityMatrixFromQstate
                 qcircuit.cnot(q_machine=self.device, wires=[0, 1])
                 qcircuit.cnot(q_machine=self.device, wires=[2, 1])
                 return VQC_DensityMatrixFromQstate([0,1], 3, self.device)
-            
+
         model = QM().toGPU()
         y = model(x)
         x.data.retain_grad()
         y.backward(pyvqnet.tensor.ones_like(y))
         print(y)
 
-        # [[[0.8155131+0.j        0.1718155+0.j        0.       +0.0627175j
-        #   0.       +0.2976855j]
-        #  [0.1718155+0.j        0.0669081+0.j        0.       +0.0244234j
-        #   0.       +0.0627175j]
-        #  [0.       -0.0627175j 0.       -0.0244234j 0.0089152+0.j
-        #   0.0228937+0.j       ]
-        #  [0.       -0.2976855j 0.       -0.0627175j 0.0228937+0.j
-        #   0.1086637+0.j       ]]
-        # 
-        # [[0.3362115+0.j        0.1471083+0.j        0.       +0.1674582j
-        #   0.       +0.3827205j]
-        #  [0.1471083+0.j        0.0993662+0.j        0.       +0.1131119j
-        #   0.       +0.1674582j]
-        #  [0.       -0.1674582j 0.       -0.1131119j 0.1287589+0.j
-        #   0.1906232+0.j       ]
-        #  [0.       -0.3827205j 0.       -0.1674582j 0.1906232+0.j
-        #   0.4356633+0.j       ]]]   
+        # tensor([[[0.8149+0.0000j, 0.1718+0.0000j, 0.0000+0.0627j, 0.0000+0.2977j],
+        #          [0.1718+0.0000j, 0.0669+0.0000j, 0.0000+0.0244j, 0.0000+0.0627j],
+        #          [0.0000-0.0627j, 0.0000-0.0244j, 0.0089+0.0000j, 0.0229+0.0000j],
+        #          [0.0000-0.2977j, 0.0000-0.0627j, 0.0229+0.0000j, 0.1087+0.0000j]],
+        #         [[0.3364+0.0000j, 0.1471+0.0000j, 0.0000+0.1675j, 0.0000+0.3828j],
+        #          [0.1471+0.0000j, 0.0994+0.0000j, 0.0000+0.1131j, 0.0000+0.1675j],
+        #          [0.0000-0.1675j, 0.0000-0.1131j, 0.1287+0.0000j, 0.1906+0.0000j],
+        #          [0.0000-0.3828j, 0.0000-0.1675j, 0.1906+0.0000j, 0.4357+0.0000j]]],
+        #        device='cuda:0', grad_fn=<_VQNetJaxFunctionBackward>)
 
 
 
@@ -7945,7 +7940,7 @@ vqc_uccsd
         exp = m(q_machine=qm)
         print(exp)
 
-        # [[0.963802]]
+            # tensor([0.9638])
 
 
 vqc_zfeaturemap

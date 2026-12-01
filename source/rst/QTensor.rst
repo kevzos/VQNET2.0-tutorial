@@ -33,8 +33,6 @@ QTensor 的函数与属性
         print(t1)
         print(t2)
         print(t3)
-        print(t4.dtype, t4.element_size())
-        print(t5.dtype, t5.element_size())
 
         # float32 complex64 bool
 
@@ -150,6 +148,7 @@ QTensor 的函数与属性
             a = QTensor([2.0, 3.0, 4.0, 5.0])
             print(a.dtype)
 
+            for d in [kbool, kint32, kfloat32, kfloat64, kbfloat16, kcomplex64, kcomplex128]:
                 t = QTensor([1], dtype=d)
                 print(str(d), t.element_size())
 
@@ -869,7 +868,7 @@ QTensor 的函数与属性
             a = QTensor([2])
             b = a.GPU()
             print(b.device)
-            #1000
+                # cuda:0
  
 
     .. py:method:: CPU()
@@ -884,7 +883,7 @@ QTensor 的函数与属性
             a = QTensor([2])
             b = a.CPU()
             print(b.device)
-            # 0
+                # cpu
  
 
     .. py:method:: toGPU(device: int = DEV_GPU_0)
@@ -909,7 +908,7 @@ QTensor 的函数与属性
             a = QTensor([2])
             a = a.toGPU()
             print(a.device)
-            #1000
+                # cuda:0
 
  
 
@@ -925,7 +924,7 @@ QTensor 的函数与属性
             a = QTensor([2])
             b = a.toCPU()
             print(b.device)
-            # 0
+                # cpu
 
 
     
@@ -971,13 +970,12 @@ QTensor 的函数与属性
         Example::
 
             from pyvqnet.tensor import QTensor
+            from pyvqnet.dtype import kcomplex128, kbool
             a = QTensor([2])
             a = a.astype(kcomplex128)
             print(a)
 
-            print(b.dtype, b.requires_grad)
-
-            print(b.astype(kbool).dtype, b.astype(kbool).requires_grad)
+            print(a.astype(kbool).dtype, a.astype(kbool).requires_grad)
 
             # [2.+0.j]
             # <QTensor [1] DEV_CPU complex128>
@@ -1281,16 +1279,21 @@ diagonal
 
     Example::
 
+        from pyvqnet.utils import set_random_seed
+        set_random_seed(42)
+        import numpy as np
+        np.random.seed(42)
         from pyvqnet.tensor import randn,diagonal
 
         x = randn((2, 5, 4, 2))
         diagonal_elements = diagonal(x, offset=-1, dim1=1, dim2=2)
         print(diagonal_elements)
-        # [[[-0.4641751,-0.1410288,-0.1215512, 0.5423283],
-        #   [ 0.9556418, 0.0376572, 1.2571657, 0.8268463]],
 
-        #  [[-0.7972266, 0.2080281,-0.1157126,-0.7342224],
-        #   [ 1.1039937, 0.4700735, 1.0219841,-0.146358 ]]]
+        # [[[ 0.5415667, 1.6773772,-2.1035028,-1.0682628],
+        #   [ 1.7075453,-0.4020918,-0.0918688,-0.7672865]],
+        #  [[ 1.2671138, 1.3900225,-0.1664484,-0.9227572],
+        #   [ 0.2752072, 1.1498827,-0.6589789,-0.4258333]]]
+        # <QTensor [2, 2, 4] DEV_CPU float32>
 
 
 diag
@@ -1371,16 +1374,19 @@ randu
 
     Example::
 
+        from pyvqnet.utils import set_random_seed
+        set_random_seed(42)
+        import numpy as np
+        np.random.seed(42)
         from pyvqnet.tensor import tensor
         from pyvqnet.tensor import QTensor
         shape = [2, 3]
         t = tensor.randu(shape)
         print(t)
 
-        # [
-        # [0.0885886, 0.9570093, 0.8304565],
-        # [0.6055251, 0.8721224, 0.1927866]
-        # ]
+        # [[0.8496643,0.8275496,0.6830854],
+        #  [0.9954831,0.2007907,0.1575879]]
+        # <QTensor [2, 3] DEV_CPU float32>
         
 
 randn
@@ -1402,16 +1408,19 @@ randn
 
     Example::
 
+        from pyvqnet.utils import set_random_seed
+        set_random_seed(42)
+        import numpy as np
+        np.random.seed(42)
         from pyvqnet.tensor import tensor
         from pyvqnet.tensor import QTensor
         shape = [2, 3]
         t = tensor.randn(shape)
         print(t)
 
-        # [
-        # [-0.9529880, -0.4947567, -0.6399882],
-        # [-0.6987777, -0.0089036, -0.5084590]
-        # ]
+        # [[ 0.2824122, 0.3014793,-0.463997 ],
+        #  [-0.4054537, 0.2737082,-0.2309038]]
+        # <QTensor [2, 3] DEV_CPU float32>
 
 binomial
 ==============================
@@ -1478,6 +1487,10 @@ triu
 
     Example::
 
+        from pyvqnet.utils import set_random_seed
+        set_random_seed(42)
+        import numpy as np
+        np.random.seed(42)
         from pyvqnet import tensor
         weights = tensor.QTensor([0.1,10, 3, 1]) 
         idx = tensor.multinomial(weights,3)
@@ -1488,8 +1501,10 @@ triu
         idx = tensor.multinomial(weights,3)
         print(idx)
 
-        # [1 0 3]
-        # [1 3 2]
+        # [1,2,3]
+        # <QTensor [3] DEV_CPU int64>
+        # [1,2,3]
+        # <QTensor [3] DEV_CPU int64>
 
 triu
 ==============================
@@ -1893,7 +1908,8 @@ sums
         x = tensor.sums(t)
         print(x)
 
-        # [21.]
+        # 21
+        # <QTensor [] DEV_CPU int64>
 
 cumsum
 ==============================
@@ -1978,7 +1994,10 @@ std
         median_b = tensor.median(b,1, False)
         print(median_b)
 
-        # [-0.3982000, 0.2269999, 0.2487999, 0.4742000]
+        # 0.2202
+        # <QTensor [] DEV_CPU float32>
+        # [-0.3982, 0.227 , 0.2488, 0.4742]
+        # <QTensor [4] DEV_CPU float32>
 
 std
 ==============================
@@ -2324,6 +2343,10 @@ trace
 
     Example::
 
+        from pyvqnet.utils import set_random_seed
+        set_random_seed(42)
+        import numpy as np
+        np.random.seed(42)
         from pyvqnet.tensor import tensor
         from pyvqnet.tensor import QTensor
 
@@ -2332,13 +2355,20 @@ trace
             u=tensor.trace(t,k=k)
             print(u)
 
-        # 0.07717618346214294
-        # -1.9287869930267334
-        # 0.6111435890197754
-        # 2.8094992637634277
-        # 0.6388946771621704
-        # -1.3400784730911255
-        # 0.26980453729629517
+        # 1.1415393
+        # <QTensor [] DEV_CPU float32>
+        # 0.2739282
+        # <QTensor [] DEV_CPU float32>
+        # 1.5149761
+        # <QTensor [] DEV_CPU float32>
+        # -1.5196259
+        # <QTensor [] DEV_CPU float32>
+        # -1.2385257
+        # <QTensor [] DEV_CPU float32>
+        # 0.7270161
+        # <QTensor [] DEV_CPU float32>
+        # -0.4054537
+        # <QTensor [] DEV_CPU float32>
 
 exp
 ==============================
@@ -2718,6 +2748,10 @@ eigh
 
     Example::
 
+        from pyvqnet.utils import set_random_seed
+        set_random_seed(42)
+        import numpy as np
+        np.random.seed(42)
         import numpy as np
         import pyvqnet
         from pyvqnet import tensor
@@ -2734,13 +2768,13 @@ eigh
         evs,vecs = pyvqnet.tensor.eigh(symmetric_matrix)
         print(evs)
         print(vecs)
-        # [-4.0669565,-1.9191254,-1.3642329]
-        # <QTensor [3] DEV_CPU kfloat32>
+            # [-0.1923649, 0.5121774, 1.8755612]
+            # <QTensor [3] DEV_CPU float32>
 
-        # [[-0.9889652, 0.0325959,-0.1445187],
-        #  [ 0.0912495, 0.9025176,-0.4208745],
-        #  [ 0.1167119,-0.4294176,-0.8955328]]
-        # <QTensor [3, 3] DEV_CPU kfloat32>
+            # [[ 0.122266 ,-0.9688709, 0.2152672],
+            #  [-0.7797425,-0.22796  ,-0.5831258],
+            #  [ 0.6140461,-0.0965565,-0.7833416]]
+            # <QTensor [3, 3] DEV_CPU float32>
 
 
 frobenius_norm
@@ -3405,17 +3439,17 @@ select
         from pyvqnet.tensor import QTensor
         import numpy as np
         t = QTensor(np.arange(1,25.0).reshape(2,3,4))
-              
+
         indx = [":", "0", ":"]        
         t.requires_grad = True
         t.zero_grad()
         ts = tensor.select(t,indx)
-        
+
         print(ts)  
-        # [
-        # [[1., 2., 3., 4.]],
-        # [[13., 14., 15., 16.]]
-        # ]
+
+        # [[ 1., 2., 3., 4.],
+        #  [13.,14.,15.,16.]]
+        # <QTensor [2, 4] DEV_CPU float64>
 
 concatenate
 ==============================
@@ -3731,6 +3765,10 @@ masked_fill
 
     Example::
 
+        from pyvqnet.utils import set_random_seed
+        set_random_seed(42)
+        import numpy as np
+        np.random.seed(42)
         from pyvqnet.tensor import tensor
         import numpy as np
         a = tensor.ones([2, 2, 2, 2])
@@ -3738,16 +3776,16 @@ masked_fill
         b = tensor.QTensor(mask==1)
         c = tensor.masked_fill(a, b, 13)
         print(c)
-        # [
-        # [[[1., 1.],  
-        #  [13., 13.]],
-        # [[1., 1.],   
-        #  [13., 13.]]],
-        # [[[1., 1.],
-        #  [13., 13.]],
-        # [[1., 1.],
-        #  [13., 13.]]]
-        # ]
+
+        # [[[[ 1.,13.],
+        #    [ 1., 1.]],
+        #   [[ 1.,13.],
+        #    [ 1., 1.]]],
+        #  [[[ 1.,13.],
+        #    [ 1., 1.]],
+        #   [[ 1.,13.],
+        #    [ 1., 1.]]]]
+        # <QTensor [2, 2, 2, 2] DEV_CPU float32>
 
 flatten
 ==============================
@@ -3873,12 +3911,12 @@ gather
         y1.backward(tensor.arange(0,y1.numel()).reshape(y1.shape))
 
         print(y1)
-        # [
-        # [[2.1523438, -0.4196777, -2.0527344, -1.2460938],
-        #  [-0.6201172, -1.3349609, 2.2949219, -0.5913086]],
-        # [[0.2170410, -0.7055664, 1.6074219, -1.9394531],
-        #  [0.2430420, -0.6333008, 0.5332031, 0.3881836]]
-        # ]
+
+        # [[[ 2.1529569,-0.4196777,-2.0532308,-1.2460893],
+        #   [-0.6199151,-1.3346615, 2.2948423,-0.5911815]],
+        #  [[ 0.2170018,-0.7054807, 1.6076708,-1.9395455],
+        #   [ 0.2430805,-0.6334391, 0.5333398, 0.3882919]]]
+        # <QTensor [2, 2, 4] DEV_CPU float64>
 
 
 scatter

@@ -1025,10 +1025,10 @@ ZeroModelInitial
             return images, labels
 
 
-        train_images_np, train_labels_np = load_mnist(dataset="training_data", digits=np.arange(10),path="../data/MNIST_data/")
+        train_images_np, train_labels_np = load_mnist(dataset="training_data", digits=np.arange(10),path="examples/")
         train_images_np = train_images_np / 255.
 
-        test_images_np, test_labels_np = load_mnist(dataset="testing_data", digits=np.arange(10),path="../data/MNIST_data/")
+        test_images_np, test_labels_np = load_mnist(dataset="testing_data", digits=np.arange(10),path="examples/")
         test_images_np = test_images_np / 255.
 
         local_rank = pyvqnet.distributed.get_rank()
@@ -1218,10 +1218,10 @@ ColumnParallelLinear
 
             return images, labels
 
-        train_images_np, train_labels_np = load_mnist(dataset="training_data", digits=np.arange(10),path="./data/MNIST/raw/")
+        train_images_np, train_labels_np = load_mnist(dataset="training_data", digits=np.arange(10),path="examples/")
         train_images_np = train_images_np / 255.
 
-        test_images_np, test_labels_np = load_mnist(dataset="testing_data", digits=np.arange(10),path="./data/MNIST/raw/")
+        test_images_np, test_labels_np = load_mnist(dataset="testing_data", digits=np.arange(10),path="examples/")
         test_images_np = test_images_np / 255.
 
         local_rank = pyvqnet.distributed.get_rank()
@@ -1392,10 +1392,10 @@ RowParallelLinear
 
             return images, labels
 
-        train_images_np, train_labels_np = load_mnist(dataset="training_data", digits=np.arange(10),path="./data/MNIST/raw/")
+        train_images_np, train_labels_np = load_mnist(dataset="training_data", digits=np.arange(10),path="examples/")
         train_images_np = train_images_np / 255.
 
-        test_images_np, test_labels_np = load_mnist(dataset="testing_data", digits=np.arange(10),path="./data/MNIST/raw/")
+        test_images_np, test_labels_np = load_mnist(dataset="testing_data", digits=np.arange(10),path="examples/")
         test_images_np = test_images_np / 255.
 
         local_rank = pyvqnet.distributed.get_rank()

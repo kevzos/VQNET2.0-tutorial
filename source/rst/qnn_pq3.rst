@@ -1045,7 +1045,7 @@ CirqLayer
         from pyvqnet.qnn.utils import CirqLayer
 
 
-        import cirq
+            import cirq
         import sympy
         from pyvqnet.utils.utils import get_circuit_symbols
 
@@ -1367,6 +1367,10 @@ Qconv是一种量子卷积算法接口。
     
     Example::
 
+        from pyvqnet.utils import set_random_seed
+        set_random_seed(42)
+        import numpy as np
+        np.random.seed(42)
         from pyvqnet.tensor import tensor
         from pyvqnet.qnn.qcnn.qconv import QConv
         x = tensor.ones([1,3,4,4])
@@ -1374,12 +1378,11 @@ Qconv是一种量子卷积算法接口。
         y = layer(x)
         print(y)
 
-        # [
-        # [[[-0.0889078, -0.0889078],
-        #  [-0.0889078, -0.0889078]],
-        # [[0.7992646, 0.7992646],
-        #  [0.7992646, 0.7992646]]]
-        # ]
+        # [[[[0.9492402,0.9492402],
+        #    [0.9492402,0.9492402]],
+        #   [[0.1045139,0.1045139],
+        #    [0.1045139,0.1045139]]]]
+        # <QTensor [1, 2, 2, 2] DEV_CPU float32>
 
  
 
@@ -2120,15 +2123,12 @@ ProbsMeasure
         
         prog = QProg()
         prog.append(circuit)
-        prog.append(measure(0, 0))
-        prog.append(measure(1, 1))
-        prog.append(measure(2, 2))
-        
+
         machine = CPUQVM()
 
         measure_result = probs_measure(machine,prog,[2,0])
         print(measure_result)
-        #[0.04796392899146941, 0, 0.4760180355042653, 0.4760180355042653]
+        #[0.0239819644957347, 0.0239819644957347, 0.4760180355042653, 0.4760180355042653]
 
 
 DensityMatrixFromQstate
@@ -2325,6 +2325,8 @@ QGAN使用经典的GAN模型结构,分为Generator生成器与Discriminator鉴�
 .. code-block::
 
     # get trained quantum parameters
+    import pickle
+
     param = qgan_model.get_trained_quantum_parameters()
     print(f" trained param {param}")
 

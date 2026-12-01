@@ -1063,6 +1063,9 @@ Circuit-centric quantum classifiers算法示例
 .. code-block::
 
 
+    import os
+    import numpy as np
+
     url_base = 'https://ossci-datasets.s3.amazonaws.com/mnist/'
     key_file = {
         "train_img": "train-images-idx3-ubyte.gz",
@@ -1600,6 +1603,9 @@ Circuit-centric quantum classifiers算法示例
 
 .. code-block::
 
+    import os
+    import numpy as np
+
     url_base = 'https://ossci-datasets.s3.amazonaws.com/mnist/'
     key_file = {
         "train_img": "train-images-idx3-ubyte.gz",
@@ -1833,6 +1839,8 @@ Circuit-centric quantum classifiers算法示例
 
 .. code-block::
 
+
+    import numpy as np
 
     def quantum_cnn_transferlearning():
 
@@ -2116,6 +2124,9 @@ VSQL量子整体模型如下:
 定义数据载入以及训练流程代码:
 
 .. code-block::
+
+    import os
+    import numpy as np
 
     url_base = 'https://ossci-datasets.s3.amazonaws.com/mnist/'
     key_file = {
@@ -2636,6 +2647,9 @@ QMLP模型示例
 .. code-block::
 
 
+    import os
+    import numpy as np
+
     url_base = 'https://ossci-datasets.s3.amazonaws.com/mnist/'
     key_file = {
         "train_img": "train-images-idx3-ubyte.gz",
@@ -2960,6 +2974,8 @@ QMLP模型示例
 量子神经网络模型定义代码:
 
 .. code-block::
+
+    import os
 
     def layer_circuit(qm,qubits, weights):
 
@@ -3773,6 +3789,8 @@ Dropout是经典深度神经网络(DNN)的一种常用技术,可防止计算单�
 
 .. code-block::
 
+    from pyvqnet.qnn.vqc import ry, rz, rx, cnot
+
     def embedding(x, wires, qmachine):
         # Encodes the datum multiple times in the register,
         for i in wires:
@@ -3870,6 +3888,8 @@ Dropout是经典深度神经网络(DNN)的一种常用技术,可防止计算单�
 
 .. code-block::
 
+    from pyvqnet.qnn.vqc import ry, rz, rx, cnot
+
     class QNN(pyvqnet.nn.Module):
         
         def __init__(self, layers):
@@ -3887,6 +3907,8 @@ Dropout是经典深度神经网络(DNN)的一种常用技术,可防止计算单�
 制作sin数据集
 
 .. code-block::
+
+    from pyvqnet.qnn.vqc import ry, rz, rx, cnot
 
     def make_sin_dataset(dataset_size=100, test_size=0.4, noise_value=0.4, plot=False):
         """1D regression problem y=sin(x*\pi)"""
@@ -3946,6 +3968,8 @@ Dropout是经典深度神经网络(DNN)的一种常用技术,可防止计算单�
 
 .. code-block::
 
+
+    from pyvqnet.qnn.vqc import ry, rz, rx, cnot
 
     for layer_drop_rate, rot_drop_rate in drop_rates:
         costs_per_comb = []
