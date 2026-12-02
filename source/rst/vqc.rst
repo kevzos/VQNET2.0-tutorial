@@ -261,7 +261,7 @@
 量子逻辑门接口
 ============================
 
-本章的逻辑门函数共用同一套参数检查:``wires`` 中的量子比特索引不能重复,并且需要位于 ``[0, q_machine.num_wires)`` 内;含参逻辑门的 ``params`` 可以是 ``QTensor`` 或者 python 数值,``QTensor`` 的行数只能是1(同一个角度广播到所有样本)或者等于 ``q_machine.reset_states(batchsize)`` 的批处理数量。不满足时与比特索引不合法时一样报 ``ValueError``。
+本章的逻辑门函数共用同一套参数检查:``wires`` 中的量子比特索引不能重复,并且需要位于 ``[0, q_machine.num_wires)`` 内;含参逻辑门的 ``params`` 可以是 ``QTensor`` 或者 python 数值, ``QTensor`` 的行数只能是1(同一个角度广播到所有样本)或者等于 ``q_machine.reset_states(batchsize)`` 的批处理数量。不满足时与比特索引不合法时一样报 ``ValueError``。
 
 i
 ---------------------------------------------------------------
@@ -385,7 +385,7 @@ t
 
 .. py:function:: pyvqnet.qnn.vqc.t(q_machine, wires, params=None, use_dagger=False)
 
-    对q_machine中的态矢作用量子逻辑门 t 。T 门对 :math:`|1\rangle` 施加相位 :math:`e^{i\pi/4}`;``use_dagger=True`` 时作用其转置共轭 :math:`T^\dagger`。
+    对q_machine中的态矢作用量子逻辑门 t 。T 门对 :math:`|1\rangle` 施加相位 :math:`e^{i\pi/4}`; ``use_dagger=True`` 时作用其转置共轭 :math:`T^\dagger`。
 
     :param q_machine:  量子虚拟机设备。
     :param wires: 量子比特索引。
@@ -460,7 +460,7 @@ s
 
 .. py:function:: pyvqnet.qnn.vqc.s(q_machine, wires, params=None, use_dagger=False)
 
-    对q_machine中的态矢作用量子逻辑门 s 。S 门对 :math:`|1\rangle` 施加相位 :math:`i`;``use_dagger=True`` 时作用其转置共轭 :math:`S^\dagger`。
+    对q_machine中的态矢作用量子逻辑门 s 。S 门对 :math:`|1\rangle` 施加相位 :math:`i`; ``use_dagger=True`` 时作用其转置共轭 :math:`S^\dagger`。
 
     :param q_machine:  量子虚拟机设备。
     :param wires: 量子比特索引。
@@ -2419,7 +2419,7 @@ sdg
 
 .. py:function:: pyvqnet.qnn.vqc.sdg(q_machine, wires, params=None, use_dagger=False)
 
-    对q_machine中的态矢作用量子逻辑门 :math:`S^\dagger`,即 ``s(q_machine, wires, use_dagger=True)``;``use_dagger=True`` 时作用的是 :math:`S`。
+    对q_machine中的态矢作用量子逻辑门 :math:`S^\dagger`,即 ``s(q_machine, wires, use_dagger=True)``; ``use_dagger=True`` 时作用的是 :math:`S`。
 
     :param q_machine:  量子虚拟机设备。
     :param wires: 量子比特索引。
@@ -2453,7 +2453,7 @@ tdg
 
 .. py:function:: pyvqnet.qnn.vqc.tdg(q_machine, wires, params=None, use_dagger=False)
 
-    对q_machine中的态矢作用量子逻辑门 :math:`T^\dagger`,即 ``t(q_machine, wires, use_dagger=True)``;``use_dagger=True`` 时作用的是 :math:`T`。
+    对q_machine中的态矢作用量子逻辑门 :math:`T^\dagger`,即 ``t(q_machine, wires, use_dagger=True)``; ``use_dagger=True`` 时作用的是 :math:`T`。
 
     :param q_machine:  量子虚拟机设备。
     :param wires: 量子比特索引。
@@ -2744,8 +2744,8 @@ unitary
     对q_machine中的态矢作用任意酉矩阵 ``mat`` 表示的逻辑门。``mat`` 为常量矩阵,前面逻辑门参数的梯度可以穿过该门继续反向传播。
 
     :param q_machine:  量子虚拟机设备。
-    :param wires: 量子比特索引,``mat`` 作用的比特。
-    :param mat: 酉矩阵,``QTensor``,形状为 ``(2**len(wires), 2**len(wires))`` 的方阵,行、列按照 ``wires`` 中比特上的计算基矢排列(第一个比特为最高位);作用时转换为模拟器的数据类型。
+    :param wires: 量子比特索引, ``mat`` 作用的比特。
+    :param mat: 酉矩阵, ``QTensor``,形状为 ``(2**len(wires), 2**len(wires))`` 的方阵,行、列按照 ``wires`` 中比特上的计算基矢排列(第一个比特为最高位);作用时转换为模拟器的数据类型。
     :param use_dagger: 是否共轭转置,默认为False。
 
     Example::
@@ -2807,7 +2807,11 @@ VQC_Purity
     :param qubits_idx: 要计算纯度的量子比特位索引,整数或者列表。
     :param num_wires: 量子比特数,默认值:None;传入模拟器时由模拟器给出。
 
-    :return: 对应比特位置上的纯度,``QTensor``。批处理数量为1时形状为 ``(1, 1)``,否则为 ``(batchsize,)``,其中 batchsize 为 ``q_machine.reset_states(b)`` 的批处理数量b;``qubits_idx`` 覆盖全部比特时直接返回整数 ``1``。
+    :return: 对应比特位置上的纯度, ``QTensor``。批处理数量为1时形状为 ``(1, 1)``,否则为 ``(batchsize,)``,其中 batchsize 为 ``q_machine.reset_states(b)`` 的批处理数量b; ``qubits_idx`` 覆盖全部比特时直接返回整数 ``1``。
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.vqc_purity`` 与 ``VQC_Purity`` 是同一个函数，``VQC_Purity`` 是它的大写别名。
 
     Example::
 
@@ -2845,13 +2849,6 @@ VQC_Purity
         # <QTensor [2] DEV_CPU float32>
 
 
-vqc_purity
----------------------------------------------------------------
-
-.. py:function:: pyvqnet.qnn.vqc.vqc_purity(q_machine, qubits_idx, num_wires=None)
-
-    与 ``pyvqnet.qnn.vqc.VQC_Purity`` 是同一个函数(``VQC_Purity`` 是它的大写别名),参数和返回值相同。
-
 VQC_VarMeasure
 ---------------------------------------------------------------
 
@@ -2862,7 +2859,11 @@ VQC_VarMeasure
     :param q_machine: ``pyvqnet.qnn.vqc.QMachine`` 模拟器。
     :param obs: 测量观测量,当前支持Hadamard,I,PauliX,PauliY,PauliZ 几种Observable.
 
-    :return: 计算可观测量方差,``QTensor``,形状为 ``(batchsize, 1)``,其中 batchsize 为 ``q_machine.reset_states(b)`` 的批处理数量b。计算中对角化 ``obs`` 所作用的逻辑门在返回前会被撤销,``q_machine`` 的态矢保持不变。
+    :return: 计算可观测量方差, ``QTensor``,形状为 ``(batchsize, 1)``,其中 batchsize 为 ``q_machine.reset_states(b)`` 的批处理数量b。计算中对角化 ``obs`` 所作用的逻辑门在返回前会被撤销, ``q_machine`` 的态矢保持不变。
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_var_measure`` 与 ``VQC_VarMeasure`` 是同一个函数，``VQC_VarMeasure`` 是它的大写别名。
 
     Example::
 
@@ -2902,10 +2903,14 @@ VQC_DensityMatrixFromQstate
 
     计算量子态在一组特定量子比特 ``indices`` 上的密度矩阵。
 
-    :param state: 量子态,``QTensor``。未给出 ``num_wires`` 时为态矢,形状 ``(2**N,)``(N 为量子比特个数,一维状态向量,基矢按 000 -> 111 的顺序)、``(batchsize, 2**N)`` 或 ``(batchsize, 2, ..., 2)``;给出 ``num_wires`` 时为密度矩阵,形状需要是 ``(2**N, 2**N)`` 或 ``(batchsize, 2**N, 2**N)``,此时返回它在 ``indices`` 上的约化密度矩阵。
+    :param state: 量子态, ``QTensor``。未给出 ``num_wires`` 时为态矢,形状 ``(2**N,)`` (N 为量子比特个数,一维状态向量,基矢按 000 -> 111 的顺序)、``(batchsize, 2**N)`` 或 ``(batchsize, 2, ..., 2)``;给出 ``num_wires`` 时为密度矩阵,形状需要是 ``(2**N, 2**N)`` 或 ``(batchsize, 2**N, 2**N)``,此时返回它在 ``indices`` 上的约化密度矩阵。
     :param indices: 所考虑子系统中的量子比特索引列表。
     :param num_wires: 量子比特数,默认值:None;仅在 ``state`` 为密度矩阵时需要。
-    :return: 密度矩阵,``QTensor``,数据类型与 ``state`` 相同。带 batch 维度的输入返回大小为 ``(b, 2**len(indices), 2**len(indices))`` 的密度矩阵,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b;形状为 ``(2**N,)`` 的输入返回 ``(2**len(indices), 2**len(indices))``。
+    :return: 密度矩阵, ``QTensor``,数据类型与 ``state`` 相同。带 batch 维度的输入返回大小为 ``(b, 2**len(indices), 2**len(indices))`` 的密度矩阵,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b;形状为 ``(2**N,)`` 的输入返回 ``(2**len(indices), 2**len(indices))``。
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_density_matrix_from_qstate`` 与 ``VQC_DensityMatrixFromQstate`` 是同一个函数，``VQC_DensityMatrixFromQstate`` 是它的大写别名。
 
     Example::
 
@@ -2964,11 +2969,15 @@ VQC_DensityMatrix
 
 .. py:function:: pyvqnet.qnn.vqc.VQC_DensityMatrix(q_machine, indices)
 
-    计算模拟器当前量子态在量子比特 ``indices`` 上的密度矩阵。小写函数名 ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_density_matrix`` 是同一个函数。
+    计算模拟器当前量子态在量子比特 ``indices`` 上的密度矩阵。
 
     :param q_machine: ``pyvqnet.qnn.vqc.QMachine`` 模拟器。
     :param indices: 所考虑子系统中的量子比特索引列表。
-    :return: 密度矩阵,``QTensor``,形状为 ``(b, 2**len(indices), 2**len(indices))``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
+    :return: 密度矩阵, ``QTensor``,形状为 ``(b, 2**len(indices), 2**len(indices))``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_density_matrix`` 与 ``VQC_DensityMatrix`` 是同一个函数，``VQC_DensityMatrix`` 是它的大写别名。
 
     Example::
 
@@ -2996,12 +3005,16 @@ VQC_PartialTrace
 
 .. py:function:: pyvqnet.qnn.vqc.VQC_PartialTrace(q_machine, indices, num_wires=None)
 
-    计算对量子比特 ``indices`` 求偏迹(即丢弃这些比特)之后,剩余子系统上的密度矩阵。小写函数名 ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_partial_trace`` 是同一个函数。
+    计算对量子比特 ``indices`` 求偏迹(即丢弃这些比特)之后,剩余子系统上的密度矩阵。
 
     :param q_machine: ``pyvqnet.qnn.vqc.QMachine`` 模拟器;也可以是态矢 ``QTensor``,形状为 ``(2**N,)``、``(batchsize, 2**N)`` 或 ``(batchsize, 2, ..., 2)``,或者给出了 ``num_wires`` 的密度矩阵张量。
     :param indices: 被求迹(丢弃)的量子比特索引列表。
     :param num_wires: 量子比特数,默认值:None;仅在 ``q_machine`` 为密度矩阵张量(形状 ``(2**N, 2**N)`` 或 ``(batchsize, 2**N, 2**N)``)时给出。
-    :return: 剩余子系统上的密度矩阵,``QTensor``,形状为 ``(b, 1, 2**m, 2**m)``,其中 :math:`m` 为剩余的量子比特数,b 为批处理数量;一维态矢输入返回 ``(1, 2**m, 2**m)``。
+    :return: 剩余子系统上的密度矩阵, ``QTensor``,形状为 ``(b, 1, 2**m, 2**m)``,其中 :math:`m` 为剩余的量子比特数,b 为批处理数量;一维态矢输入返回 ``(1, 2**m, 2**m)``。
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_partial_trace`` 与 ``VQC_PartialTrace`` 是同一个函数，``VQC_PartialTrace`` 是它的大写别名。
 
     Example::
 
@@ -3028,12 +3041,16 @@ VQC_VN_Entropy
 
 .. py:function:: pyvqnet.qnn.vqc.VQC_VN_Entropy(q_machine, indices, base=None)
 
-    计算量子态在量子比特 ``indices`` 上的子系统的 von Neumann 熵 :math:`S = -\text{Tr}(\rho \ln \rho)`,其中 :math:`\rho` 为该子系统上的约化密度矩阵,小于 ``1e-8`` 的本征值按0计算。小写函数名 ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_vn_entropy`` 是同一个函数。
+    计算量子态在量子比特 ``indices`` 上的子系统的 von Neumann 熵 :math:`S = -\text{Tr}(\rho \ln \rho)`,其中 :math:`\rho` 为该子系统上的约化密度矩阵,小于 ``1e-8`` 的本征值按0计算。
 
     :param q_machine: ``pyvqnet.qnn.vqc.QMachine`` 模拟器。
     :param indices: 所考虑子系统中的量子比特索引列表。
     :param base: 对数的底,默认值:None,使用自然对数。
-    :return: 每个样本的熵,``QTensor``,形状为 ``(b,)``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
+    :return: 每个样本的熵, ``QTensor``,形状为 ``(b,)``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_vn_entropy`` 与 ``VQC_VN_Entropy`` 是同一个函数，``VQC_VN_Entropy`` 是它的大写别名。
 
     Example::
 
@@ -3069,13 +3086,17 @@ VQC_Mutual_Info
 
 .. py:function:: pyvqnet.qnn.vqc.VQC_Mutual_Info(q_machine, indices0, indices1, base=None)
 
-    计算两个子系统 ``indices0`` 和 ``indices1`` 之间的互信息 :math:`I(A:B) = S(\rho_A) + S(\rho_B) - S(\rho_{AB})`,其中 :math:`S` 为 von Neumann 熵。小写函数名 ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_mutual_info`` 是同一个函数。
+    计算两个子系统 ``indices0`` 和 ``indices1`` 之间的互信息 :math:`I(A:B) = S(\rho_A) + S(\rho_B) - S(\rho_{AB})`,其中 :math:`S` 为 von Neumann 熵。
 
     :param q_machine: ``pyvqnet.qnn.vqc.QMachine`` 模拟器。
     :param indices0: 子系统 A 的量子比特索引列表。
     :param indices1: 子系统 B 的量子比特索引列表,两个子系统不能包含相同的量子比特,否则报 ``ValueError``。
     :param base: 对数的底,默认值:None,使用自然对数。
-    :return: 每个样本的互信息,``QTensor``,形状为 ``(b,)``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
+    :return: 每个样本的互信息, ``QTensor``,形状为 ``(b,)``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_mutual_info`` 与 ``VQC_Mutual_Info`` 是同一个函数，``VQC_Mutual_Info`` 是它的大写别名。
 
     Example::
 
@@ -3099,11 +3120,15 @@ VQC_MeyerWallachMeasure
 
 .. py:function:: pyvqnet.qnn.vqc.VQC_MeyerWallachMeasure(q_machine, num_wires=None)
 
-    计算量子态的 Meyer-Wallach 纠缠度 :math:`Q = 2\left(1 - \frac{1}{n}\sum_{k=0}^{n-1} \text{Tr}(\rho_k^2)\right)`,其中 :math:`\rho_k` 为第 :math:`k` 个量子比特上的约化密度矩阵,:math:`n` 为量子比特数;乘积态的取值为0,最大纠缠态的取值为1。小写函数名 ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_meyer_wallach_measure`` 是同一个函数。
+    计算量子态的 Meyer-Wallach 纠缠度 :math:`Q = 2\left(1 - \frac{1}{n}\sum_{k=0}^{n-1} \text{Tr}(\rho_k^2)\right)`,其中 :math:`\rho_k` 为第 :math:`k` 个量子比特上的约化密度矩阵,:math:`n` 为量子比特数;乘积态的取值为0,最大纠缠态的取值为1。
 
     :param q_machine: ``pyvqnet.qnn.vqc.QMachine`` 模拟器;也可以是给出了 ``num_wires`` 的密度矩阵张量。
     :param num_wires: 量子比特数,默认值:None;传入模拟器时不需要,仅在 ``q_machine`` 为密度矩阵张量时给出。
-    :return: 每个样本的 Meyer-Wallach 纠缠度,``QTensor``,形状为 ``(b,)``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
+    :return: 每个样本的 Meyer-Wallach 纠缠度, ``QTensor``,形状为 ``(b,)``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_meyer_wallach_measure`` 与 ``VQC_MeyerWallachMeasure`` 是同一个函数，``VQC_MeyerWallachMeasure`` 是它的大写别名。
 
     Example::
 
@@ -3139,7 +3164,7 @@ Probability
 
     .. note::
 
-        使用该类进行计算的概率测量结果一般为 ``[b, 2**len(wires)]``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b,``wires`` 为单个整数时 ``len(wires)`` 为1。测量部分比特时,结果按照 ``wires`` 列表顺序对应的计算基矢排列(列表中第一个比特为最高位);测量全部比特时,结果按照比特索引升序排列。
+        使用该类进行计算的概率测量结果一般为 ``[b, 2**len(wires)]``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b, ``wires`` 为单个整数时 ``len(wires)`` 为1。测量部分比特时,结果按照 ``wires`` 列表顺序对应的计算基矢排列(列表中第一个比特为最高位);测量全部比特时,结果按照比特索引升序排列。
 
 
     Example::
@@ -3336,11 +3361,11 @@ QInfoMeasurement
     * ``"variance"``: 厄密矩阵 ``obs`` 的方差 :math:`\langle H^2\rangle - \langle H\rangle^2`。
     * ``"expectation"``: 厄密矩阵 ``obs`` 的期望 :math:`\langle H\rangle`。
 
-    其中 :math:`\rho` 为对应子系统上的约化密度矩阵,:math:`S(\rho)` 为 von Neumann 熵,熵和互信息使用自然对数。
+    其中 :math:`\rho` 为对应子系统上的约化密度矩阵, :math:`S(\rho)` 为 von Neumann 熵,熵和互信息使用自然对数。
 
     :param quantity: 字符串,取值为 ``"purity"``、``"entropy"``、``"mutual_info"``、``"meyer_wallach"``、``"variance"`` 或者 ``"expectation"``,默认值:None。
-    :param wires: 测量作用的量子比特索引。``"purity"`` 为整数或者列表;``"entropy"`` 为列表;``"mutual_info"`` 为两个比特索引列表,例如 ``[[0, 1], [2]]``,两个子系统不能包含相同的比特;``"meyer_wallach"`` 需要给出(内容不参与计算);``"variance"`` 和 ``"expectation"`` 为整数或者列表。``"variance"`` 和 ``"expectation"`` 省略 ``wires`` 时 ``obs`` 作用于全部量子比特。
-    :param obs: ``"variance"`` 时为厄密矩阵,形状为 ``(2**len(wires), 2**len(wires))``,省略 ``wires`` 时为 ``(2**num_wires, 2**num_wires)``;``"expectation"`` 时为厄密矩阵,或者带有 ``observables``(或 ``matrix``)和可选 ``wires`` 的字典,例如 ``{"wires": (1, 0), "observables": 矩阵}``,矩阵形状需要与 ``wires`` 对应。省略 ``quantity`` 时,如果 ``obs`` 是矩阵或者含 ``observables``/``matrix`` 键的字典,按 ``"expectation"`` 计算。其他量不需要该参数。
+    :param wires: 测量作用的量子比特索引。``"purity"`` 为整数或者列表; ``"entropy"`` 为列表; ``"mutual_info"`` 为两个比特索引列表,例如 ``[[0, 1], [2]]``,两个子系统不能包含相同的比特; ``"meyer_wallach"`` 需要给出(内容不参与计算); ``"variance"`` 和 ``"expectation"`` 为整数或者列表。``"variance"`` 和 ``"expectation"`` 省略 ``wires`` 时 ``obs`` 作用于全部量子比特。
+    :param obs: ``"variance"`` 时为厄密矩阵,形状为 ``(2**len(wires), 2**len(wires))``,省略 ``wires`` 时为 ``(2**num_wires, 2**num_wires)``; ``"expectation"`` 时为厄密矩阵,或者带有 ``observables`` (或 ``matrix``)和可选 ``wires`` 的字典,例如 ``{"wires": (1, 0), "observables": 矩阵}``,矩阵形状需要与 ``wires`` 对应。省略 ``quantity`` 时,如果 ``obs`` 是矩阵或者含 ``observables``/``matrix`` 键的字典,按 ``"expectation"`` 计算。其他量不需要该参数。
     :param name: 模块的名字,默认:""。
     :return: 一个 QInfoMeasurement 测量方法类实例。
 
@@ -3353,11 +3378,11 @@ QInfoMeasurement
 
     .. note::
 
-        返回结果中 b 为 ``q_machine.reset_states(b)`` 的批处理数量b。``"purity"``、``"variance"``、``"expectation"`` 的结果形状为 ``(b, 1)``,其中 ``"purity"`` 在 ``wires`` 覆盖全部量子比特时直接返回整数 ``1``;``"entropy"``、``"mutual_info"``、``"meyer_wallach"`` 的结果形状为 ``(b,)``。
+        返回结果中 b 为 ``q_machine.reset_states(b)`` 的批处理数量b。``"purity"``、``"variance"``、``"expectation"`` 的结果形状为 ``(b, 1)``,其中 ``"purity"`` 在 ``wires`` 覆盖全部量子比特时直接返回整数 ``1``; ``"entropy"``、``"mutual_info"``、``"meyer_wallach"`` 的结果形状为 ``(b,)``。
 
-        结果的数据类型与模拟器的精度对应:``pyvqnet.kcomplex64`` 的态为 ``pyvqnet.kfloat32``,``pyvqnet.kcomplex128`` 的态为 ``pyvqnet.kfloat64``(``"meyer_wallach"`` 仍为 ``pyvqnet.kfloat32``)。该测量可以在 ``pyvqnet.qnn.vqc.QuantumLayerAdjoint`` 中使用;其中 ``"expectation"`` 可以给整寄存器矩阵(``wires`` 可省略或按任意顺序给出),也可以给作用在 ``wires`` 上的小矩阵;矩阵尺寸与 ``wires`` 不匹配时抛出 ``ValueError``。
+        结果的数据类型与模拟器的精度对应:``pyvqnet.kcomplex64`` 的态为 ``pyvqnet.kfloat32``, ``pyvqnet.kcomplex128`` 的态为 ``pyvqnet.kfloat64`` (``"meyer_wallach"`` 仍为 ``pyvqnet.kfloat32``)。该测量可以在 ``pyvqnet.qnn.vqc.QuantumLayerAdjoint`` 中使用;其中 ``"expectation"`` 可以给整寄存器矩阵(``wires`` 可省略或按任意顺序给出),也可以给作用在 ``wires`` 上的小矩阵;矩阵尺寸与 ``wires`` 不匹配时抛出 ``ValueError``。
 
-    在张量网络后端的模拟器上(``pyvqnet.qnn.vqc.tn.native`` 和 ``pyvqnet.qnn.vqc.tn.torch``,MPS 与非 MPS 线路),只支持 ``"expectation"``(给出 ``wires`` 和 ``obs`` 矩阵,或者省略 ``wires`` 并给出整个寄存器大小的矩阵)、``"purity"`` 和 ``"variance"``,结果形状为 ``(b,)``;``"entropy"``、``"meyer_wallach"`` 和 ``"mutual_info"`` 报 ``NotImplementedError``。
+    在张量网络后端的模拟器上(``pyvqnet.qnn.vqc.tn.native`` 和 ``pyvqnet.qnn.vqc.tn.torch``,MPS 与非 MPS 线路),只支持 ``"expectation"`` (给出 ``wires`` 和 ``obs`` 矩阵,或者省略 ``wires`` 并给出整个寄存器大小的矩阵)、``"purity"`` 和 ``"variance"``,结果形状为 ``(b,)``; ``"entropy"``、``"meyer_wallach"`` 和 ``"mutual_info"`` 报 ``NotImplementedError``。
 
     Example::
 
@@ -3544,7 +3569,7 @@ VQC_BasicEntanglerTemplate
 
     :param num_layers: 量子比特线路层数。
     :param num_qubits: 量子比特数,默认为1。
-    :param rotation: 使用单参数单量子比特门,``RX`` 被用作默认值。
+    :param rotation: 使用单参数单量子比特门, ``RX`` 被用作默认值。
     :param initial: 使用initial 初始化所有其中参数逻辑门的参数, 默认值: None, 此模块将随机初始化参数。
     :param dtype: 参数的数据类型,默认值: None,使用 float32。
     :return: 返回一个含可训练参数的VQC_BasicEntanglerTemplate实例。
@@ -4667,7 +4692,7 @@ QDRL
 
     基于《Data re-uploading for a universal quantum classifier》（https://arxiv.org/abs/1907.02085）实现的量子数据重上传(Quantum Data Re-upLoading,QDRL)算法是一种将量子电路与经典神经网络相结合的量子数据重上传模型。
 
-    :param nq: 量子电路中所使用的量子比特（qubits的数量）。这决定了模型将要处理的量子系统的规模。
+    :param nq: 量子电路中所使用的量子比特数。这决定了模型将要处理的量子系统的规模。
 
 
     Example::
@@ -4945,7 +4970,7 @@ QuantumLayerAdjoint
 
     使用伴随矩阵 (adjoint) 方式计算梯度的可自动微分的 QuantumLayer 层, 参考 `Efficient calculation of gradients in classical simulations of variational quantum algorithms <https://arxiv.org/abs/2009.02823>`_ 。
 
-    伴随模式由本层在每次前向时自动打开: 前向开始时, ``vqc_module`` 使用的 ``QMachine`` 被切换到伴随模式 (此时 ``qm.is_adjoint()`` 为 ``True``), 线路中的门被记录而不是逐个执行; 前向结束后恢复为之前的模式 (``qm.is_adjoint()`` 为 ``False``)。调用 ``backward()`` 时, 从测量前的态矢出发反向扫描整个线路, 一次得到所有输入角度和所有可训练参数的梯度。``QMachine`` 本身不需要设置任何梯度模式。
+    伴随模式由本层在每次前向时自动打开: 前向开始时, ``vqc_module`` 使用的 ``QMachine`` 被切换到伴随模式, 线路中的门被记录而不是逐个执行; 前向结束后恢复为之前的模式。
 
     ``train()`` / ``eval()`` 的用法与其他 ``pyvqnet.nn.Module`` 相同, 是否处于训练模式不影响本层的前向与梯度计算。
 
@@ -4962,19 +4987,13 @@ QuantumLayerAdjoint
 
     .. note::
 
-        测量必须使用支持伴随梯度的测量类: ``MeasureAll``、``Probability``、``QInfoMeasurement``。其他测量类 (例如 ``Samples``) 在前向时抛出 ``ValueError``。
+        测量必须使用支持伴随梯度的测量类: ``MeasureAll``、 ``Probability`` 、 ``QInfoMeasurement`` 。其他测量类 (例如 ``Samples``) 在前向时抛出 ``ValueError``。
 
         测量厄密算符的期望使用 ``QInfoMeasurement("expectation", obs=...)``: ``obs`` 中的矩阵可以是整个寄存器上的 ``2^n x 2^n`` 矩阵 (``wires`` 可以省略, 或者以任意顺序给出), 也可以是作用在 ``wires`` 上的小矩阵; 矩阵大小与 ``wires`` 不匹配时抛出 ``ValueError``。两种写法得到的前向值与梯度都和不使用本层时一致。
 
         逐门伴随路径支持由如下含参逻辑门 ``RX``, ``RY``, ``RZ``, ``PhaseShift``, ``RXX``, ``RYY``, ``RZZ``, ``RZX``, ``U1``, ``U2``, ``U3`` 以及其他不含参逻辑门构成的变分线路, 也支持可以分解为上述门的门 (例如 ``CRX``, ``CRY``, ``CRZ``, ``Toffoli``, ``CSWAP``, ``qft``, ``MulticontrolledX``)。
 
-    .. py:method:: invalidate_execution_plans()
-
-        丢弃已缓存的分块执行方案和上一次前向保存的反向上下文; 下一次前向重新记录线路。
-
-    .. py:method:: invalidate_engine_plan()
-
-        ``invalidate_execution_plans`` 的别名。
+        ``pyvqnet.qnn.vqc.QuantumAdjointLayer`` 是 ``QuantumLayerAdjoint`` 的别名。
 
     Example::
 
@@ -5043,11 +5062,6 @@ QuantumLayerAdjoint
 
         # [[1.3334608]]
         # <QTensor [1, 1] DEV_CPU float32>
-
-    下面的例子在 ``QuantumLayerAdjoint`` 中用 ``QInfoMeasurement("expectation")`` 测量一个 4x4 厄密算符, 并与不使用本层的自动微分结果对比。
-
-    ``pyvqnet.qnn.vqc.QuantumAdjointLayer`` 是 ``QuantumLayerAdjoint`` 的别名。
-
 
 
 
@@ -5327,7 +5341,7 @@ QNG
 
     .. note::
 
-        仅在非批处理数据上进行了测试,``step()`` 要求 ``qm.batch_size == 1``。
+        仅在非批处理数据上进行了测试, ``step()`` 要求 ``qm.batch_size == 1``。
         仅支持纯变分量子电路。
         step() 将更新输入和参数的梯度。
         step() 仅会更新模型参数的数值,输入 ``x`` 的数值保持不变。
@@ -5343,88 +5357,6 @@ QNG
     .. py:method:: zero_grad()
 
         清零优化器中参数的梯度。
-
-    Example::
-
-        from pyvqnet.qnn.vqc import QMachine, RX, RY, RZ, CNOT, rz, PauliX, qmatrix, PauliZ, Probability, rx, ry, MeasureAll, U2
-        from pyvqnet.tensor import QTensor, tensor
-        import pyvqnet
-        import numpy as np
-
-        from pyvqnet.qnn.vqc import wrapper_calculate_qng
-
-        class QModel(pyvqnet.nn.Module):
-            def __init__(self, num_wires, dtype):
-                super(QModel, self).__init__()
-
-                self._num_wires = num_wires
-                self._dtype = dtype
-                self.qm = QMachine(num_wires, dtype=dtype)
-                self.rz_layer1 = RZ(trainable=False, wires=0)
-                self.rz_layer2 = RZ(trainable=False, wires=1)
-                self.u2_layer1 = U2(trainable=False, wires=0)
-                self.l_train1 = RY(trainable=True, wires=1)
-                self.l_train1.params.init_from_tensor(
-                    QTensor([333], dtype=pyvqnet.kfloat32))
-                self.l_train2 = RX(trainable=True, wires=2)
-                self.l_train2.params.init_from_tensor(
-                    QTensor([4444], dtype=pyvqnet.kfloat32))
-                self.xlayer = PauliX(wires=0)
-                self.cnot01 = CNOT(wires=[0, 1])
-                self.cnot12 = CNOT(wires=[1, 2])
-                self.measure = MeasureAll(obs={'Y0': 1})
-
-            @wrapper_calculate_qng
-            def forward(self, x, *args, **kwargs):
-                self.qm.reset_states(x.shape[0])
-
-                ry(q_machine=self.qm, wires=0, params=np.pi / 4)
-                ry(q_machine=self.qm, wires=1, params=np.pi / 3)
-                ry(q_machine=self.qm, wires=2, params=np.pi / 7)
-                self.rz_layer1(q_machine=self.qm, params=x[:, [0]])
-                self.rz_layer2(q_machine=self.qm, params=x[:, [1]])
-
-                self.u2_layer1(q_machine=self.qm, params=x[:, [4, 5]])  #
-
-                self.cnot01(q_machine=self.qm)
-                self.cnot12(q_machine=self.qm)
-                ry(q_machine=self.qm, wires=0, params=np.pi / 7)
-                ry(q_machine=self.qm, wires=1, params=x[:, [2]])
-                rx(q_machine=self.qm, wires=2, params=x[:, [3]])
-                rz(q_machine=self.qm, wires=1, params=x[:, [3]])
-                ry(q_machine=self.qm, wires=0, params=np.pi / 7)
-                rz(q_machine=self.qm, wires=1, params=x[:, [3]])
-
-                self.cnot01(q_machine=self.qm)
-                self.cnot12(q_machine=self.qm)
-                rlt = self.measure(q_machine=self.qm)
-                return rlt
-
-        qmodel = QModel(3, pyvqnet.kcomplex64)
-
-        x = QTensor([[1111.0, 2222, 333,444, 55, 666]], requires_grad=True)
-
-        qng = pyvqnet.qnn.vqc.QNG(qmodel,0.01)
-        qng.step(x)
-
-        print(x)
-        print(x.grad)
-        print(qmodel.l_train1.params)
-        print(qmodel.l_train2.params)
-
-
-
-        # [[1111.,2222., 333., 444.,  55., 666.]]
-        # <QTensor [1, 6] DEV_CPU float32>
-
-        # [[ 0.4306372, 0.0076731,-0.9832919, 1.0491865, 1.1636074, 0.0925422]]
-        # <QTensor [1, 6] DEV_CPU float32>
-
-        # [[333.]]
-        # <Parameter [1, 1] DEV_CPU float32>
-
-        # [[4444.]]
-        # <Parameter [1, 1] DEV_CPU float32>
 
     下面的例子中线路只有一个可训练的 ``RY`` 门: :math:`C = \langle Z_0\rangle = \cos\theta`, 度规 :math:`G = 1/4`, 一步量子自然梯度更新为 :math:`\theta' = \theta + 4\eta\sin\theta`。
 
@@ -5871,7 +5803,7 @@ QNSPSAOptimizer
 
   RY(data) → [RY(param) → CRZ(param) → RY(param) → CRZ(param)] × L
 
-每层包含 40 个参数（4 组 × 10 qubit），参数总数 400。batch size 测试范围 1～1024。各框架 trials 次数：VQNet / TQ 为 20 次，PL 等较慢框架为 2 次（仅运行 2 次以节约时间）。
+每层包含 40 个参数（4 组 × 10 qubit），参数总数 400。batch size 测试范围 1～1024。各框架 trials 次数：VQNet / TQ 为 20 次，PL 等较慢框架为 2 次。
 
 .. image:: ./images/grad_benchmarks_10q_ry_crz.png
    :width: 600 px
@@ -6523,7 +6455,7 @@ QNSPSAOptimizer
 
 .. note::
 
-    本模块基于 ``jax`` 实现自动微分与 GPU 加速。默认安装 ``pyvqnet`` 不包含该依赖，请使用 ``pip install jax``（CPU）或 ``pip install jax[cuda12]``（GPU，需 CUDA 12.6）安装。此外还需额外安装 ``tensornetwork`` ： ``pip install tensornetwork`` 。
+    本模块基于 ``jax`` 实现自动微分与 GPU 加速。默认安装 ``pyvqnet`` 不包含该依赖，请使用 ``pip install jax`` （CPU）或 ``pip install jax[cuda12]`` （GPU，需 CUDA 12.6）安装。此外还需额外安装 ``tensornetwork`` ： ``pip install tensornetwork`` 。
 
 张量网络（Tensor Network）通过将复杂的张量分解为多个低维张量的网络，显著降低了计算复杂度。
 
@@ -8160,7 +8092,7 @@ VQC_BasicEntanglerTemplate
 
     :param num_layers: 量子比特线路层数。
     :param num_qubits: 量子比特数,默认为1。
-    :param rotation: 使用单参数单量子比特门,``RX`` 被用作默认值。
+    :param rotation: 使用单参数单量子比特门, ``RX`` 被用作默认值。
     :param initial: 使用initial 初始化所有其中参数逻辑门的参数,默认值: None,此模块将随机初始化参数。
     :param dtype: 参数的数据类型,默认值: None,使用float32。
     :return: 返回一个含可训练参数的VQC_BasicEntanglerTemplate实例。
@@ -8976,7 +8908,8 @@ vqc_basisrotation
 噪声训练功能
 ============================================================
 
-本节把噪声通道、噪声模型和精确密度矩阵模拟器放在一起。三者都同时提供 native 与 torch 实现：torch 后端从 ``pyvqnet.qnn.vqc.sv.torch`` 导入 ``QMachine``，噪声通道和 ``NoiseModel`` 的 API 与 native 相同；精确密度矩阵模拟器的 torch 实现为 ``pyvqnet.qnn.vqc.dm.torch``。
+本节把噪声通道、噪声模型和精确密度矩阵模拟器放在一起。
+
 
 噪声通道
 ------------------------------------------------------------
@@ -9375,7 +9308,7 @@ readout
 噪声模型
 ---------------------------------------------------------------
 
-每个 ``QMachine`` 可以挂一个 ``NoiseModel``，模型不是进程全局的；不同 ``QMachine`` 可以挂不同模型。规则在匹配的逻辑门之后或测量之前作用。``NoiseModel`` 只接受 ``depolarizing``、``decoherence``、``bit_flip`` 与 ``readout`` 四种规则通道；``amplitude_damping`` 与 ``phase_damping`` 不能写进规则，需要直接调用通道函数。native 与 torch 后端共用这一套 API，torch 下只需把 ``QMachine`` 换成 ``pyvqnet.qnn.vqc.sv.torch.QMachine``。
+每个 ``QMachine`` 可以绑定一个 ``NoiseModel``，模型不是进程全局的；不同 ``QMachine`` 可以绑定不同模型。规则在匹配的逻辑门之后或测量之前作用。``NoiseModel`` 只接受 ``depolarizing``、``decoherence``、``bit_flip`` 与 ``readout`` 四种规则通道；``amplitude_damping`` 与 ``phase_damping`` 不能写进规则，需要直接调用通道函数。native 与 torch 后端共用这一套 API，torch 下只需把 ``QMachine`` 换成 ``pyvqnet.qnn.vqc.sv.torch.QMachine``。
 
 NoiseRule
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -9388,7 +9321,7 @@ NoiseRule
     :param params: 通道参数。``depolarizing`` 与 ``bit_flip`` 为 ``{"p"}``；``decoherence`` 为 ``{"T1", "T2", "gate_time"}``；``readout`` 为 ``{"matrix"}``。
     :param gate_names: 要匹配的逻辑门名，字符串或字符串序列；默认 ``("*",)``，匹配所有门。
     :param qubits: 要匹配的量子比特，整数、``"*"`` 或由它们组成的序列；默认 ``("*",)``，匹配所有比特。
-    :param position: 规则作用的位置，``"after_gate"``（默认）或 ``"before_measurement"``。
+    :param position: 规则作用的位置，``"after_gate"`` （默认）或 ``"before_measurement"``。
 
     Example::
 
@@ -9408,7 +9341,7 @@ NoiseModel
     按顺序应用的一组规则。
 
     :param rules: ``NoiseRule`` 的序列，可以为空。
-    :param enabled: 为 ``False`` 时模型仍然挂到机器上，但不注入任何通道；默认 ``True``。
+    :param enabled: 为 ``False`` 时模型仍然绑定到机器上，但不注入任何通道；默认 ``True``。
 
     Example::
 
@@ -9426,10 +9359,10 @@ set_noise_model
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.set_noise_model(q_machine, config)
 
-    将模型 ``config`` 挂到 ``q_machine`` 上，并替换此前的模型。
+    将模型 ``config`` 绑定到 ``q_machine``，替换此前的模型。
 
     :param q_machine: 要使用该模型的量子虚拟机。
-    :param config: 要挂上的 ``NoiseModel``。
+    :param config: 要绑定的 ``NoiseModel``。
     :return: ``None``。启用的模型无法在该机器上执行时抛出 ``RuntimeError``。
 
     Example::
@@ -9449,7 +9382,7 @@ clear_noise_model
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.clear_noise_model(q_machine)
 
-    移除 ``q_machine`` 上的噪声模型。
+    移除 ``q_machine`` 上绑定的噪声模型。
 
     :param q_machine: 要移除模型的量子虚拟机。
     :return: ``None``。
@@ -9470,10 +9403,10 @@ get_noise_model
 
 .. py:function:: pyvqnet.qnn.vqc.common.noise_model.get_noise_model(q_machine)
 
-    返回 ``q_machine`` 上挂着的模型，没有时返回 ``None``。
+    返回 ``q_machine`` 当前绑定的模型，没有时返回 ``None``。
 
     :param q_machine: 要查询的量子虚拟机。
-    :return: 已挂上的 ``NoiseModel`` 或 ``None``。
+    :return: ``q_machine`` 当前的 ``NoiseModel``，没有时返回 ``None``。
 
     .. note::
 
@@ -9525,13 +9458,13 @@ QMachine
         每次运行完整的量子线路之前必须调用 ``reset_states(batchsize)``。密度矩阵不参与 ``state_dict`` 的保存与载入。
 
     :param num_wires: 量子比特数。
-    :param dtype: 计算数据类型，``pyvqnet.kcomplex64``（默认值）或 ``pyvqnet.kcomplex128``，对应的参数精度分别是 ``pyvqnet.kfloat32`` 与 ``pyvqnet.kfloat64``。
+    :param dtype: 计算数据类型，``pyvqnet.kcomplex64`` （默认值）或 ``pyvqnet.kcomplex128``，对应的参数精度分别是 ``pyvqnet.kfloat32`` 与 ``pyvqnet.kfloat64``。
     :param save_ir: 是否保存 OriginIR，默认值 False。密度矩阵线路逐门执行，只生成 ``QINIT``/``CREG`` 头。
     :return: 精确密度矩阵模拟器。
 
     该模拟器上的其他接口：
 
-    * ``pyvqnet.qnn.vqc`` 中的量子逻辑门、``MeasureAll``、``Probability``、``Samples`` 与 ``QInfoMeasurement`` 直接可用，用法与态矢模拟器相同；测量返回精确值，并且不改变 ``states``（``Samples`` 从分布中采样）。
+    * ``pyvqnet.qnn.vqc`` 中的量子逻辑门、``MeasureAll``、``Probability``、``Samples`` 与 ``QInfoMeasurement`` 直接可用，用法与态矢模拟器相同；测量返回精确值，并且不改变 ``states`` （``Samples`` 从分布中采样）。
     * 噪声通道函数（``depolarizing`` 等）作用的是通道的精确映射，不需要轨迹；``readout(..., at_measurement=True)`` 在测量边界作用到态上。``NoiseModel`` 同样可用。
     * 量子逻辑门与噪声通道都在自动微分图中，对输出调用 ``backward()`` 得到精确的梯度；伴随梯度只能通过 ``QuantumLayerAdjoint`` 使用。
 

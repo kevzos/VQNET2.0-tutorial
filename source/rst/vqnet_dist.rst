@@ -178,7 +178,7 @@ CommController
 ^^^^^^^^^^^^^^^^^^^^^^^
 .. py:class:: pyvqnet.distributed.ControlComm.CommController(backend=None, rank=None, world_size=None, timeout=None)
 
-    CommController用于控制在cpu、gpu下数据通信的控制器, 通过设置参数 `backend` 来生成cpu(gloo)、gpu(nccl)的控制器。(目前分布式计算的功能仅支持linux操作系系统下使用)
+    CommController用于控制在cpu、gpu下数据通信的控制器, 通过设置参数 `backend` 来生成cpu(gloo)、gpu(nccl)的控制器。
 
     :param backend: 用于生成cpu或者gpu的数据通信控制器,如果是None，则支持gloo/nccl两种通信，默认None.
     :param rank: 该参数仅在非pyvqnet后端下有用, 默认值为: None。
@@ -262,7 +262,7 @@ CommController
 
     .. py:method:: get_device_num()
         
-        用于获得当前节点上的显卡数量, (仅支持gpu下使用)。
+        用于获得当前节点上的显卡数量,仅在 GPU 下可用。
 
         :return: 返回当前节点上显卡数量。
         
@@ -727,11 +727,6 @@ CommController
             # ... 使用 Comm_OP / use Comm_OP ...
             Comm_OP.destroy()  # 退出前调用 / Call before exit
 
-CommController 的超时参数
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-``CommController`` 的 ``timeout`` 接受秒数或 ``datetime.timedelta`` ,默认600秒; ``bool`` 和非正数被拒绝。下面的代码不需要启动多进程。
-
 get_local_rank
 ^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -798,9 +793,9 @@ PipelineParallelTrainingWrapper
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 .. py:class:: pyvqnet.distributed.pp.PipelineParallelTrainingWrapper(args,join_layers,trainset)
 
-    经典流水线并行训练的兼容封装。构造时发出 ``DeprecationWarning`` ,并把训练转交给 ``pyvqnet.distributed.hybrid.ParallelTrainingWrapper`` : ``join_layers`` 作为逐层(flat layer)列表交给统一封装器,按 ``args["partition_method"]`` 划分到各流水线级。
+    经典流水线并行训练的兼容封装。构造时发出 ``DeprecationWarning`` ,并把训练转交给 ``pyvqnet.distributed.hybrid.ParallelTrainingWrapper`` : ``join_layers`` 作为逐层列表交给统一封装器,按 ``args["partition_method"]`` 划分到各流水线级。
 
-    :param args: 参数字典。参见示例。 ``pipeline_parallel_size`` 为流水线级数; ``partition_method`` 取 ``"parameters"``(默认,按参数量均衡划分)或 ``"uniform"``(均匀划分);未给出 ``data_parallel_size`` 时取 ``总进程数 // pipeline_parallel_size`` 。
+    :param args: 参数字典。参见示例。 ``pipeline_parallel_size`` 为流水线级数; ``partition_method`` 取 ``"parameters"`` (默认,按参数量均衡划分)或 ``"uniform"`` (均匀划分);未给出 ``data_parallel_size`` 时取 ``总进程数 // pipeline_parallel_size`` 。
     :param join_layers: ``Module`` 层的列表。不支持函数(例如 ``lambda`` )层,传入时抛出 ``ValueError`` ,请把函数逻辑写成 ``Module`` 子类。
     :param trainset: 数据集。
 
@@ -1478,13 +1473,13 @@ RowParallelLinear
         print(f'Accuracy of the model on the 10000 Train images: {train_acc}% time cost {time2 - time1}')
 
 比特重排序
-=================================
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 量子比特重排序技术是比特并行中的技术，其核心是通过改变比特并行过程中量子逻辑门的排列顺序，减少比特并行中需要执行比特变换的次数，以下是基于比特并行构建大比特量子线路时需要的模块。参照论文 `Lazy Qubit Reordering for Accelerating Parallel State-Vector-based Quantum Circuit Simulation <https://export.arxiv.org/abs/2410.04252>`__ 。
 
 
 DistributedQMachine
-^^^^^^^^^^^^^^^^^^^^^^^^^^^
+===========================
 
 .. py:class:: pyvqnet.distributed.qubits_reorder.DistributedQMachine(num_wires, dtype=kcomplex64)
 
@@ -1574,7 +1569,7 @@ DistributedQMachine
 
 
 DistQuantumLayerAdjoint
-^^^^^^^^^^^^^^^^^^^^^^^^^^
+==========================
 .. py:class:: pyvqnet.distributed.qubits_reorder.DistQuantumLayerAdjoint(vqc_module,name)
 
     使用伴随矩阵方式对比特并行计算中的参数进行梯度计算的DistQuantumLayer层
@@ -1695,7 +1690,7 @@ ParallelTrainingWrapper
 
     :param pipeline_def: 模型定义，支持以下四种形式：
 
-        1. 手写字典列表（旧版 pipeline_def）：
+        1. 手写字典列表：
 
            ``[{"type": "classical", "layers": [...]}, ...]``
 
@@ -1712,8 +1707,8 @@ ParallelTrainingWrapper
     :param trainset: 数据集，需具有 ``.data``、``.labels`` 属性，且 ``__getitem__`` 返回 ``(data, label)`` 对。
     :param strategy: 策略字典，仅用于声明式模型定义（形式 2–4），可选键：
 
-        - ``classical_split``（``"uniform"`` | ``"auto"``，默认 ``"auto"``）：经典层分配策略。 ``"auto"`` 按各层参数量均衡划分。
-        - ``vqc_split``（``None`` | ``False``，默认 ``None``）：``None`` 表示自动切分 VQC 块; ``False`` 表示保持每个 VQC 块完整。
+        - ``classical_split`` （``"uniform"`` | ``"auto"``，默认 ``"auto"``）：经典层分配策略。 ``"auto"`` 按各层参数量均衡划分。
+        - ``vqc_split`` （``None`` | ``False``，默认 ``None``）：``None`` 表示自动切分 VQC 块; ``False`` 表示保持每个 VQC 块完整。
         - ``compression_policy`` （默认 ``"greedy"`` ）：stage 合并策略,当前只实现 ``"greedy"`` ,传入其他值抛出 ``ValueError`` 。
 
     .. note::
@@ -1740,108 +1735,23 @@ ParallelTrainingWrapper
 
         :return: 流水线模型。
 
+    下面的例子用默认后端跑一个两 stage 的经典-VQC 混合流水线: ``pipeline_parallel_size`` = 2、``qubits_parallel_size`` = 2、``data_parallel_size`` = 1,共 4 个进程,启动方式为 ``vqnetrun --nproc_per_node 4 -- python train.py``。
+
     Example::
 
-        import numpy as np
-        import torch
-        import pyvqnet
-        from pyvqnet.logger import logger
-        logger.setLevel("WARNING")   # keep the INFO plan log out of the printed output
-        pyvqnet.backends.set_backend("torch")
-        pyvqnet.utils.set_random_seed(0)
-        torch.manual_seed(0)
-        from pyvqnet.distributed.hybrid import get_parallel_wrapper
-        ParallelTrainingWrapper = get_parallel_wrapper()
-        from pyvqnet.distributed.hybrid.common.partition import StageType
-        from pyvqnet.qnn.vqc.sv.torch import QMachine, QModule, MeasureAll, RY, rx
-
-
-        class VQCModel(QModule):
-            def __init__(self, bit_rank=0):
-                super().__init__()
-                self.qm = QMachine(3)
-                self.params = torch.nn.Parameter(torch.tensor([0.1, 0.2, 0.3]))
-                self.enc = [RY(trainable=False, wires=[i]) for i in range(3)]
-                self.measure = MeasureAll(obs={"Z0": 1.0})
-
-            def forward(self, x):
-                self.qm.reset_states(x.shape[0])
-                for i in range(3):
-                    rx(q_machine=self.qm, params=self.params[i], wires=i)
-                    self.enc[i](params=x[:, i].reshape(-1, 1), q_machine=self.qm)
-                return self.measure(q_machine=self.qm)
-
-
-        class LinearBlock(torch.nn.Module):
-            def __init__(self, in_dim=3, out_dim=3):
-                super().__init__()
-                self.lin = torch.nn.Linear(in_dim, out_dim)
-
-            def forward(self, x):
-                return self.lin(x)
-
-
-        class Dataset:
-            def __init__(self, n=16):
-                rng = np.random.default_rng(0)
-                self.data = rng.standard_normal((n, 3)).astype(np.float32)
-                self.labels = rng.standard_normal((n,)).astype(np.float32)
-                self.num_samples = n
-
-            def __len__(self):
-                return self.num_samples
-
-            def __getitem__(self, i):
-                return self.data[i], self.labels[i]
-
-
-        args = {
-            "device": "cpu",
-            "data_parallel_size": 1,
-            "pipeline_parallel_size": 1,
-            "qubits_parallel_size": 1,
-            "train_batch_size": 8,
-            "train_micro_batch_size_per_gpu": 8,
-            "epochs": 1,
-            "steps": 2,
-            "loss": lambda labels, y: torch.nn.functional.mse_loss(y.reshape(-1, 1), labels.reshape(-1, 1)),
-            "optimizer": {"type": "Adam", "params": {"lr": 0.01}},
-        }
-        model_spec = [("classical", [LinearBlock()]), ("vqc", VQCModel)]
-        w = ParallelTrainingWrapper(args, model_spec, Dataset())
-        print(w.stage_spec.stage_type.name, w.partition.total_pp_size)
-        print([s.stage_type.name for s in w.stage_spec.sub_stages])
-        loss_dict = w.train_batch()
-        print(loss_dict)
-        print([tuple(p.shape) for p in w.executor.get_params()])
-        # STAGE 1
-        # ['CLASSICAL', 'VQC_WHOLE']
-        # {0: 1.4253586530685425, 1: 1.9046924114227295}
-        # [(3, 3), (3,), (3,)]
-
-    多进程的经典-VQC 混合流水线示例如下(默认后端, ``vqnetrun --nproc_per_node 4 -- python your_script.py`` ):
-
-    .. code-block:: python
-
-        import os
-        import sys
-
+        # vqnetrun --nproc_per_node 4 -- python train.py
         import numpy as np
 
         import pyvqnet
         import pyvqnet.nn as nn
-
-        from pyvqnet.qnn.vqc import rx, ry, rz, crx, MeasureAll
+        from pyvqnet.logger import logger
         from pyvqnet.nn import CrossEntropyLoss
+        from pyvqnet.qnn.vqc import MeasureAll, crx, rx, ry, rz
         from pyvqnet.distributed.configs import comm as dist
         from pyvqnet.distributed.hybrid import HybridDistributedQMachine, ParallelTrainingWrapper
 
-        NUM_WIRES = 8
-        N_VQC_PARAMS = NUM_WIRES * 4  # 32
-        BSZ = 32
-        STEPS = 1
-        LR = 0.01
-        SEED = 42
+        NUM_WIRES = 8  # 每个比特 rank 持有 NUM_WIRES / qubits_parallel_size 个比特
+        BSZ, STEPS, SEED = 32, 1, 42
 
 
         class MyVQC(nn.Module):
@@ -1852,7 +1762,7 @@ ParallelTrainingWrapper
                 self.qm.set_just_defined(True)
                 self.qm.set_save_op_history_flag(True)
                 self.qm.set_qr_config({"qubit": NUM_WIRES, "global_qubit": 1})
-                self.params = nn.Parameter([N_VQC_PARAMS])
+                self.params = nn.Parameter([NUM_WIRES * 4])
                 self.measure = MeasureAll(obs=[{f"Z{i}": 1.0} for i in range(NUM_WIRES)])
 
             def forward(self, x):
@@ -1864,15 +1774,13 @@ ParallelTrainingWrapper
                     ry(q_machine=self.qm, params=self.params[3 * i + 1], wires=i)
                     rz(q_machine=self.qm, params=self.params[3 * i + 2], wires=i)
                 for i in range(NUM_WIRES):
-                    crx(
-                        q_machine=self.qm,
-                        wires=[i, (i + 1) % NUM_WIRES],
-                        params=self.params[NUM_WIRES * 3 + i],
-                    )
+                    crx(q_machine=self.qm, wires=[i, (i + 1) % NUM_WIRES],
+                        params=self.params[NUM_WIRES * 3 + i])
                 return self.measure(q_machine=self.qm)
 
 
         class DS:
+
             def __init__(self, X, Y):
                 self.data = X
                 self.labels = Y
@@ -1887,25 +1795,19 @@ ParallelTrainingWrapper
 
         def main():
             pyvqnet.backends.set_backend("pyvqnet")
-            rank = dist.get_rank()
+            logger.setLevel("WARNING")
             ws = dist.get_world_size()
             assert ws == 4, f"requires vqnetrun --nproc_per_node 4, got {ws}"
-            os.environ["LOCAL_RANK"] = str(dist.get_local_rank())
             pyvqnet.utils.set_random_seed(SEED)
             np.random.seed(SEED)
 
-            # 合成数据集
+            # 8 类合成数据, 7 维输入
             rng = np.random.RandomState(7)
             N = 256
             X = rng.randn(N, 7).astype(np.float32)
             Y = (np.arange(N) % 8).astype(np.int64)
-            for i in range(N):
-                c = Y[i]
-                X[i, c % 7] += 3.0 * (1 if c < 4 else -1)
+            X[np.arange(N), Y % 7] += np.where(Y < 4, 3.0, -3.0)
 
-            ds = DS(X, Y)
-
-            # 2-stage 复合流水线：classical+VQC | VQC+classical
             args = {
                 "device": "cpu",
                 "train_batch_size": BSZ,
@@ -1916,44 +1818,28 @@ ParallelTrainingWrapper
                 "pipeline_parallel_size": 2,
                 "qubits_parallel_size": 2,
                 "loss": CrossEntropyLoss(),
-                "optimizer": {"type": "Adam", "params": {"lr": LR}},
-                "steps_per_print": 50,
+                "optimizer": {"type": "Adam", "params": {"lr": 0.01}},
                 "seed": SEED,
             }
+            # stage 0: 经典层 + VQC 的前半段比特; stage 1: VQC 的后半段比特 + 经典层
             pipeline_def = [
-                {
-                    "type": "stage",
-                    "sub": [
-                        {"type": "classical", "layers": [nn.Linear(7, NUM_WIRES)]},
-                        {
-                            "type": "vqc_split",
-                            "module_class": MyVQC,
-                            "vqc_stages": 2,
-                            "vqc_slice": 0,
-                        },
-                    ],
-                },
-                {
-                    "type": "stage",
-                    "sub": [
-                        {
-                            "type": "vqc_split",
-                            "module_class": MyVQC,
-                            "vqc_stages": 2,
-                            "vqc_slice": 1,
-                        },
-                        {"type": "classical", "layers": [nn.Linear(NUM_WIRES, 8)]},
-                    ],
-                },
+                {"type": "stage", "sub": [
+                    {"type": "classical", "layers": [nn.Linear(7, NUM_WIRES)]},
+                    {"type": "vqc_split", "module_class": MyVQC, "vqc_stages": 2, "vqc_slice": 0},
+                ]},
+                {"type": "stage", "sub": [
+                    {"type": "vqc_split", "module_class": MyVQC, "vqc_stages": 2, "vqc_slice": 1},
+                    {"type": "classical", "layers": [nn.Linear(NUM_WIRES, 8)]},
+                ]},
             ]
 
-            w = ParallelTrainingWrapper(args, pipeline_def, ds)
+            w = ParallelTrainingWrapper(args, pipeline_def, DS(X, Y))
+            loss_dict = w.train_batch()
+            if dist.get_rank() == 0:
+                print(loss_dict)
 
-            # 执行一个 batch 的训练
-            w.train_batch()
+            # {1: 2.2080116}
 
 
         if __name__ == "__main__":
             main()
-
-

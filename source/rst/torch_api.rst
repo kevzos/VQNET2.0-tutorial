@@ -47,7 +47,7 @@ set_backend
 
 .. py:function:: pyvqnet.backends.set_backend(backend_name)
 
-    该用于切换计算和数据存储后端，可选择使用 pyvqnet 原生计算、C++自动微分、或基于 PyTorch 的后端，从而在不同性能和兼容性需求间灵活切换。默认为 "pyvqnet-ad",可设置为 "torch"(``torch-native`` 与 ``torch`` 已合并,二者效果一致)。
+    该用于切换计算和数据存储后端，可选择使用 pyvqnet 原生计算、C++自动微分、或基于 PyTorch 的后端，从而在不同性能和兼容性需求间灵活切换。默认为 "pyvqnet-ad",可设置为 "torch"(``"torch-native"`` 是它的别名,二者使用同一实现)。
     
     使用 ``pyvqnet.backends.set_backend("pyvqnet")`` 后,VQNet ``QTensor`` 的 ``data`` 成员变量均使用 ``pyvqnet._core.Tensor`` 储存数据,并使用pyvqnet c++库计算,
     自动微分在C++完成。
@@ -2619,11 +2619,11 @@ TorchVQCLayer
     :param shots: ``int`` - 测量次数。默认 1000。
     :param diff_method: ``str`` - 梯度计算方法,默认 ``"parameter_shift"``。可选 ``"random_coordinate_descent"``。
     :param submit_kwargs: ``dict|None`` - 执行与测量设置,默认 None(``{}``)。可识别键:
-        ``backend``: 执行后端,``vqnet_native`` 默认 / ``qcloud_fake`` / ``qcloud_service`` / ``qpanda_runtime``;
+        ``backend``: 执行后端, ``vqnet_native`` 默认 / ``qcloud_fake`` / ``qcloud_service`` / ``qpanda_runtime``;
         ``pauli_str_dict``: 期望值测量,与 ``query_kwargs["measure_qubits"]`` 互斥;
         ``shadow_config``: 期望值测量方案（需配合 ``pauli_str_dict``）:0 = 完整测量（默认）,1 = 随机经典影子,2 = 去随机化经典影子。支持 ``vqnet_native`` 和提交后端,不支持 ``qpanda_runtime``;
         ``shadow_seed``: 经典影子配方种子,默认随机（层生命周期内固定,训练可复现）;
-        ``noise_model``: ``QCloudNoiseModel`` 噪声模型实例,用于 ``qcloud_fake`` 后端生成带噪声的本地模拟结果;``qcloud_service`` 后端仅支持云模拟器芯片（``full_amplitude`` / ``partial_amplitude`` / ``single_amplitude``）;
+        ``noise_model``: ``QCloudNoiseModel`` 噪声模型实例,用于 ``qcloud_fake`` 后端生成带噪声的本地模拟结果; ``qcloud_service`` 后端仅支持云模拟器芯片（``full_amplitude`` / ``partial_amplitude`` / ``single_amplitude``）;
         ``log_file``: 日志输出文件路径（通过 ``LogOutput.FILE``）,与 ``if_print_qcloud_log`` 互斥,FILE 优先;默认空字符串（不输出到文件）;
         ``point_label``: 透传到云后端提交 JSON,默认 1;
         ``enable_binary_encoding``: 启用二进制编码提交,默认 False;
@@ -2634,7 +2634,7 @@ TorchVQCLayer
         ``is_mapping``: 是否映射,默认 True;
         ``is_optimization``: 是否线路优化,默认 True;
         ``default_task_group_size``: 任务分组大小,默认 200;
-        ``test_qcloud_fake``: True 时本地模拟器执行,``qcloud_fake`` 后端强制为 True;
+        ``test_qcloud_fake``: True 时本地模拟器执行, ``qcloud_fake`` 后端强制为 True;
         ``fake_async_delay``: 本地模拟器异步延迟秒数,默认 None;
         ``print_ir``: 是否打印 OriginIR,默认 False;
         ``server_ip_address``: QCloud 服务器地址,默认 "";
@@ -4404,7 +4404,7 @@ QInfoMeasurement
 
     把一个量子信息量作为线路的测量模块, ``quantity`` 选择测量的量:
 
-    * ``"expectation"``:厄密算符的期望, ``obs`` 给出厄密矩阵(即原来的厄密特量期望测量)。
+    * ``"expectation"``:厄密算符的期望, ``obs`` 给出厄密矩阵。
     * ``"variance"``:厄密算符的方差 :math:`\langle H^2\rangle - \langle H\rangle^2`。
     * ``"purity"``:一组量子比特上的纯度 :math:`\mathrm{Tr}(\rho^2)`。
     * ``"entropy"``:一组量子比特上的冯·诺依曼熵。
@@ -4573,7 +4573,7 @@ VQC_BasicEntanglerTemplate
 
     :param num_layers: 量子比特线路层数。
     :param num_qubits: 量子比特数,默认为1。
-    :param rotation: 使用单参数单量子比特门,``RX`` 被用作默认值。
+    :param rotation: 使用单参数单量子比特门, ``RX`` 被用作默认值。
     :param initial: 使用initial 初始化所有其中参数逻辑门的参数,默认值: None,此模块将随机初始化参数。
     :param dtype: 参数的数据类型,默认值: None,使用float32。
     :return: 返回一个含可训练参数的VQC_BasicEntanglerTemplate实例。
@@ -5609,7 +5609,7 @@ QMachine
 
 .. note::
 
-    本模块基于 ``jax`` 实现自动微分与 GPU 加速。默认安装 ``pyvqnet`` 不包含该依赖，请使用 ``pip install jax``（CPU）或 ``pip install jax[cuda12]``（GPU，需 CUDA 12.6）安装。此外还需额外安装 ``tensornetwork``： ``pip install tensornetwork`` 。
+    本模块基于 ``jax`` 实现自动微分与 GPU 加速。默认安装 ``pyvqnet`` 不包含该依赖，请使用 ``pip install jax`` （CPU）或 ``pip install jax[cuda12]`` （GPU，需 CUDA 12.6）安装。此外还需额外安装 ``tensornetwork``： ``pip install tensornetwork`` 。
 
 张量网络（Tensor Network）通过将复杂的张量分解为多个低维张量的网络，显著降低了计算复杂度。
 
@@ -7291,7 +7291,7 @@ VQC_BasicEntanglerTemplate
 
     :param num_layers: 量子比特线路层数。
     :param num_qubits: 量子比特数,默认为1。
-    :param rotation: 使用单参数单量子比特门,``RX`` 被用作默认值。
+    :param rotation: 使用单参数单量子比特门, ``RX`` 被用作默认值。
     :param initial: 使用initial 初始化所有其中参数逻辑门的参数,默认值: None,此模块将随机初始化参数。
     :param dtype: 参数的数据类型,默认值: None,使用float32。
     :return: 返回一个含可训练参数的VQC_BasicEntanglerTemplate实例。
