@@ -11,12 +11,14 @@ Added
 - 新增量子信息测量 ``QInfoMeasurement``、精确密度矩阵模拟器 ``pyvqnet.qnn.vqc.dm``，以及噪声信道和 ``NoiseModel`` / ``NoiseRule``。
 - 新增有限采样与可训练性诊断接口，以及 ``CommController.timeout``、声明式 ``ParallelTrainingWrapper``。
 - 新增 ``QTensor.requires_grad_`` / ``bool``、``Module.to``、``Parameter.from_tensor`` 等接口。
+- 新增 ``readout_confusion``、``NoiseRule.gate_qubits``，以及 ``save_noise_aware_vqc`` / ``load_noise_aware_vqc``。
 
 Changed
 ===================
 - ``QMachine`` 移除 ``grad_mode``；伴随梯度通过 ``QuantumLayerAdjoint`` 设置。``HermitianExpval`` 并入 ``QInfoMeasurement("expectation", obs=...)``。
 - ``pyvqnet.native`` / ``pyvqnet.torch`` 移至 ``pyvqnet.backends``；``pyvqnet.qnn.measure`` / ``pyvqnet.qnn.template`` 由 ``pyvqnet.qnn`` 导出。
 - 自动微分语义与 torch 对齐；随机数流和参数检查收紧。
+- ``CompatibleLayer`` 和 ``qgenerator_circuit`` 使用规范拼写，旧拼写仍保留为兼容别名。
 
 Removed
 ===================
@@ -25,6 +27,7 @@ Removed
 Fixed
 ===================
 - 修复 ``QLinear`` / ``QConv`` 梯度、``QNG``、``eigvalsh``、``SPSA``、惰性共轭和若干分布式通信问题。
+- 修正越界/空切片的误导性错误、``QTensor.data`` 赋值、参数与 ``QMachine`` 设备不一致提示，以及显存不足提示。
 
 
 [v2.18.2] - 2026-08-17

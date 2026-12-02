@@ -9313,7 +9313,7 @@ readout
 NoiseRule
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseRule(channel, params, gate_names=("*",), qubits=("*",), position="after_gate")
+.. py:class:: pyvqnet.qnn.vqc.common.noise_model.NoiseRule(channel, params, gate_names=("*",), qubits=("*",), position="after_gate", gate_qubits=None)
 
     一条通道规则：匹配指定的门或测量位置，再对匹配的比特作用一个通道。
 
@@ -9322,6 +9322,7 @@ NoiseRule
     :param gate_names: 要匹配的逻辑门名，字符串或字符串序列；默认 ``("*",)``，匹配所有门。
     :param qubits: 要匹配的量子比特，整数、``"*"`` 或由它们组成的序列；默认 ``("*",)``，匹配所有比特。
     :param position: 规则作用的位置，``"after_gate"`` （默认）或 ``"before_measurement"``。
+    :param gate_qubits: 可选的两个比特组成的精确门线对，例如 ``(3, 4)``；只匹配线对完全相同的门，线的顺序不影响匹配。要求 ``position="after_gate"``，且不能同时指定非默认的 ``qubits``。
 
     Example::
 
@@ -9353,6 +9354,26 @@ NoiseModel
         print(model.enabled)
 
         # True
+
+readout_confusion
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. py:function:: pyvqnet.qnn.vqc.readout_confusion(probs, readout)
+
+    按每个比特的读出混淆矩阵变换计算基概率，返回 ``p' = Mᵀ p``，用于模拟或训练读出误差。
+
+    :param probs: 最后一维为 ``2**m`` 个概率的张量。
+    :param readout: 读出模型，可以是单个翻转率、一个 2x2 行随机矩阵，或每个比特一个模型。
+    :return: 与 ``probs`` 形状和 dtype 相同的混淆后概率。
+
+    Example::
+
+        from pyvqnet.qnn.vqc import readout_confusion, readout_matrix
+        from pyvqnet.tensor import QTensor
+
+        matrix = readout_matrix(0.1, 0.3)
+        ideal = QTensor([[0.75, 0.25]])
+        readout_confusion(ideal, matrix)
 
 set_noise_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
