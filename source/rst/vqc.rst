@@ -9303,6 +9303,33 @@ readout
 * ``Samples(wires=None, obs=None, shots=1, name="")`` 对每个样本,从它当前的概率分布中有放回地抽取 ``shots`` 个样本,返回 int64 的 ``[batchsize, shots, len(wires)]``。随机数来自后端的默认随机数生成器: ``pyvqnet.utils.set_random_seed(seed)`` 重置该随机流,之后的第一次采样结果相同,连续调用则依次前进。在 ``readout(..., at_measurement=True)`` 之后调用时,先把读出矩阵折算进概率再采样。
 
 
+zero-noise extrapolation
+---------------------------------------------------------------
+
+.. py:function:: pyvqnet.qnn.vqc.zne(q_machine, circuit, *args, scale_factors=(1, 3, 5), **kwargs)
+
+    用零噪声外推估计无噪声结果。对每个缩放因子运行一次线路，并把结果按 Richardson 权重组合。
+
+    :param q_machine: 运行线路的态矢或密度矩阵虚拟机。
+    :param circuit: 构建线路并返回测量结果的可调用对象；每次调用都应从 ``reset_states`` 开始。
+    :param scale_factors: 互不相同的正奇整数，默认 ``(1, 3, 5)``。
+    :return: 外推后的结果，形状和 dtype 与线路返回的测量结果一致。
+
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine, Probability, ry, zne
+        from pyvqnet.qnn.vqc.common.noise_model import NoiseModel, NoiseRule, set_noise_model
+
+        qm = QMachine(1)
+        set_noise_model(qm, NoiseModel(rules=(NoiseRule(channel="depolarizing", params={"p": 0.05}),)))
+
+        def circuit():
+            qm.reset_states(1024)
+            ry(q_machine=qm, wires=0, params=0.4)
+            return Probability(wires=[0])(q_machine=qm)
+
+        probs = zne(qm, circuit, scale_factors=(1, 3, 5))
+
 .. _noise-model:
 
 噪声模型
