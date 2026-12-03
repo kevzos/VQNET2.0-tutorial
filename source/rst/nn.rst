@@ -375,45 +375,6 @@ load_parameters
         model_para = pyvqnet.utils.storage.load_parameters("tmp.model")
         model1.load_state_dict(model_para)
 
-save_noise_aware_vqc
-=================================
-
-.. py:function:: pyvqnet.utils.storage.save_noise_aware_vqc(model, path, metadata=None, noise_models=None)
-
-    保存模型参数、已绑定的 ``NoiseModel`` 和调用方元数据到一个文件。
-
-    :param model: 要保存的 ``Module``。
-    :param path: 文件名或可写文件对象。
-    :param metadata: 可选的可序列化字典，例如测量次数和测量比特。
-    :param noise_models: 可选的“模块路径到 ``NoiseModel``”映射，用于保存模型树无法自动发现的 ``QMachine``。
-    :return: 无。
-
-    Example::
-
-        from pyvqnet.utils.storage import save_noise_aware_vqc
-
-        save_noise_aware_vqc(model, "model.vqnet", metadata={"shots": 500})
-
-load_noise_aware_vqc
-=================================
-
-.. py:function:: pyvqnet.utils.storage.load_noise_aware_vqc(model, path, strict=True, load_noise=True, allow_backend_mismatch=False)
-
-    载入由 ``save_noise_aware_vqc`` 保存的模型参数、噪声模型和元数据。
-
-    :param model: 接收参数和噪声模型的 ``Module``。
-    :param path: 文件名或可读文件对象。
-    :param strict: 是否严格匹配参数名，默认 ``True``。
-    :param load_noise: 是否恢复保存的噪声模型，默认 ``True``。
-    :param allow_backend_mismatch: 是否允许跨后端载入，默认 ``False``。
-    :return: 保存时写入的元数据字典；没有元数据时返回空字典。
-
-    Example::
-
-        from pyvqnet.utils.storage import load_noise_aware_vqc
-
-        metadata = load_noise_aware_vqc(model, "model.vqnet")
-
 ModuleList
 *********************************************************
 .. py:class:: pyvqnet.nn.ModuleList(modules=None)

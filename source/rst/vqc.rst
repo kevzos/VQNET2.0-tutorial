@@ -9303,7 +9303,7 @@ readout
 * ``Samples(wires=None, obs=None, shots=1, name="")`` 对每个样本,从它当前的概率分布中有放回地抽取 ``shots`` 个样本,返回 int64 的 ``[batchsize, shots, len(wires)]``。随机数来自后端的默认随机数生成器: ``pyvqnet.utils.set_random_seed(seed)`` 重置该随机流,之后的第一次采样结果相同,连续调用则依次前进。在 ``readout(..., at_measurement=True)`` 之后调用时,先把读出矩阵折算进概率再采样。
 
 
-zero-noise extrapolation
+零噪声外推
 ---------------------------------------------------------------
 
 .. py:function:: pyvqnet.qnn.vqc.zne(q_machine, circuit, *args, scale_factors=(1, 3, 5), **kwargs)
@@ -9503,7 +9503,7 @@ QMachine
 
     .. note::
 
-        每次运行完整的量子线路之前必须调用 ``reset_states(batchsize)``。密度矩阵不参与 ``state_dict`` 的保存与载入。
+        每次运行完整的量子线路之前必须调用 ``reset_states(batchsize)``。密度矩阵作为状态缓冲随 ``state_dict`` 一起保存和载入；``save_noise_aware_vqc`` / ``load_noise_aware_vqc`` 也支持密度矩阵机器。
 
     :param num_wires: 量子比特数。
     :param dtype: 计算数据类型，``pyvqnet.kcomplex64`` （默认值）或 ``pyvqnet.kcomplex128``，对应的参数精度分别是 ``pyvqnet.kfloat32`` 与 ``pyvqnet.kfloat64``。
@@ -9597,3 +9597,48 @@ QMachine
         print(theta.grad.to_numpy())
 
         # [[-0.51537415]]
+
+
+噪声模型的保存和载入
+---------------------------------------------------------------
+
+``save_noise_aware_vqc`` 和 ``load_noise_aware_vqc`` 把模型参数、``QMachine`` 上绑定的 ``NoiseModel`` 以及调用方元数据保存到同一个文件，适用于态矢和密度矩阵模型。
+
+save_noise_aware_vqc
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. py:function:: pyvqnet.utils.storage.save_noise_aware_vqc(model, path, metadata=None, noise_models=None)
+
+    保存模型参数、已绑定的 ``NoiseModel`` 和调用方元数据到一个文件。
+
+    :param model: 要保存的 ``Module``。
+    :param path: 文件名或可写文件对象。
+    :param metadata: 可选的可序列化字典，例如测量次数和测量比特。
+    :param noise_models: 可选的“模块路径到 ``NoiseModel``”映射，用于保存模型树无法自动发现的 ``QMachine``。
+    :return: 无。
+
+    Example::
+
+        from pyvqnet.utils.storage import save_noise_aware_vqc
+
+        save_noise_aware_vqc(model, "model.vqnet", metadata={"shots": 500})
+
+load_noise_aware_vqc
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. py:function:: pyvqnet.utils.storage.load_noise_aware_vqc(model, path, strict=True, load_noise=True, allow_backend_mismatch=False)
+
+    载入由 ``save_noise_aware_vqc`` 保存的模型参数、噪声模型和元数据。
+
+    :param model: 接收参数和噪声模型的 ``Module``。
+    :param path: 文件名或可读文件对象。
+    :param strict: 是否严格匹配参数名，默认 ``True``。
+    :param load_noise: 是否恢复保存的噪声模型，默认 ``True``。
+    :param allow_backend_mismatch: 是否允许跨后端载入，默认 ``False``。
+    :return: 保存时写入的元数据字典；没有元数据时返回空字典。
+
+    Example::
+
+        from pyvqnet.utils.storage import load_noise_aware_vqc
+
+        metadata = load_noise_aware_vqc(model, "model.vqnet")
