@@ -12,6 +12,7 @@ Added
 - 新增有限采样与可训练性诊断接口，以及 ``CommController.timeout``、声明式 ``ParallelTrainingWrapper``。
 - 新增 ``QTensor.requires_grad_`` / ``bool``、``Module.to``、``Parameter.from_tensor`` 等接口。
 - 新增 ``readout_confusion``、``NoiseRule.gate_qubits``，以及 ``save_noise_aware_vqc`` / ``load_noise_aware_vqc``。
+- 新增 ``pauli_channel`` / ``grouped_pauli_channel`` 噪声通道；``ShotConfig`` 支持 ``shot_dist`` / ``target_half_width``，按 Pauli 基组切分采样总预算并约束每项贡献的 95% 半宽。
 
 Changed
 ===================

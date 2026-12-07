@@ -3493,6 +3493,76 @@ QInfoMeasurement
 
 
 
+有限采样估计
+============================================================
+
+测量接口返回给定态上的精确值。有限采样估计从测量分布中抽取有限次样本,按 Pauli 基组估计可观测量; ``ShotConfig`` 描述采样预算、随机种子与读出误差模型, ``sample_expectation`` 按配置返回估计值。
+
+ShotConfig
+------------------------------------------------------------
+
+.. py:class:: pyvqnet.qnn.vqc.ShotConfig(shots=None, seed=None, readout=None, shot_dist=None, target_half_width=None)
+
+    有限采样估计的配置。
+
+    :param shots: 采样次数。默认值 None,此时 ``sample_expectation`` 返回解析值而不采样;设置 ``shot_dist`` 时必须是正整数,表示各 Pauli 基组共享的总预算。
+    :param seed: 采样随机种子。默认值 None,此时使用 ``pyvqnet.utils.set_random_seed`` 设置的种子,未设置时使用新的随机熵。
+    :param readout: 读出误差模型:None;一个翻转率或 2x2 行随机矩阵,作用于每个被测比特;或按被测比特顺序为每个比特分别给出其中之一。
+    :param shot_dist: 采样预算在各 Pauli 基组间的切分方式。默认值 None,每个基组各抽 ``shots`` 次;取 ``"uniform"``、``"weighted"``、``"optimal"`` 或可调用对象时, ``shots`` 是总预算: ``"uniform"`` 各基组均分, ``"weighted"`` 与各基组的系数绝对值之和成正比, ``"optimal"`` 与各基组的系数平方和的平方根成正比;可调用对象接收各基组权重、L1 权重、每组最少次数与总预算,返回整数次数。
+    :param target_half_width: 每项贡献 ``c_i<P_i>`` 的 95% 半宽上限,必须是有限正数且同时设置 ``shot_dist``;达到该约束所需的最少次数超过 ``shots`` 时抛出 ``ValueError``。
+
+    Example::
+
+        from pyvqnet.qnn.vqc import ShotConfig
+
+        # 每个基组各抽 8192 次
+        config = ShotConfig(shots=8192, seed=0)
+
+        # 8192 次总预算按最优方式分给各基组, 约束每项的 95% 半宽
+        config = ShotConfig(shots=8192, shot_dist="optimal", target_half_width=0.05)
+
+sample_expectation
+------------------------------------------------------------
+
+.. py:function:: pyvqnet.qnn.vqc.sample_expectation(qm, obs, config, mitigate_readout=False, regularization=0.0)
+
+    用有限次采样估计 Pauli 和 ``obs`` 在 ``qm`` 当前态上的期望值。
+
+    ``obs`` 是字典形式的 Pauli 和,例如 ``{"Z0": 1.0, "X1 Z2": 0.5}``。含 ``X`` 或 ``Y`` 的项在旋转到 Z 基后测量,读出误差模型作用在旋转后的测量上。``config.shots`` 为 None 时返回解析值; ``config.shot_dist`` 为 None 时每个 Pauli 基组各抽 ``config.shots`` 次,否则把 ``config.shots`` 作为总预算按组切分。
+
+    :param qm: 保存线路当前态的量子虚拟机设备。
+    :param obs: Pauli 和字典,键为 ``"X0"``、``"Z1 Z2"`` 等形式的字符串,值为系数。
+    :param config: 采样预算与读出误差模型, ``ShotConfig`` 实例。
+    :param mitigate_readout: 是否用 ``config.readout`` 对采样频率做读出误差缓解;为 True 时必须给出读出模型。
+    :param regularization: 读出误差缓解的 Tikhonov 正则化强度,默认值 0.0。
+    :return: 期望估计值, float; ``qm`` 有多行时返回各行的平均。
+
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine, ShotConfig, hadamard, sample_expectation
+
+        qm = QMachine(8)
+        qm.reset_states(1)
+        for wire in range(8):
+            hadamard(q_machine=qm, wires=wire)
+
+        # 两个 Pauli 基组: Z0 Z1 与 X0 X2, 精确值为 0.5
+        obs = {"Z0 Z1": 1.0, "X0 X2": 0.5}
+
+        # 每个基组各抽 8192 次
+        print(sample_expectation(qm, obs, ShotConfig(shots=8192, seed=4)))
+
+        # 0.498779296875
+
+        # 8192 次总预算按最优方式分给两个基组, 约束每项的 95% 半宽
+        print(sample_expectation(
+            qm, obs,
+            ShotConfig(shots=8192, seed=4, shot_dist="optimal",
+                       target_half_width=0.05)))
+
+        # 0.5034792162607581
+
+
 常用量子变分线路模板
 =======================================
 
@@ -8927,6 +8997,8 @@ vqc_basisrotation
     "``phase_damping``", "``gamma``,范围 ``[0, 1]``", "相位阻尼通道(相干损耗)"
     "``decoherence``", "``T1``, ``T2``, ``gate_time``", "T1/T2 退相干通道"
     "``bit_flip``", "``p``,范围 ``[0, 1]``", "比特翻转通道 ``E(rho) = (1 - p) rho + p X rho X``"
+    "``pauli_channel``", "``px``, ``py``, ``pz``,各自范围 ``[0, 1]``,和不超过 1", "Pauli 通道 ``E(rho) = (1 - px - py - pz) rho + px X rho X + py Y rho Y + pz Z rho Z``"
+    "``grouped_pauli_channel``", "``(n, 3)`` 的概率表 ``probs``", "对 ``wires`` 上的每个比特各施加一个独立的 Pauli 通道"
     "``readout``", "2x2 行随机矩阵 ``matrix``", "读出误差通道"
 
 执行模型
@@ -8936,7 +9008,7 @@ vqc_basisrotation
 
 * 轨迹: ``reset_states(batchsize)`` 的 batch 维的每一项是一条独立的轨迹,每条轨迹自始至终是一个归一化的纯态。
 * 分支: 通道作用时,每条轨迹按各 Kraus 分支的概率抽取一个分支,再把该分支的 Kraus 算子作用到这条轨迹的态矢上;非酉的分支作用之后重新归一化。整个 batch 的分支由一次批量操作同时抽取。
-* 分支概率: ``depolarizing`` 与 ``bit_flip`` 的分支概率与态无关,分别是 ``1 - 3p/4, p/4, p/4, p/4`` 与 ``1 - p, p``;其余通道的分支概率只依赖该比特上处于 ``|0>`` 与 ``|1>`` 的概率。
+* 分支概率: ``depolarizing``、``bit_flip`` 与 ``pauli_channel`` / ``grouped_pauli_channel`` 的分支概率与态无关,分别是 ``1 - 3p/4, p/4, p/4, p/4`` 、 ``1 - p, p`` 与 ``1 - px - py - pz, px, py, pz``;其余通道的分支概率只依赖该比特上处于 ``|0>`` 与 ``|1>`` 的概率。
 * 随机数: 分支由噪声采样生成器产生的均匀随机数决定,种子由 ``QMachine.set_noise_seed`` 或 ``set_noise_seed`` 设置。
 * 结果: 测量接口返回每条轨迹上的结果,例如 ``MeasureAll`` 返回 ``[batchsize, 1]`` (``obs`` 为字典)或 ``[batchsize, len(obs)]`` (``obs`` 为列表)。对 batch 维取平均,得到噪声期望的估计,其统计误差随轨迹数按 ``1/sqrt(batchsize)`` 减小。
 * 梯度: 分支的选择不可导,可导的是被选中的 Kraus 算子对态的作用。对轨迹的平均值(对每条轨迹的值是线性的代价)做自动微分,得到的是精确噪声期望梯度的无偏估计,估计的噪声同样随轨迹数减小。代价如果对每条轨迹的期望是非线性的(例如对每条轨迹的期望求平方误差),得到的梯度是有偏的,此时可以使用 ``pyvqnet.qnn.SPSA``。
@@ -9219,6 +9291,78 @@ readout
         print(np.mean(samples == 0))
 
         # 0.3035
+
+pauli_channel
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. py:function:: pyvqnet.qnn.vqc.pauli_channel(q_machine, wire, px, py, pz)
+
+    单比特 Pauli 通道,作用在 ``q_machine`` 当前态的 ``wire`` 比特上。Kraus 算子为 ``sqrt(1 - px - py - pz) I``、``sqrt(px) X``、``sqrt(py) Y`` 与 ``sqrt(pz) Z``,对应 ``E(rho) = (1 - px - py - pz) rho + px X rho X + py Y rho Y + pz Z rho Z``。三个概率都是常数超参数,不能作为可训练参数。
+
+    :param q_machine: 量子虚拟机设备。
+    :param wire: 通道作用的量子比特索引。
+    :param px: 施加 ``X`` 的概率,范围 ``[0, 1]``。
+    :param py: 施加 ``Y`` 的概率,范围 ``[0, 1]``。
+    :param pz: 施加 ``Z`` 的概率,范围 ``[0, 1]``;三个概率之和不能超过 1。
+    :return: None。
+
+    Example::
+
+        import numpy as np
+        from pyvqnet.qnn.vqc import QMachine, MeasureAll, ry, pauli_channel
+
+        qm = QMachine(2)
+        qm.set_noise_seed(7)
+        qm.reset_states(1024)                 # 1024 条轨迹
+        ry(q_machine=qm, wires=0, params=0.4)
+        pauli_channel(q_machine=qm, wire=0, px=0.05, py=0.02, pz=0.1)
+        y = MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
+        # <Z0> 按 1 - 2 (px + py) 收缩
+        print(y.to_numpy().mean())
+
+        # 0.7861398
+
+        # 精确值
+        print((1 - 2 * (0.05 + 0.02)) * np.cos(0.4))
+
+        # 0.7921124548424812
+
+grouped_pauli_channel
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. py:function:: pyvqnet.qnn.vqc.grouped_pauli_channel(q_machine, wires, probs)
+
+    一次对多条 ``wires`` 施加相互独立的 Pauli 通道,作用在 ``q_machine`` 当前的态上。``probs[i] = (px, py, pz)`` 配置 ``wires[i]`` 上的 ``pauli_channel``;整组通道是各比特通道的张量积。``wires`` 中的比特互不重复, ``probs`` 的行数与 ``wires`` 的长度一致。
+
+    :param q_machine: 量子虚拟机设备。
+    :param wires: 通道作用的量子比特索引,元素互不重复。
+    :param probs: ``(n, 3)`` 数组或 ``(px, py, pz)`` 三元组列表,每行对应 ``wires`` 中的一个比特。
+    :return: None。
+
+    Example::
+
+        import numpy as np
+        from pyvqnet.qnn.vqc import QMachine, MeasureAll, ry, grouped_pauli_channel
+
+        qm = QMachine(3)
+        qm.set_noise_seed(7)
+        qm.reset_states(1024)                 # 1024 条轨迹
+        ry(q_machine=qm, wires=0, params=0.4)
+        grouped_pauli_channel(
+            q_machine=qm,
+            wires=[0, 1, 2],
+            probs=[(0.05, 0.02, 0.1), (0.01, 0.01, 0.02), (0.03, 0.03, 0.03)],
+        )
+        y = MeasureAll(obs={"Z0": 1.0})(q_machine=qm)
+        # <Z0> 按 1 - 2 (px0 + py0) 收缩
+        print(y.to_numpy().mean())
+
+        # 0.7861398
+
+        # 精确值
+        print((1 - 2 * (0.05 + 0.02)) * np.cos(0.4))
+
+        # 0.7921124548424812
 
 含噪声的变分线路训练
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

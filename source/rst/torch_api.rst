@@ -5438,6 +5438,26 @@ vqc_basisrotation
     :param wire: 信道作用的量子比特。
     :param p: 翻转概率,范围 [0, 1] 。
 
+.. py:function:: pyvqnet.qnn.vqc.pauli_channel(q_machine, wire, px, py, pz)
+   :noindex:
+
+    单比特 Pauli 信道: 以概率 ``px``、``py``、``pz`` 分别施加 ``X``、``Y``、``Z`` ,其余概率施加恒等操作; Kraus 算符为 :math:`\sqrt{1-p_x-p_y-p_z} I`、:math:`\sqrt{p_x} X`、:math:`\sqrt{p_y} Y`、:math:`\sqrt{p_z} Z` 。三个概率各自在 [0, 1] 内,且和不超过 1。
+
+    :param q_machine: 信道作用的模拟器。
+    :param wire: 信道作用的量子比特。
+    :param px: 施加 ``X`` 的概率,范围 [0, 1] 。
+    :param py: 施加 ``Y`` 的概率,范围 [0, 1] 。
+    :param pz: 施加 ``Z`` 的概率,范围 [0, 1] 。
+
+.. py:function:: pyvqnet.qnn.vqc.grouped_pauli_channel(q_machine, wires, probs)
+   :noindex:
+
+    一次对多条 ``wires`` 施加相互独立的 Pauli 信道。 ``probs`` 的每一行 ``(px, py, pz)`` 配置对应比特上的 ``pauli_channel`` ; ``wires`` 中的比特互不重复,行数与 ``wires`` 的长度一致。
+
+    :param q_machine: 信道作用的模拟器。
+    :param wires: 信道作用的量子比特列表,元素互不重复。
+    :param probs: ``(n, 3)`` 数组或 ``(px, py, pz)`` 三元组列表,每行对应 ``wires`` 中的一个比特。
+
 .. py:function:: pyvqnet.qnn.vqc.readout(q_machine, wire, matrix, at_measurement=False)
    :noindex:
 
@@ -5450,7 +5470,7 @@ vqc_basisrotation
 
 .. note::
 
-    * 参数 ``p``、``gamma``、``T1``、``T2``、``gate_time`` 必须是数字,超出上述范围时抛出 ``ValueError`` 。
+    * 参数 ``p``、``gamma``、``T1``、``T2``、``gate_time``、``px``、``py``、``pz`` 必须是数字,超出上述范围时抛出 ``ValueError`` 。
     * 信道要求模拟器的计算精度为 complex64 或 complex128 ,且是态矢模拟器:张量网络模拟器( ``TNQMachine`` )和比特重排序模拟器上抛出 ``ValueError`` 。
     * 伴随梯度模式下不支持噪声信道:在 ``QuantumLayerAdjoint`` 包装的模块中作用信道抛出 ``ValueError`` ,请使用自动微分、参数移位或SPSA。
 
