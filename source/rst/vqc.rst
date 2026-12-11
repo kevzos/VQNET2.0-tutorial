@@ -8993,6 +8993,7 @@ vqc_basisrotation
     :widths: 22, 32, 46
 
     "``depolarizing``", "``p``,范围 ``[0, 1]``", "去极化通道 ``E(rho) = (1 - p) rho + p I/2``"
+    "``depolarizing_2q``", "``p``,范围 ``[0, 1]``", "二比特联合去极化通道 ``E(rho) = (1 - p) rho + p I4/4``,作用在两根线上"
     "``amplitude_damping``", "``gamma``,范围 ``[0, 1]``", "振幅阻尼通道(能量弛豫)"
     "``phase_damping``", "``gamma``,范围 ``[0, 1]``", "相位阻尼通道(相干损耗)"
     "``decoherence``", "``T1``, ``T2``, ``gate_time``", "T1/T2 退相干通道"
@@ -9076,6 +9077,31 @@ depolarizing
         print(y.to_numpy().mean())
 
         # 0.8724892
+
+depolarizing_2q
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. py:function:: pyvqnet.qnn.vqc.depolarizing_2q(q_machine, wires, p)
+
+    二比特联合去极化通道 ``E(rho) = (1 - p) rho + p I4/4``,作用在 ``q_machine`` 当前态的 ``wires`` 两根线上。十六个两比特泡利算子等概率出现,``I4`` 的权重为 ``1 - p + p/16``,其余各为 ``p/16``;``p == 1`` 时两根线变为最大混态。与在两根线上各施加一次单比特去极化不同,该通道包含两比特关联误差。
+
+    :param q_machine: 量子虚拟机设备。
+    :param wires: 通道作用的两根量子比特索引,必须不同。
+    :param p: 去极化强度,范围 ``[0, 1]``。
+    :return: None。
+
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine, Probability, cnot, depolarizing_2q
+
+        qm = QMachine(2)
+        qm.set_noise_seed(7)
+        qm.reset_states(4096)                 # 4096 条轨迹
+        cnot(q_machine=qm, wires=(0, 1))
+        depolarizing_2q(q_machine=qm, wires=(0, 1), p=0.05)
+        probs = Probability(wires=[0, 1])(q_machine=qm)
+        # |00> 保留 1 - 3p/4 = 0.9625,另外三个结果各为 p/4 = 0.0125
+        print(probs.to_numpy().mean(axis=0))
 
 amplitude_damping
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
