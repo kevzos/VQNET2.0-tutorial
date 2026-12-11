@@ -3,13 +3,6 @@ VQNet Changelog
 ######################
 
 
-[Unreleased]
-***************************
-
-Added
-===================
-- 新增二比特联合去极化噪声通道 ``depolarizing_2q``,也支持 ``NoiseModel`` 规则 ``channel="depolarizing_2q"``。
-
 [v2.18.3] - 2026-11-28
 ***************************
 
@@ -20,6 +13,7 @@ Added
 - 新增 ``QTensor.requires_grad_`` / ``bool``、``Module.to``、``Parameter.from_tensor`` 等接口。
 - 新增 ``readout_confusion``、``NoiseRule.gate_qubits``，以及 ``save_noise_aware_vqc`` / ``load_noise_aware_vqc``。
 - 新增 ``pauli_channel`` / ``grouped_pauli_channel`` 噪声通道；``ShotConfig`` 支持 ``shot_dist`` / ``target_half_width``，按 Pauli 基组切分采样总预算并约束每项贡献的 95% 半宽。
+- 新增二比特联合去极化噪声通道 ``depolarizing_2q``，也支持 ``NoiseModel`` 规则 ``channel="depolarizing_2q"``。
 
 Changed
 ===================
