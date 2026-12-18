@@ -45,9 +45,7 @@ QuantumLayer
             
             `param`: 输入一维的变分量子线路的待训练参数
 
-    .. note::
 
-        该类具有别名 `QuantumLayerV2`, `QpandaQCircuitVQCLayerLite`。
 
 
     .. note::
@@ -57,7 +55,7 @@ QuantumLayer
 
     Example::
 
-        from pyvqnet.qnn.pq3.measure import ProbsMeasure
+        from pyvqnet.qnn.pq3.measure import probs_measure
         from pyvqnet.qnn.pq3.quantumlayer import QuantumLayer
         from pyvqnet.tensor import QTensor,ones
         import pyqpanda3.core as pq
@@ -94,7 +92,7 @@ QuantumLayer
             prog = pq.QProg()
             prog<<circuit
 
-            rlt_prob = ProbsMeasure(m_machine,prog,[0,2])
+            rlt_prob = probs_measure(m_machine,prog,[0,2])
             return rlt_prob
         pqc = QuantumLayer(pqctest,3)
 
@@ -134,14 +132,14 @@ QpandaQProgVQCLayer
     :param dtype: 参数的数据类型。默认值为 None,即使用默认数据类型。
     :param name: 模块名称。默认值为空字符串。
 
-    :return: 返回一个QuantumLayerV3类
+    :return: 返回一个QpandaQProgVQCLayer类
 
     .. note::
 
         origin_qprog_func 是用户使用 pyqpanda3 定义的量子电路函数:
         https://qcloud.originqc.com.cn/document/qpanda-3/dc/d12/tutorial_quantum_program.html 。
 
-        此函数必须包含输入和参数两个参数作为函数入参(即使某个参数未实际使用),输出为pyqpanda3.core.QProg类型数据,否则无法在QuantumLayerV3中正常运行。
+        此函数必须包含输入和参数两个参数作为函数入参(即使某个参数未实际使用),输出为pyqpanda3.core.QProg类型数据,否则无法在QpandaQProgVQCLayer中正常运行。
 
         origin_qprog_func (input,param)
 
@@ -150,9 +148,7 @@ QpandaQProgVQCLayer
         `param`:array_like 输入用户定义的 1 维量子电路参数
 
 
-    .. note::
 
-        该类具有别名 `QuantumLayerV3` 。
 
 
     .. note::
@@ -207,12 +203,12 @@ QpandaQProgVQCLayer
         print(x.grad.to_numpy())
 
 
-QuantumBatchAsyncQcloudLayer
+QuantumQCloudLayer
 =================================
 
 当您安装最新版本pyqpanda3,可以使用本接口定义一个变分线路,并提交到originqc的真实芯片上运行。
 
-.. py:class:: pyvqnet.qnn.pq3.quantumlayer.QuantumBatchAsyncQcloudLayer(origin_qprog_func, qcloud_token, para_num, pauli_str_dict=None, shots = 1000, initializer=None, dtype=None, name="", diff_method="parameter_shift", submit_kwargs={}, query_kwargs={})
+.. py:class:: pyvqnet.qnn.pq3.quantumlayer.QuantumQCloudLayer(origin_qprog_func, qcloud_token, para_num, pauli_str_dict=None, shots = 1000, initializer=None, dtype=None, name="", diff_method="parameter_shift", submit_kwargs={}, query_kwargs={})
 
     使用 pyqpanda3 QCloud 的本源量子 https://qcloud.originqc.com.cn/ 真实芯片的抽象计算模块。 它提交参数化量子电路到真实芯片并获得测量结果。
     如果 diff_method == "random_coordinate_descent" ,该层将随机选择单个参数来计算梯度,其他参数将保持为零。参考:https://arxiv.org/abs/2311.00088
@@ -254,7 +250,7 @@ QuantumBatchAsyncQcloudLayer
 
         import pyqpanda3.core as pq
         import pyvqnet
-        from pyvqnet.qnn.pq3.quantumlayer import QuantumBatchAsyncQcloudLayer
+        from pyvqnet.qnn.pq3.quantumlayer import QuantumQCloudLayer
 
         def qfun(input,param):
             measure_qubits = [0,2]
@@ -273,7 +269,7 @@ QuantumBatchAsyncQcloudLayer
                 m_prog << pq.measure(m_qlist[ele], m_qlist[idx])  # pylint: disable=expression-not-assigned
             return m_prog
 
-        l = QuantumBatchAsyncQcloudLayer(qfun,
+        l = QuantumQCloudLayer(qfun,
                         "your_api_token",
                         2,
 
@@ -308,7 +304,7 @@ QuantumBatchAsyncQcloudLayer
         
             
             return m_prog
-        l = QuantumBatchAsyncQcloudLayer(qfun2,
+        l = QuantumQCloudLayer(qfun2,
                 "your_api_token",
                 2,
 
@@ -1262,7 +1258,7 @@ grad
 
     Example::
 
-        from pyvqnet.qnn.pq3 import grad, ProbsMeasure
+        from pyvqnet.qnn.pq3 import grad, probs_measure
         import pyqpanda3.core as pq
 
         def pqctest(param):
@@ -1281,7 +1277,7 @@ grad
             prog = pq.QProg()
             prog<<circuit
 
-            EXP = ProbsMeasure(machine,prog,[1])
+            EXP = probs_measure(machine,prog,[1])
             return EXP
 
 
@@ -1954,14 +1950,14 @@ ComplexEntanglingTemplate
         result = circuit.create_circuit(qubits)
         circuit.print_circuit(qubits)
 
-Quantum_Embedding
+QuantumEmbedding
 ============================
 
-.. py:class:: pyvqnet.qnn.pq3.Quantum_Embedding(num_qubits, machine, num_repetitions_input, depth_input, num_unitary_layers, num_repetitions)
+.. py:class:: pyvqnet.qnn.pq3.QuantumEmbedding(num_qubits, machine, num_repetitions_input, depth_input, num_unitary_layers, num_repetitions)
 
     使用 RZ,RY,RZ 创建变分量子电路,将经典数据编码为量子态。
     参考 `Quantum embeddings for machine learning <https://arxiv.org/abs/2001.03622>`_。
-    在初始化该类后,其成员函数 ``compute_circuit`` 为运行函数,可作为参数输入 ``QpandaQCircuitVQCLayerLite`` 类构成量子机器学习模型的一层。
+    在初始化该类后,其成员函数 ``compute_circuit`` 为运行函数,可作为参数输入 ``QuantumLayer`` 类构成量子机器学习模型的一层。
 
     :param num_qubits: 量子比特个数。
     :param machine: 使用pyqpanda 申请的量子虚拟机。
@@ -1972,7 +1968,7 @@ Quantum_Embedding
 
     Example::
 
-        from pyvqnet.qnn.pq3 import QpandaQCircuitVQCLayerLite,Quantum_Embedding
+        from pyvqnet.qnn.pq3 import QuantumLayer,QuantumEmbedding
         from pyvqnet.tensor import tensor
         import pyqpanda3.core as pq
         depth_input = 2
@@ -1989,9 +1985,9 @@ Quantum_Embedding
         data_in = tensor.ones([12, depth_input])
         data_in.requires_grad = True
 
-        qe = Quantum_Embedding(nq, loacl_machine, num_repetitions_input,
+        qe = QuantumEmbedding(nq, loacl_machine, num_repetitions_input,
                             depth_input, num_unitary_layers, num_repetitions)
-        qlayer = QpandaQCircuitVQCLayerLite(qe.compute_circuit,
+        qlayer = QuantumLayer(qe.compute_circuit,
                                 qe.param_num)
 
         data_in.requires_grad = True
@@ -2045,14 +2041,14 @@ expval
         exp2 = expval(m_machine,m_prog,pauli_dict)
         print(exp2)
 
-QuantumMeasure
+quantum_measure
 ============================
 
-.. py:function:: pyvqnet.qnn.pq3.measure.QuantumMeasure(machine,prog,measure_qubits:list,shots:int = 1000, qcloud_option="",noise_model=None)
+.. py:function:: pyvqnet.qnn.pq3.measure.quantum_measure(machine,prog,measure_qubits:list,shots:int = 1000, qcloud_option="",noise_model=None)
 
     计算量子线路测量。返回通过蒙特卡罗方法获得的测量结果。
 
-    QuantumMeasure API 现在只支持QPanda ``CPUQVM`` 或 ``QCloud`` 。
+    quantum_measure API 现在只支持QPanda ``CPUQVM`` 或 ``QCloud`` 。
 
 
 
@@ -2089,15 +2085,15 @@ QuantumMeasure
         print(measure_result)
 
 
-ProbsMeasure
+probs_measure
 ============================
 
-.. py:function:: pyvqnet.qnn.pq3.measure.ProbsMeasure(machine,prog,measure_qubits:list,shots=1,noise_model=None)
+.. py:function:: pyvqnet.qnn.pq3.measure.probs_measure(machine,prog,measure_qubits:list,shots=1,noise_model=None)
 
 	计算线路概率测量。
 
 
-    ProbsMeasure API 现在只支持pyQPanda ``CPUQVM`` 或 ``QCloud`` 。
+    probs_measure API 现在只支持pyQPanda ``CPUQVM`` 或 ``QCloud`` 。
 
     :param measure_qubits: 列表包含测量比特索引
     :param prog: qpanda创建的量子程序。
@@ -2131,9 +2127,9 @@ ProbsMeasure
         #[0.0239819644957347, 0.0239819644957347, 0.4760180355042653, 0.4760180355042653]
 
 
-DensityMatrixFromQstate
+densitymatrixfromqstate
 ==========================
-.. py:function:: pyvqnet.qnn.pq3.measure.DensityMatrixFromQstate(state, indices)
+.. py:function:: pyvqnet.qnn.pq3.measure.densitymatrixfromqstate(state, indices)
 
     计算量子态在一组特定量子比特上的密度矩阵。
 
@@ -2143,17 +2139,17 @@ DensityMatrixFromQstate
 
     Example::
         
-        from pyvqnet.qnn.pq3.measure import DensityMatrixFromQstate
+        from pyvqnet.qnn.pq3.measure import densitymatrixfromqstate
         qstate = [(0.9306699299765968+0j), (0.18865613455240968+0j), (0.1886561345524097+0j), (0.03824249173404786+0j), -0.048171819846746615j, -0.00976491131165138j, -0.23763904794287155j, -0.048171819846746615j]
-        print(DensityMatrixFromQstate(qstate,[0,1]))
+        print(densitymatrixfromqstate(qstate,[0,1]))
         # [[0.86846704+0.j 0.1870241 +0.j 0.17604699+0.j 0.03791166+0.j]
         #  [0.1870241 +0.j 0.09206345+0.j 0.03791166+0.j 0.01866219+0.j]
         #  [0.17604699+0.j 0.03791166+0.j 0.03568649+0.j 0.00768507+0.j]
         #  [0.03791166+0.j 0.01866219+0.j 0.00768507+0.j 0.00378301+0.j]]
 
-VN_Entropy
+vn_entropy
 ==============
-.. py:function:: pyvqnet.qnn.pq3.measure.VN_Entropy(state, indices, base=None)
+.. py:function:: pyvqnet.qnn.pq3.measure.vn_entropy(state, indices, base=None)
 
     根据给定 qubits 列表上的状态向量计算Von Neumann熵 。
 
@@ -2168,17 +2164,17 @@ VN_Entropy
 
     Example::
 
-        from pyvqnet.qnn.pq3.measure import VN_Entropy
+        from pyvqnet.qnn.pq3.measure import vn_entropy
         qstate = [(0.9022961387408862 + 0j), -0.06676534788028633j,
                 (0.18290448232350312 + 0j), -0.3293638014158896j,
                 (0.03707657410649268 + 0j), -0.06676534788028635j,
                 (0.18290448232350312 + 0j), -0.013534006039561714j]
-        print(VN_Entropy(qstate, [0, 1]))
+        print(vn_entropy(qstate, [0, 1]))
         #0.14592917648464448
 
-Mutal_Info
+mutal_info
 ==============
-.. py:function:: pyvqnet.qnn.pq3.measure.Mutal_Info(state, indices0, indices1, base=None)
+.. py:function:: pyvqnet.qnn.pq3.measure.mutal_info(state, indices0, indices1, base=None)
 
     根据给定两个子 qubits 列表上的状态向量计算互信息 。
 
@@ -2201,20 +2197,20 @@ Mutal_Info
 
     Example::
 
-        from pyvqnet.qnn.pq3.measure import Mutal_Info
+        from pyvqnet.qnn.pq3.measure import mutal_info
         qstate = [(0.9022961387408862 + 0j), -0.06676534788028633j,
                 (0.18290448232350312 + 0j), -0.3293638014158896j,
                 (0.03707657410649268 + 0j), -0.06676534788028635j,
                 (0.18290448232350312 + 0j), -0.013534006039561714j]
-        print(Mutal_Info(qstate, [0], [2], 2))
+        print(mutal_info(qstate, [0], [2], 2))
         #0.13763425302805887
 
  
 
-Purity
+purity
 =========================
 
-.. py:function:: pyvqnet.qnn.pq3.measure.Purity(state, qubits_idx)
+.. py:function:: pyvqnet.qnn.pq3.measure.purity(state, qubits_idx)
 
 
     从态矢中计算特定量子比特上的纯度。
@@ -2234,12 +2230,12 @@ Purity
 
     Example::
 
-        from pyvqnet.qnn.pq3.measure import Purity
+        from pyvqnet.qnn.pq3.measure import purity
         qstate = [(0.9306699299765968 + 0j), (0.18865613455240968 + 0j),
                 (0.1886561345524097 + 0j), (0.03824249173404786 + 0j),
                 -0.048171819846746615j, -0.00976491131165138j, -0.23763904794287155j,
                 -0.048171819846746615j]
-        pp = Purity(qstate, [1])
+        pp = purity(qstate, [1])
         print(pp)
         #0.902503479761881
 
@@ -2371,8 +2367,8 @@ QGAN使用经典的GAN模型结构,分为Generator生成器与Discriminator鉴�
 此函数称为特征映射,通过特征映射,我们可以在这个新的特征空间中计算数据点之间的距离有多近,从而进行机器学习的分类任务。
 
 本例参照 `Supervised learning with quantum enhanced feature spaces <https://arxiv.org/pdf/1804.11326.pdf>`_ 论文的第一个方法构建变分线路进行数据分类任务。
-``gen_vqc_qsvm_data`` 为生成该例子所需的数据。 ``vqc_qsvm`` 为变分量子线路类,用来对输入数据进行分类。
-``vqc_qsvm.plot()`` 函数可视化了数据的分布情况。
+``gen_vqc_qsvm_data`` 为生成该例子所需的数据。 ``VQCQSVMClassifier`` 为变分量子线路类,用来对输入数据进行分类。
+``VQCQSVMClassifier.plot()`` 函数可视化了数据的分布情况。
 
 .. image:: ./images/VQC-SVM.png
    :width: 600 px
@@ -2383,7 +2379,7 @@ QGAN使用经典的GAN模型结构,分为Generator生成器与Discriminator鉴�
     .. code-block::
 
 
-        from pyvqnet.qnn.svm import vqc_qsvm, gen_vqc_qsvm_data
+        from pyvqnet.qnn.svm import VQCQSVMClassifier, gen_vqc_qsvm_data
         import matplotlib.pyplot as plt
         import numpy as np
 
@@ -2396,7 +2392,7 @@ QGAN使用经典的GAN模型结构,分为Generator生成器与Discriminator鉴�
         rep = 3
 
         #定义接口类
-        VQC_QSVM = vqc_qsvm(batch_size, maxiter, rep)
+        VQC_QSVM = VQCQSVMClassifier(batch_size, maxiter, rep)
         #随机生成数据
         train_features, test_features, train_labels, test_labels, samples = \
             gen_vqc_qsvm_data(training_size=training_size, test_size=test_size, gap=gap)
@@ -2415,7 +2411,7 @@ QGAN使用经典的GAN模型结构,分为Generator生成器与Discriminator鉴�
 .. math:: 
     |\langle \phi(\mathbf{x}_j) | \phi(\mathbf{x}_i) \rangle |^2 =  |\langle 0 | U^\dagger(\mathbf{x}_j) U(\mathbf{x}_i) | 0 \rangle |^2
 
-使用VQNet和pyqpanda3,我们定义一个 ``QuantumKernel_VQNet`` 产生量子核函数,并使用 ``sklearn`` 的 ``SVC`` 进行分类:
+使用VQNet和pyqpanda3,我们定义一个 ``QuantumKernelVQNet`` 产生量子核函数,并使用 ``sklearn`` 的 ``SVC`` 进行分类:
 
 .. image:: ./images/qsvm-kernel.png
    :width: 600 px
@@ -2428,10 +2424,10 @@ QGAN使用经典的GAN模型结构,分为Generator生成器与Discriminator鉴�
     import numpy as np
     from sklearn.svm import SVC
 
-    from pyvqnet.qnn.svm import QuantumKernel_VQNet, gen_vqc_qsvm_data
+    from pyvqnet.qnn.svm import QuantumKernelVQNet, gen_vqc_qsvm_data
 
     train_features, test_features,train_labels, test_labels, samples = gen_vqc_qsvm_data(20,5,0.3)
-    quantum_kernel = QuantumKernel_VQNet(n_qbits=2)
+    quantum_kernel = QuantumKernelVQNet(n_qbits=2)
     quantum_svc = SVC(kernel=quantum_kernel.evaluate)
     quantum_svc.fit(train_features, train_labels)
     score = quantum_svc.score(test_features, test_labels)
@@ -2473,13 +2469,13 @@ QGAN使用经典的GAN模型结构,分为Generator生成器与Discriminator鉴�
 
         import pyqpanda3.core as pq
         from pyvqnet.nn import Module
-        from pyvqnet.qnn import QuantumLayerV2, SPSA
+        from pyvqnet.qnn import QuantumLayer, SPSA
         from pyvqnet.qnn.pq3.measure import expval
 
         class Model_spsa(Module):
             def __init__(self):
                 super(Model_spsa, self).__init__()
-                self.qvc = QuantumLayerV2(layer_fn_spsa_pq, 4)
+                self.qvc = QuantumLayer(layer_fn_spsa_pq, 4)
 
             def forward(self, x):
                 y = self.qvc(x)
@@ -2529,14 +2525,14 @@ QGAN使用经典的GAN模型结构,分为Generator生成器与Discriminator鉴�
             import numpy as np
             import pyqpanda3.core as pq
             from pyvqnet.nn import Module
-            from pyvqnet.qnn import QuantumLayerV2, SPSA
+            from pyvqnet.qnn import QuantumLayer, SPSA
             from pyvqnet.qnn.pq3.measure import expval
             from pyvqnet.tensor import QTensor
 
             class Model_spsa(Module):
                 def __init__(self):
                     super(Model_spsa, self).__init__()
-                    self.qvc = QuantumLayerV2(layer_fn_spsa_pq, 4)
+                    self.qvc = QuantumLayer(layer_fn_spsa_pq, 4)
 
                 def forward(self, x):
                     y = self.qvc(x)

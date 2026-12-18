@@ -170,7 +170,7 @@
 模拟器
 =========================================
 
-.. py:class:: pyvqnet.qnn.vqc.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
+.. py:class:: pyvqnet.qnn.vqc.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False, states_dtype=None)
 
 
     .. note::
@@ -182,6 +182,7 @@
     :param save_ir: 设置为True时,将操作保存到originIR,默认值:False。
 
     :param dtype: 计算数据的数据类型。默认值是 ``pyvqnet.kcomplex64``，对应参数精度 ``pyvqnet.kfloat32``；也可以设为 ``pyvqnet.kcomplex128``，对应参数精度 ``pyvqnet.kfloat64``。
+    :param states_dtype: 可选的态矢存储数据类型；传入 ``pyvqnet.kcomplex32`` 或 ``torch.complex32`` 时用 fp16 存储态矢，默认 ``None`` 保持计算数据类型。
     :return: 输出QMachine。
 
     Example::
@@ -300,12 +301,10 @@ i
 I
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.I(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.I(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个I逻辑门类 。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -357,12 +356,10 @@ hadamard
 Hadamard
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.Hadamard(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.Hadamard(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个Hadamard逻辑门类 。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -417,12 +414,10 @@ t
 T
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.T(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.T(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
 
     定义一个T逻辑门类 。``use_dagger=True`` 时该逻辑门为其转置共轭 :math:`T^\dagger`。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -492,12 +487,10 @@ s
 S
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.S(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.S(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
 
     定义一个S逻辑门类 。``use_dagger=True`` 时该逻辑门为其转置共轭 :math:`S^\dagger`。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -567,12 +560,10 @@ paulix
 PauliX
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.PauliX(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.PauliX(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个PauliX逻辑门类 。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -625,12 +616,10 @@ PauliY
 ---------------------------------------------------------------
 
 
-.. py:class:: pyvqnet.qnn.vqc.PauliY(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.PauliY(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个PauliY逻辑门类 。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -684,12 +673,10 @@ PauliZ
 ---------------------------------------------------------------
 
 
-.. py:class:: pyvqnet.qnn.vqc.PauliZ(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.PauliZ(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个PauliZ逻辑门类 。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -743,12 +730,10 @@ X1
 ---------------------------------------------------------------
 
 
-.. py:class:: pyvqnet.qnn.vqc.X1(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.X1(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个X1逻辑门类 。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -1344,12 +1329,10 @@ CY
 ---------------------------------------------------------------
 
 
-.. py:class:: pyvqnet.qnn.vqc.CY(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.CY(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个CY逻辑门类 。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -1403,12 +1386,10 @@ CNOT
 ---------------------------------------------------------------
 
 
-.. py:class:: pyvqnet.qnn.vqc.CNOT(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.CNOT(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个CNOT逻辑门类 。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -1523,12 +1504,10 @@ SWAP
 ---------------------------------------------------------------
 
 
-.. py:class:: pyvqnet.qnn.vqc.SWAP(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.SWAP(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个SWAP逻辑门类 。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -1582,7 +1561,7 @@ cswap
 CSWAP
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.CSWAP(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.CSWAP(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个SWAP逻辑门类 。
 
@@ -1597,8 +1576,6 @@ CSWAP
             0 & 0 & 0 & 0 & 0 & 0 & 0 & 1
         \end{bmatrix}.
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -1717,12 +1694,10 @@ CZ
 ---------------------------------------------------------------
 
 
-.. py:class:: pyvqnet.qnn.vqc.CZ(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.CZ(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个CZ逻辑门类 。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -2017,12 +1992,10 @@ Toffoli
 ---------------------------------------------------------------
 
 
-.. py:class:: pyvqnet.qnn.vqc.Toffoli(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.Toffoli(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个Toffoli逻辑门类 。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -2596,12 +2569,10 @@ multicontrolledx
 MultiControlledX
 ---------------------------------------------------------------
 
-.. py:class:: pyvqnet.qnn.vqc.MultiControlledX(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False,control_values=None)
+.. py:class:: pyvqnet.qnn.vqc.MultiControlledX(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False,control_values=None)
     
     定义一个MultiControlledX逻辑门类 。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None,如果为p个参数的含参逻辑门,入参的数据维度需要为[1,p]或者[p]。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -2789,10 +2760,10 @@ unitary
 ===================
 
 
-VQC_Purity
+vqc_purity
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_Purity(q_machine, qubits_idx, num_wires=None)
+.. py:function:: pyvqnet.qnn.vqc.vqc_purity(q_machine, qubits_idx, num_wires=None)
 
     计算量子态在量子比特 ``qubits_idx`` 上的子系统的纯度。
 
@@ -2809,13 +2780,11 @@ VQC_Purity
 
     :return: 对应比特位置上的纯度, ``QTensor``。批处理数量为1时形状为 ``(1, 1)``,否则为 ``(batchsize,)``,其中 batchsize 为 ``q_machine.reset_states(b)`` 的批处理数量b; ``qubits_idx`` 覆盖全部比特时直接返回整数 ``1``。
 
-    .. note::
 
-        ``pyvqnet.qnn.vqc.vqc_purity`` 与 ``VQC_Purity`` 是同一个函数，``VQC_Purity`` 是它的大写别名。
 
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_Purity, vqc_purity, rx, ry, cnot, QMachine
+        from pyvqnet.qnn.vqc import vqc_purity, rx, ry, cnot, QMachine
         from pyvqnet.tensor import QTensor
 
         x = QTensor([[0.7, 0.4], [1.7, 2.4]], requires_grad=True)
@@ -2826,14 +2795,14 @@ VQC_Purity
         ry(q_machine=qm, wires=2, params=x[:, [1]])
         cnot(q_machine=qm, wires=[0, 1])
         cnot(q_machine=qm, wires=[2, 1])
-        y = VQC_Purity(qm, [0, 1])
+        y = vqc_purity(qm, [0, 1])
         y.backward()
         print(y)
         print(x.grad)
 
         # the raw-state form needs the wire count
         print(vqc_purity(qm.states, [0, 1], num_wires=3))
-        print(VQC_Purity(qm, 2))
+        print(vqc_purity(qm, 2))
 
         # [0.9356752,0.8759571]
         # <QTensor [2] DEV_CPU float32>
@@ -2861,9 +2830,7 @@ VQC_VarMeasure
 
     :return: 计算可观测量方差, ``QTensor``,形状为 ``(batchsize, 1)``,其中 batchsize 为 ``q_machine.reset_states(b)`` 的批处理数量b。计算中对角化 ``obs`` 所作用的逻辑门在返回前会被撤销, ``q_machine`` 的态矢保持不变。
 
-    .. note::
 
-        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_var_measure`` 与 ``VQC_VarMeasure`` 是同一个函数，``VQC_VarMeasure`` 是它的大写别名。
 
     Example::
 
@@ -2908,9 +2875,7 @@ VQC_DensityMatrixFromQstate
     :param num_wires: 量子比特数,默认值:None;仅在 ``state`` 为密度矩阵时需要。
     :return: 密度矩阵, ``QTensor``,数据类型与 ``state`` 相同。带 batch 维度的输入返回大小为 ``(b, 2**len(indices), 2**len(indices))`` 的密度矩阵,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b;形状为 ``(2**N,)`` 的输入返回 ``(2**len(indices), 2**len(indices))``。
 
-    .. note::
 
-        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_density_matrix_from_qstate`` 与 ``VQC_DensityMatrixFromQstate`` 是同一个函数，``VQC_DensityMatrixFromQstate`` 是它的大写别名。
 
     Example::
 
@@ -2975,9 +2940,7 @@ VQC_DensityMatrix
     :param indices: 所考虑子系统中的量子比特索引列表。
     :return: 密度矩阵, ``QTensor``,形状为 ``(b, 2**len(indices), 2**len(indices))``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
 
-    .. note::
 
-        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_density_matrix`` 与 ``VQC_DensityMatrix`` 是同一个函数，``VQC_DensityMatrix`` 是它的大写别名。
 
     Example::
 
@@ -3012,9 +2975,7 @@ VQC_PartialTrace
     :param num_wires: 量子比特数,默认值:None;仅在 ``q_machine`` 为密度矩阵张量(形状 ``(2**N, 2**N)`` 或 ``(batchsize, 2**N, 2**N)``)时给出。
     :return: 剩余子系统上的密度矩阵, ``QTensor``,形状为 ``(b, 1, 2**m, 2**m)``,其中 :math:`m` 为剩余的量子比特数,b 为批处理数量;一维态矢输入返回 ``(1, 2**m, 2**m)``。
 
-    .. note::
 
-        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_partial_trace`` 与 ``VQC_PartialTrace`` 是同一个函数，``VQC_PartialTrace`` 是它的大写别名。
 
     Example::
 
@@ -3048,9 +3009,7 @@ VQC_VN_Entropy
     :param base: 对数的底,默认值:None,使用自然对数。
     :return: 每个样本的熵, ``QTensor``,形状为 ``(b,)``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
 
-    .. note::
 
-        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_vn_entropy`` 与 ``VQC_VN_Entropy`` 是同一个函数，``VQC_VN_Entropy`` 是它的大写别名。
 
     Example::
 
@@ -3094,9 +3053,7 @@ VQC_Mutual_Info
     :param base: 对数的底,默认值:None,使用自然对数。
     :return: 每个样本的互信息, ``QTensor``,形状为 ``(b,)``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
 
-    .. note::
 
-        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_mutual_info`` 与 ``VQC_Mutual_Info`` 是同一个函数，``VQC_Mutual_Info`` 是它的大写别名。
 
     Example::
 
@@ -3126,9 +3083,7 @@ VQC_MeyerWallachMeasure
     :param num_wires: 量子比特数,默认值:None;传入模拟器时不需要,仅在 ``q_machine`` 为密度矩阵张量时给出。
     :return: 每个样本的 Meyer-Wallach 纠缠度, ``QTensor``,形状为 ``(b,)``,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b。
 
-    .. note::
 
-        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_meyer_wallach_measure`` 与 ``VQC_MeyerWallachMeasure`` 是同一个函数，``VQC_MeyerWallachMeasure`` 是它的大写别名。
 
     Example::
 
@@ -3438,7 +3393,7 @@ QInfoMeasurement
     Example::
 
         from pyvqnet.qnn.vqc import qcircuit
-        from pyvqnet.qnn.vqc import QMachine, RX, RY, CNOT, PauliX, PauliZ, VQC_RotCircuit, QInfoMeasurement
+        from pyvqnet.qnn.vqc import QMachine, RX, RY, CNOT, PauliX, PauliZ, vqc_rotation_circuit, QInfoMeasurement
         from pyvqnet.tensor import QTensor, tensor
         import pyvqnet
         from pyvqnet.nn import Parameter
@@ -3453,7 +3408,7 @@ QInfoMeasurement
                 self._num_wires = num_wires
                 self._dtype = dtype
                 self.qm = QMachine(num_wires, dtype=dtype)
-                self.rx_layer1 = VQC_RotCircuit
+                self.rx_layer1 = vqc_rotation_circuit
                 self.ry_layer2 = RY(trainable=True,
                                     wires=0,
                                     init_params=tensor.QTensor([-0.5]))
@@ -3854,11 +3809,11 @@ ExpressiveEntanglingAnsatz
 
 
 
-VQC_BasisEmbedding
+vqc_basis_embedding
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_BasisEmbedding(basis_state,q_machine,wires=None)
+.. py:function:: pyvqnet.qnn.vqc.vqc_basis_embedding(basis_state,q_machine,wires=None)
 
     将二进制特征 ``basis_state`` 编码为 ``q_machine`` 的基态。
 
@@ -3870,9 +3825,9 @@ VQC_BasisEmbedding
 
     Example::
         
-        from pyvqnet.qnn.vqc import VQC_BasisEmbedding,QMachine
+        from pyvqnet.qnn.vqc import vqc_basis_embedding,QMachine
         qm  = QMachine(3)
-        VQC_BasisEmbedding(basis_state=[1,1,0],q_machine=qm)
+        vqc_basis_embedding(basis_state=[1,1,0],q_machine=qm)
         print(qm.states)
 
         # [[[[0.+0.j 0.+0.j]
@@ -3882,11 +3837,11 @@ VQC_BasisEmbedding
         #    [1.+0.j 0.+0.j]]]]
 
 
-VQC_AngleEmbedding
+vqc_angle_embedding
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_AngleEmbedding(input_feat, wires, q_machine: pyvqnet.qnn.vqc.QMachine, rotation: str = "X")
+.. py:function:: pyvqnet.qnn.vqc.vqc_angle_embedding(input_feat, wires, q_machine: pyvqnet.qnn.vqc.QMachine, rotation: str = "X")
 
     将 :math:`N` 特征编码到 ``q_machine`` :math:`n` 量子比特的旋转角度中, 其中 :math:`N \leq n`。
 
@@ -3908,32 +3863,32 @@ VQC_AngleEmbedding
 
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_AngleEmbedding, QMachine
+        from pyvqnet.qnn.vqc import vqc_angle_embedding, QMachine
         from pyvqnet.tensor import QTensor
         qm  = QMachine(2)
-        VQC_AngleEmbedding(QTensor([2.2, 1]), [0, 1], q_machine=qm, rotation='X')
+        vqc_angle_embedding(QTensor([2.2, 1]), [0, 1], q_machine=qm, rotation='X')
         
         print(qm.states)
         # [[[ 0.398068 +0.j         0.       -0.2174655j]
         #   [ 0.       -0.7821081j -0.4272676+0.j       ]]]
 
-        VQC_AngleEmbedding(QTensor([2.2, 1]), [0, 1], q_machine=qm, rotation='Y')
+        vqc_angle_embedding(QTensor([2.2, 1]), [0, 1], q_machine=qm, rotation='Y')
 
         print(qm.states)
         # [[[-0.0240995+0.6589843j  0.4207355+0.2476033j]
         #   [ 0.4042482-0.2184162j  0.       -0.3401631j]]]
 
-        VQC_AngleEmbedding(QTensor([2.2, 1]), [0, 1], q_machine=qm, rotation='Z')
+        vqc_angle_embedding(QTensor([2.2, 1]), [0, 1], q_machine=qm, rotation='Z')
 
         print(qm.states)
 
         # [[[0.659407 +0.0048471j 0.4870554-0.0332093j]
         #   [0.4569675+0.047989j  0.340018 +0.0099326j]]]
 
-VQC_AmplitudeEmbedding
+vqc_amplitude_embedding
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_AmplitudeEmbedding(input_feature, q_machine)
+.. py:function:: pyvqnet.qnn.vqc.vqc_amplitude_embedding(input_feature, q_machine)
 
     将 :math:`2^n` 特征编码为 ``q_machine``  :math:`n` 量子比特的振幅向量。
 
@@ -3943,10 +3898,10 @@ VQC_AmplitudeEmbedding
 
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_AmplitudeEmbedding, QMachine
+        from pyvqnet.qnn.vqc import vqc_amplitude_embedding, QMachine
         from pyvqnet.tensor import QTensor
         qm  = QMachine(3)
-        VQC_AmplitudeEmbedding(QTensor([3.2,-2,-2,0.3,12,0.1,2,-1]), q_machine=qm)
+        vqc_amplitude_embedding(QTensor([3.2,-2,-2,0.3,12,0.1,2,-1]), q_machine=qm)
         print(qm.states)
 
         # [[[[ 0.2473717+0.j -0.1546073+0.j]
@@ -3955,11 +3910,11 @@ VQC_AmplitudeEmbedding
         #   [[ 0.9276441+0.j  0.0077304+0.j]
         #    [ 0.1546073+0.j -0.0773037+0.j]]]]
 
-VQC_IQPEmbedding
+vqc_iqp_embedding
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_IQPEmbedding(input_feat, q_machine: pyvqnet.qnn.vqc.QMachine, rep: int = 1)
+.. py:function:: pyvqnet.qnn.vqc.vqc_iqp_embedding(input_feat, q_machine: pyvqnet.qnn.vqc.QMachine, rep: int = 1)
 
     使用IQP线路的对角门将 :math:`n` 特征编码为 ``q_machine``  :math:`n` 量子比特。
 
@@ -3974,10 +3929,10 @@ VQC_IQPEmbedding
 
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_IQPEmbedding, QMachine
+        from pyvqnet.qnn.vqc import vqc_iqp_embedding, QMachine
         from pyvqnet.tensor import QTensor
         qm  = QMachine(3)
-        VQC_IQPEmbedding(QTensor([3.2,-2,-2]), q_machine=qm)
+        vqc_iqp_embedding(QTensor([3.2,-2,-2]), q_machine=qm)
         print(qm.states)        
         
         # [[[[ 0.0309356-0.3521973j  0.3256442+0.1376801j]
@@ -3987,11 +3942,11 @@ VQC_IQPEmbedding
         #    [-0.3170519-0.1564546j -0.2310978-0.2675701j]]]]
 
 
-VQC_RotCircuit
+vqc_rotation_circuit
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_RotCircuit(q_machine, wire, params)
+.. py:function:: pyvqnet.qnn.vqc.vqc_rotation_circuit(q_machine, wire, params)
 
     在 ``q_machine`` 的比特 ``wire`` 上使用 ``params`` 进行单量子比特旋转操作。
 
@@ -4010,10 +3965,10 @@ VQC_RotCircuit
 
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_RotCircuit, QMachine
+        from pyvqnet.qnn.vqc import vqc_rotation_circuit, QMachine
         from pyvqnet.tensor import QTensor
         qm  = QMachine(3)
-        VQC_RotCircuit(q_machine=qm, wire=[1],params=QTensor([2.0,1.5,2.1]))
+        vqc_rotation_circuit(q_machine=qm, wire=[1],params=QTensor([2.0,1.5,2.1]))
         print(qm.states)
 
         # [[[[-0.3373617-0.6492732j  0.       +0.j       ]
@@ -4022,11 +3977,11 @@ VQC_RotCircuit
         #   [[ 0.       +0.j         0.       +0.j       ]
         #    [ 0.       +0.j         0.       +0.j       ]]]]
 
-VQC_CRotCircuit
+vqc_controlled_rotation_circuit
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_CRotCircuit(para,control_wire,rot_wire,q_machine)
+.. py:function:: pyvqnet.qnn.vqc.vqc_controlled_rotation_circuit(para,control_wire,rot_wire,q_machine)
 
     在 ``q_machine`` 的比特 ``rot_wire`` 以及受控比特 ``control_wire`` 上使用 ``params`` 进行受控Rot操作符。
 
@@ -4046,11 +4001,11 @@ VQC_CRotCircuit
     Example::
 
         from pyvqnet.tensor import QTensor
-        from pyvqnet.qnn.vqc import VQC_CRotCircuit
+        from pyvqnet.qnn.vqc import vqc_controlled_rotation_circuit
         from pyvqnet.qnn.vqc import QMachine, MeasureAll
         p = QTensor([2, 3, 4.0])
         qm = QMachine(2)
-        VQC_CRotCircuit(p, 0, 1, qm)
+        vqc_controlled_rotation_circuit(p, 0, 1, qm)
         m = MeasureAll(obs={"Z0": 1})
         exp = m(q_machine=qm)
         print(exp)
@@ -4060,11 +4015,11 @@ VQC_CRotCircuit
 
 
 
-VQC_Controlled_Hadamard
+vqc_controlled_hadamard
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_Controlled_Hadamard(wires, q_machine)
+.. py:function:: pyvqnet.qnn.vqc.vqc_controlled_hadamard(wires, q_machine)
 
     在 ``q_machine`` 的比特 ``wire`` 上使用受控Hadamard逻辑门
 
@@ -4082,24 +4037,24 @@ VQC_Controlled_Hadamard
     Example::
 
         from pyvqnet.tensor import QTensor
-        from pyvqnet.qnn.vqc import VQC_Controlled_Hadamard
+        from pyvqnet.qnn.vqc import vqc_controlled_hadamard
         from pyvqnet.qnn.vqc import QMachine, MeasureAll
         p = QTensor([0.2, 3, 4.0])
 
         qm = QMachine(3)
 
-        VQC_Controlled_Hadamard([1, 0], qm)
+        vqc_controlled_hadamard([1, 0], qm)
         m = MeasureAll(obs={"Z0": 1})
         exp = m(q_machine=qm)
         print(exp)
 
         # [[1.]]
 
-VQC_CCZ
+vqc_ccz
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_CCZ(wires, q_machine)
+.. py:function:: pyvqnet.qnn.vqc.vqc_ccz(wires, q_machine)
 
     在 ``q_machine`` 的比特 ``wire`` 上使用受控-受控-Z (controlled-controlled-Z) 逻辑门。
 
@@ -4124,13 +4079,13 @@ VQC_CCZ
     Example::
 
         from pyvqnet.tensor import QTensor
-        from pyvqnet.qnn.vqc import VQC_CCZ
+        from pyvqnet.qnn.vqc import vqc_ccz
         from pyvqnet.qnn.vqc import QMachine, MeasureAll
         p = QTensor([0.2, 3, 4.0])
 
         qm = QMachine(3)
 
-        VQC_CCZ([1, 0, 2], qm)
+        vqc_ccz([1, 0, 2], qm)
         m = MeasureAll(obs={"Z0": 1})
         exp = m(q_machine=qm)
         print(exp)
@@ -4138,11 +4093,11 @@ VQC_CCZ
         # [[0.9999999]]
 
 
-VQC_FermionicSingleExcitation
+vqc_fermionic_single_excitation
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_FermionicSingleExcitation(weight, wires, q_machine)
+.. py:function:: pyvqnet.qnn.vqc.vqc_fermionic_single_excitation(weight, wires, q_machine)
 
     在 ``q_machine`` 的比特 ``wire`` 上使用由 ``weight`` 构成的泡利矩阵的张量积求幂的耦合簇单激励算子。矩阵形式下式给出:
 
@@ -4161,12 +4116,12 @@ VQC_FermionicSingleExcitation
     Example::
 
         from pyvqnet.tensor import QTensor
-        from pyvqnet.qnn.vqc import VQC_FermionicSingleExcitation
+        from pyvqnet.qnn.vqc import vqc_fermionic_single_excitation
         from pyvqnet.qnn.vqc import QMachine, MeasureAll
         qm = QMachine(3)
         p0 = QTensor([0.5])
 
-        VQC_FermionicSingleExcitation(p0, [1, 0, 2], qm)
+        vqc_fermionic_single_excitation(p0, [1, 0, 2], qm)
         m = MeasureAll(obs={"Z0": 1})
         exp = m(q_machine=qm)
         print(exp)
@@ -4174,11 +4129,11 @@ VQC_FermionicSingleExcitation
         # [[0.9999998]]
 
 
-VQC_FermionicDoubleExcitation
+vqc_fermionic_double_excitation
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_FermionicDoubleExcitation(weight, wires1, wires2, q_machine)
+.. py:function:: pyvqnet.qnn.vqc.vqc_fermionic_double_excitation(weight, wires1, wires2, q_machine)
 
     在 ``q_machine`` 的比特 ``wire1`` , ``wire2`` 上使用由 ``weight`` 对泡利矩阵的张量积求幂的耦合聚类双激励算子,矩阵形式由下式给出:
 
@@ -4212,23 +4167,23 @@ VQC_FermionicDoubleExcitation
     Example::
 
         from pyvqnet.tensor import QTensor
-        from pyvqnet.qnn.vqc import VQC_FermionicDoubleExcitation
+        from pyvqnet.qnn.vqc import vqc_fermionic_double_excitation
         from pyvqnet.qnn.vqc import QMachine, MeasureAll
         qm = QMachine(5)
         p0 = QTensor([0.5])
 
-        VQC_FermionicDoubleExcitation(p0, [0, 1], [2, 3], qm)
+        vqc_fermionic_double_excitation(p0, [0, 1], [2, 3], qm)
         m = MeasureAll(obs={"Z0": 1})
         exp = m(q_machine=qm)
         print(exp)
         
         # [[0.9999998]]
 
-VQC_UCCSD
+vqc_uccsd
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_UCCSD(weights, wires, s_wires, d_wires, init_state, q_machine)
+.. py:function:: pyvqnet.qnn.vqc.vqc_uccsd(weights, wires, s_wires, d_wires, init_state, q_machine)
 
     在 ``q_machine`` 上实现酉耦合簇单激发和双激发拟设(UCCSD)。UCCSD 是 VQE 拟设,通常用于运行量子化学模拟。
 
@@ -4266,7 +4221,7 @@ VQC_UCCSD
     
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_UCCSD, QMachine, MeasureAll
+        from pyvqnet.qnn.vqc import vqc_uccsd, QMachine, MeasureAll
         from pyvqnet.tensor import QTensor
         p0 = QTensor([2, 0.5, -0.2, 0.3, -2, 1, 3, 0])
         s_wires = [[0, 1, 2], [0, 1, 2, 3, 4], [1, 2, 3], [1, 2, 3, 4, 5]]
@@ -4274,18 +4229,18 @@ VQC_UCCSD
                 [[0, 1], [4, 5]]]
         qm = QMachine(6)
 
-        VQC_UCCSD(p0, range(6), s_wires, d_wires, QTensor([1.0, 1, 0, 0, 0, 0]), qm)
+        vqc_uccsd(p0, range(6), s_wires, d_wires, QTensor([1.0, 1, 0, 0, 0, 0]), qm)
         m = MeasureAll(obs={"Z1": 1})
         exp = m(q_machine=qm)
         print(exp)
 
         # [[0.963802]]
 
-VQC_ZFeatureMap
+vqc_z_feature_map
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_ZFeatureMap(input_feat, q_machine: pyvqnet.qnn.vqc.QMachine, data_map_func=None, rep: int = 2)
+.. py:function:: pyvqnet.qnn.vqc.vqc_z_feature_map(input_feat, q_machine: pyvqnet.qnn.vqc.QMachine, data_map_func=None, rep: int = 2)
 
     在 ``q_machine`` 上运行一阶泡利 Z 演化电路。
 
@@ -4310,12 +4265,12 @@ VQC_ZFeatureMap
     
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_ZFeatureMap, QMachine,hadamard
+        from pyvqnet.qnn.vqc import vqc_z_feature_map, QMachine,hadamard
         from pyvqnet.tensor import QTensor
         qm = QMachine(3)
         for i in range(3):
             hadamard(q_machine=qm, wires=[i])
-        VQC_ZFeatureMap(input_feat=QTensor([[0.1,0.2,0.3]]),q_machine = qm)
+        vqc_z_feature_map(input_feat=QTensor([[0.1,0.2,0.3]]),q_machine = qm)
         print(qm.states)
         
         # [[[[0.3535534+0.j        0.2918002+0.1996312j]
@@ -4324,11 +4279,11 @@ VQC_ZFeatureMap
         #   [[0.3465058+0.0702402j 0.246323 +0.2536236j]
         #    [0.2918002+0.1996312j 0.1281128+0.3295255j]]]]
 
-VQC_ZZFeatureMap
+vqc_zz_feature_map
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_ZZFeatureMap(input_feat, q_machine: pyvqnet.qnn.vqc.QMachine, data_map_func=None, entanglement: Union[str, List[List[int]],Callable[[int], List[int]]] = "full",rep: int = 2)
+.. py:function:: pyvqnet.qnn.vqc.vqc_zz_feature_map(input_feat, q_machine: pyvqnet.qnn.vqc.QMachine, data_map_func=None, entanglement: Union[str, List[List[int]],Callable[[int], List[int]]] = "full",rep: int = 2)
 
     在 ``q_machine`` 上运行二阶 Pauli-Z 演化电路。
 
@@ -4360,10 +4315,10 @@ VQC_ZZFeatureMap
     
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_ZZFeatureMap, QMachine
+        from pyvqnet.qnn.vqc import vqc_zz_feature_map, QMachine
         from pyvqnet.tensor import QTensor
         qm = QMachine(3)
-        VQC_ZZFeatureMap(q_machine=qm, input_feat=QTensor([[0.1,0.2,0.3]]))
+        vqc_zz_feature_map(q_machine=qm, input_feat=QTensor([[0.1,0.2,0.3]]))
         print(qm.states)
 
         # [[[[-0.4234843-0.0480578j -0.144067 +0.1220178j]
@@ -4372,11 +4327,11 @@ VQC_ZZFeatureMap
         #   [[ 0.0084012-0.0050071j -0.2593993-0.2717131j]
         #    [-0.1961917-0.3470543j  0.2786197+0.0732045j]]]]
 
-VQC_AllSinglesDoubles
+vqc_all_singles_doubles
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_AllSinglesDoubles(weights, q_machine: pyvqnet.qnn.vqc.QMachine, hf_state, wires, singles=None, doubles=None)
+.. py:function:: pyvqnet.qnn.vqc.vqc_all_singles_doubles(weights, q_machine: pyvqnet.qnn.vqc.QMachine, hf_state, wires, singles=None, doubles=None)
 
     在这种情况下,我们有四个单激发和双激发来保留 Hartree-Fock 态的总自旋投影。 
 
@@ -4399,12 +4354,12 @@ VQC_AllSinglesDoubles
 
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_AllSinglesDoubles, QMachine
+        from pyvqnet.qnn.vqc import vqc_all_singles_doubles, QMachine
         from pyvqnet.tensor import QTensor
         qubits = 4
         qm = QMachine(qubits)
 
-        VQC_AllSinglesDoubles(q_machine=qm, weights=QTensor([0.55, 0.11, 0.53]), 
+        vqc_all_singles_doubles(q_machine=qm, weights=QTensor([0.55, 0.11, 0.53]),
                               hf_state = QTensor([1,1,0,0]), singles=[[0, 2], [1, 3]], doubles=[[0, 1, 2, 3]], wires=[0,1,2,3])
         print(qm.states)
 
@@ -4419,15 +4374,15 @@ VQC_AllSinglesDoubles
         # <QTensor [1, 2, 2, 2, 2] DEV_CPU complex64>
 
 
-VQC_BasisRotation
+vqc_basis_rotation
 ---------------------------------------------------------------
 
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_BasisRotation(q_machine: pyvqnet.qnn.vqc.QMachine, wires, unitary_matrix: QTensor, check=False)
+.. py:function:: pyvqnet.qnn.vqc.vqc_basis_rotation(q_machine: pyvqnet.qnn.vqc.QMachine, wires, unitary_matrix: QTensor, check=False)
 
     在 ``q_machine`` 上实现一个电路,执行精确的单体基础旋转。
 
-    :class:`~.vqc.VQC_BasisRotation` 执行以下由 `arXiv:1711.04789 <https://arxiv.org/abs/1711.04789>`_\ 中给出的单粒子费米子确定的酉变换 :math:`U(u)`
+    :class:`~.vqc.vqc_basis_rotation` 执行以下由 `arXiv:1711.04789 <https://arxiv.org/abs/1711.04789>`_\ 中给出的单粒子费米子确定的酉变换 :math:`U(u)`
     
     .. math::
 
@@ -4443,7 +4398,7 @@ VQC_BasisRotation
 
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_BasisRotation, QMachine, hadamard, isingzz
+        from pyvqnet.qnn.vqc import vqc_basis_rotation, QMachine, hadamard, isingzz
         from pyvqnet.tensor import QTensor
         import numpy as np
         V = np.array([[0.73678+0.27511j, -0.5095 +0.10704j, -0.06847+0.32515j],
@@ -4459,7 +4414,7 @@ VQC_BasisRotation
         for i in range(len(umat)):
             hadamard(q_machine=qm, wires=i)
         isingzz(q_machine=qm, params=QTensor([0.55]), wires=[0,2])
-        VQC_BasisRotation(q_machine=qm, wires=wires,unitary_matrix=QTensor(umat,dtype=qm.states.dtype))
+        vqc_basis_rotation(q_machine=qm, wires=wires,unitary_matrix=QTensor(umat,dtype=qm.states.dtype))
         
         print(qm.states)
         
@@ -5063,7 +5018,6 @@ QuantumLayerAdjoint
 
         逐门伴随路径支持由如下含参逻辑门 ``RX``, ``RY``, ``RZ``, ``PhaseShift``, ``RXX``, ``RYY``, ``RZZ``, ``RZX``, ``U1``, ``U2``, ``U3`` 以及其他不含参逻辑门构成的变分线路, 也支持可以分解为上述门的门 (例如 ``CRX``, ``CRY``, ``CRZ``, ``Toffoli``, ``CSWAP``, ``qft``, ``MulticontrolledX``)。
 
-        ``pyvqnet.qnn.vqc.QuantumAdjointLayer`` 是 ``QuantumLayerAdjoint`` 的别名。
 
     Example::
 
@@ -6587,7 +6541,7 @@ TNQModule
         from pyvqnet.nn import Parameter
         pyvqnet.backends.set_backend("pyvqnet")
         from pyvqnet.qnn.vqc.tn.native import TNQModule
-        from pyvqnet.qnn.vqc.tn.native import TNQMachine, RX, RY, CNOT, PauliX, PauliZ,qmeasure,qcircuit,VQC_RotCircuit
+        from pyvqnet.qnn.vqc.tn.native import TNQMachine, RX, RY, CNOT, PauliX, PauliZ,qmeasure,qcircuit,vqc_rotation_circuit
         class QModel(TNQModule):
             def __init__(self, num_wires, dtype,batch_size=2):
                 super(QModel, self).__init__()
@@ -6610,7 +6564,7 @@ TNQModule
 
                 def build_circuit(weights, xx, nqubits,qm):
                     def Rot(weights_j, nqubits,qm):#pylint:disable=invalid-name
-                        VQC_RotCircuit(qm,nqubits,weights_j)
+                        vqc_rotation_circuit(qm,nqubits,weights_j)
 
                     def basisstate(qm,xx, nqubits):
                         for i in nqubits:
@@ -6671,7 +6625,7 @@ TNQMachine
         from pyvqnet.nn import Parameter
         pyvqnet.backends.set_backend("pyvqnet")
         from pyvqnet.qnn.vqc.tn.native import TNQModule
-        from pyvqnet.qnn.vqc.tn.native import TNQMachine, RX, RY, CNOT, PauliX, PauliZ,qmeasure,qcircuit,VQC_RotCircuit
+        from pyvqnet.qnn.vqc.tn.native import TNQMachine, RX, RY, CNOT, PauliX, PauliZ,qmeasure,qcircuit,vqc_rotation_circuit
         class QModel(TNQModule):
             def __init__(self, num_wires, dtype,batch_size=2):
                 super(QModel, self).__init__()
@@ -6694,7 +6648,7 @@ TNQMachine
 
                 def build_circuit(weights, xx, nqubits,qm):
                     def Rot(weights_j, nqubits,qm):#pylint:disable=invalid-name
-                        VQC_RotCircuit(qm,nqubits,weights_j)
+                        vqc_rotation_circuit(qm,nqubits,weights_j)
 
                     def basisstate(qm,xx, nqubits):
                         for i in nqubits:
@@ -6749,7 +6703,7 @@ TNQMachine
 I
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.native.I(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.native.I(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个I逻辑门类 。
 
@@ -6758,8 +6712,6 @@ I
         该类继承于 ``pyvqnet.qnn.vqc.tn.native.QModule`` 以及 ``pyvqnet.nn.Module``。
         该类可以作为 ``pyvqnet.nn.Module`` 的一个子模块加入 ``TNQModule`` 的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6781,7 +6733,7 @@ I
 Hadamard
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.native.Hadamard(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.native.Hadamard(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个Hadamard逻辑门类 。
 
@@ -6790,8 +6742,6 @@ Hadamard
         该类继承于 ``pyvqnet.qnn.vqc.tn.native.QModule`` 以及 ``pyvqnet.nn.Module``。
         该类可以作为 ``pyvqnet.nn.Module`` 的一个子模块加入 ``TNQModule`` 的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6813,7 +6763,7 @@ Hadamard
 T
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.native.T(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.native.T(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个T逻辑门类 。
 
@@ -6822,8 +6772,6 @@ T
         该类继承于 ``pyvqnet.qnn.vqc.tn.native.QModule`` 以及 ``pyvqnet.nn.Module``。
         该类可以作为 ``pyvqnet.nn.Module`` 的一个子模块加入 ``TNQModule`` 的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6845,7 +6793,7 @@ T
 S
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.native.S(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.native.S(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个S逻辑门类 。
 
@@ -6854,8 +6802,6 @@ S
         该类继承于 ``pyvqnet.qnn.vqc.tn.native.QModule`` 以及 ``pyvqnet.nn.Module``。
         该类可以作为 ``pyvqnet.nn.Module`` 的一个子模块加入 ``TNQModule`` 的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6877,7 +6823,7 @@ S
 PauliX
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.native.PauliX(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.native.PauliX(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个PauliX逻辑门类 。
 
@@ -6887,8 +6833,6 @@ PauliX
         该类可以作为 ``pyvqnet.nn.Module`` 的一个子模块加入 ``TNQModule`` 的模型中。
 
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6910,7 +6854,7 @@ PauliX
 PauliY
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.native.PauliY(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.native.PauliY(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个PauliY逻辑门类 。
 
@@ -6920,8 +6864,6 @@ PauliY
         该类可以作为 ``pyvqnet.nn.Module`` 的一个子模块加入 ``TNQModule`` 的模型中。
 
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6943,7 +6885,7 @@ PauliY
 PauliZ
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.native.PauliZ(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.native.PauliZ(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个PauliZ逻辑门类 。
 
@@ -6953,8 +6895,6 @@ PauliZ
         该类可以作为 ``pyvqnet.nn.Module`` 的一个子模块加入 ``TNQModule`` 的模型中。
 
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -7259,7 +7199,7 @@ U3
 CNOT
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.native.CNOT(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.native.CNOT(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个CNOT逻辑门类,也可称为CX。
 
@@ -7268,8 +7208,6 @@ CNOT
         该类继承于 ``pyvqnet.qnn.vqc.tn.native.QModule`` 以及 ``pyvqnet.nn.Module``。
         该类可以作为 ``pyvqnet.nn.Module`` 的一个子模块加入 ``TNQModule`` 的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -7290,7 +7228,7 @@ CNOT
 CY
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.native.CY(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.native.CY(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个CY逻辑门类 。
 
@@ -7299,8 +7237,6 @@ CY
         该类继承于 ``pyvqnet.qnn.vqc.tn.native.QModule`` 以及 ``pyvqnet.nn.Module``。
         该类可以作为 ``pyvqnet.nn.Module`` 的一个子模块加入 ``TNQModule`` 的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -7321,7 +7257,7 @@ CY
 CZ
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.native.CZ(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.native.CZ(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个CZ逻辑门类 。
 
@@ -7330,8 +7266,6 @@ CZ
         该类继承于 ``pyvqnet.qnn.vqc.tn.native.QModule`` 以及 ``pyvqnet.nn.Module``。
         该类可以作为 ``pyvqnet.nn.Module`` 的一个子模块加入 ``TNQModule`` 的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -7384,7 +7318,7 @@ SWAP
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
 
-.. py:class:: pyvqnet.qnn.vqc.tn.native.SWAP(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.native.SWAP(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个SWAP逻辑门类 。
 
@@ -7393,8 +7327,6 @@ SWAP
         该类继承于 ``pyvqnet.qnn.vqc.tn.native.QModule`` 以及 ``pyvqnet.nn.Module``。
         该类可以作为 ``pyvqnet.nn.Module`` 的一个子模块加入 ``TNQModule`` 的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -7415,7 +7347,7 @@ SWAP
 CSWAP
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.native.CSWAP(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.native.CSWAP(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个SWAP逻辑门类 。
 
@@ -7435,8 +7367,6 @@ CSWAP
         该类继承于 ``pyvqnet.qnn.vqc.tn.native.QModule`` 以及 ``pyvqnet.nn.Module``。
         该类可以作为 ``pyvqnet.nn.Module`` 的一个子模块加入 ``TNQModule`` 的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -7583,7 +7513,7 @@ Toffoli
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
 
-.. py:class:: pyvqnet.qnn.vqc.tn.native.Toffoli(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.native.Toffoli(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个Toffoli逻辑门类 。
 
@@ -7592,8 +7522,6 @@ Toffoli
         该类继承于 ``pyvqnet.qnn.vqc.tn.native.QModule`` 以及 ``pyvqnet.nn.Module``。
         该类可以作为 ``pyvqnet.nn.Module`` 的一个子模块加入 ``TNQModule`` 的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -8384,7 +8312,7 @@ vqc_basis_embedding
 .. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_basis_embedding(basis_state,q_machine,wires=None)
    :noindex:
 
-    将n个二进制特征编码到 ``q_machine`` 的n个量子比特的基态。该函数别名 `VQC_BasisEmbedding` 。
+    将n个二进制特征编码到 ``q_machine`` 的n个量子比特的基态。
 
     例如, 对于 ``basis_state=([0, 1, 1])``, 在量子系统下其基态为 :math:`|011 \rangle`。
 
@@ -8413,7 +8341,6 @@ vqc_angle_embedding
    :noindex:
 
     将 :math:`N` 特征编码到 :math:`n` 量子比特的旋转角度中, 其中 :math:`N \leq n`。
-    该函数别名 `VQC_AngleEmbedding` 。
 
     旋转可以选择为 : 'X' , 'Y' , 'Z', 如 ``rotation`` 的参数定义为:
 
@@ -8451,7 +8378,7 @@ vqc_amplitude_embedding
 
 .. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_amplitude_embedding(input_feature, q_machine)
 
-    将 :math:`2^n` 特征编码为 :math:`n` 量子比特的振幅向量。该函数别名 `VQC_AmplitudeEmbedding` 。
+    将 :math:`2^n` 特征编码为 :math:`n` 量子比特的振幅向量。
 
     :param input_feature: 表示参数的numpy数组。
     :param q_machine: 量子虚拟机设备。
@@ -8474,7 +8401,7 @@ vqc_iqp_embedding
 .. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_iqp_embedding(input_feat, q_machine: pyvqnet.qnn.vqc.tn.native.TNQMachine, rep: int = 1)
    :noindex:
 
-    使用IQP线路的对角门将 :math:`n` 特征编码为 :math:`n` 量子比特。该函数别名:  ``VQC_IQPEmbedding`` 。
+    使用IQP线路的对角门将 :math:`n` 特征编码为 :math:`n` 量子比特。
 
     编码是由 `Havlicek et al. (2018) <https://arxiv.org/pdf/1804.11326.pdf>`_ 提出。
 
@@ -8497,13 +8424,13 @@ vqc_iqp_embedding
 
 
 
-vqc_rotcircuit
+vqc_rotation_circuit
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_rotcircuit(q_machine, wire, params)
+.. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_rotation_circuit(q_machine, wire, params)
    :noindex:
 
-    任意单量子比特旋转的量子逻辑门组合。该函数别名:  ``VQC_RotCircuit`` 。
+    任意单量子比特旋转的量子逻辑门组合。
 
     .. math::
 
@@ -8522,21 +8449,21 @@ vqc_rotcircuit
 
         import pyvqnet
         pyvqnet.backends.set_backend("pyvqnet")
-        from pyvqnet.qnn.vqc.tn.native import vqc_rotcircuit, TNQMachine
+        from pyvqnet.qnn.vqc.tn.native import vqc_rotation_circuit, TNQMachine
         from pyvqnet.tensor import QTensor
         qm  = TNQMachine(3)
-        vqc_rotcircuit(q_machine=qm, wire=[1],params=QTensor([2.0,1.5,2.1]))
+        vqc_rotation_circuit(q_machine=qm, wire=[1],params=QTensor([2.0,1.5,2.1]))
         print(qm.get_states())
 
 
-vqc_crot_circuit
+vqc_controlled_rotation_circuit
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 
-.. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_crot_circuit(para,control_wire,rot_wire,q_machine)
+.. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_controlled_rotation_circuit(para,control_wire,rot_wire,q_machine)
    :noindex:
 
-	受控Rot单量子比特旋转的量子逻辑门组合。该函数别名:  ``VQC_CRotCircuit`` 。
+	受控Rot单量子比特旋转的量子逻辑门组合。
 
     .. math:: CR(\phi, \theta, \omega) = \begin{bmatrix}
             1 & 0 & 0 & 0 \\
@@ -8556,10 +8483,10 @@ vqc_crot_circuit
         import pyvqnet
         pyvqnet.backends.set_backend("pyvqnet")
         from pyvqnet.tensor import QTensor
-        from pyvqnet.qnn.vqc.tn.native import vqc_crot_circuit,TNQMachine, MeasureAll
+        from pyvqnet.qnn.vqc.tn.native import vqc_controlled_rotation_circuit,TNQMachine, MeasureAll
         p = QTensor([2, 3, 4.0])
         qm = TNQMachine(2)
-        vqc_crot_circuit(p, 0, 1, qm)
+        vqc_controlled_rotation_circuit(p, 0, 1, qm)
         m = MeasureAll(obs={"Z0": 1})
         exp = m(q_machine=qm)
         print(exp)
@@ -8574,7 +8501,7 @@ vqc_controlled_hadamard
 .. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_controlled_hadamard(wires, q_machine)
    :noindex:
 
-    受控Hadamard逻辑门量子线路。该函数别名:  ``VQC_Controlled_Hadamard`` 。
+    受控Hadamard逻辑门量子线路。
 
     .. math:: CH = \begin{bmatrix}
             1 & 0 & 0 & 0 \\
@@ -8610,7 +8537,7 @@ vqc_ccz
 .. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_ccz(wires, q_machine)
    :noindex:
 
-    受控-受控-Z (controlled-controlled-Z) 逻辑门。该函数别名:  ``VQC_CCZ`` 。
+    受控-受控-Z (controlled-controlled-Z) 逻辑门。
 
     .. math::
 
@@ -8660,7 +8587,6 @@ vqc_fermionic_single_excitation
         \hat{U}_{pr}(\theta) = \mathrm{exp} \{ \theta_{pr} (\hat{c}_p^\dagger \hat{c}_r
         -\mathrm{H.c.}) \},
 
-    该函数别名:  ``VQC_FermionicSingleExcitation`` 。
 
     :param weight:  量子比特p上的参数, 只有一个元素.
     :param wires: 表示区间[r, p]中的量子比特索引子集。最小长度必须为2。第一索引值被解释为r,最后一个索引值被解释为p。
@@ -8716,7 +8642,6 @@ vqc_fermionic_double_excitation
         \hat{Y}_s \hat{X}_r \hat{Y}_q \hat{Y}_p +\\ \hat{X}_s \hat{Y}_r \hat{Y}_q \hat{Y}_p +
         \hat{X}_s \hat{X}_r \hat{X}_q \hat{Y}_p - \mathrm{H.c.}  ) \Big\}
 
-    该函数别名:  ``VQC_FermionicDoubleExcitation`` 。
 
     :param weight: 可变参数
     :param wires1: 代表的量子比特的索引列表区间 [s, r] 中占据量子比特的子集。第一个索引被解释为 s,最后一索引被解释为 r。 CNOT 门对中间的索引进行操作,以计算一组量子位的奇偶性。
@@ -8765,7 +8690,6 @@ vqc_uccsd
     分别为空分子轨道。(更多细节见
     `arXiv:1805.04340 <https://arxiv.org/abs/1805.04340>`_):
 
-    该函数别名:  ``VQC_UCCSD`` 。
 
     :param weights: 包含参数的大小 ``(len(s_wires)+ len(d_wires))`` 张量
         :math:`\theta_{pr}` 和 :math:`\theta_{pqrs}` 输入 Z 旋转
@@ -8804,10 +8728,10 @@ vqc_uccsd
         # <QTensor [1] DEV_CPU float32>
 
 
-vqc_zfeaturemap
+vqc_z_feature_map
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_zfeaturemap(input_feat, q_machine: pyvqnet.qnn.vqc.tn.native.TNQMachine, data_map_func=None, rep: int = 2)
+.. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_z_feature_map(input_feat, q_machine: pyvqnet.qnn.vqc.tn.native.TNQMachine, data_map_func=None, rep: int = 2)
    :noindex:
 
     一阶泡利 Z 演化电路。
@@ -8835,19 +8759,19 @@ vqc_zfeaturemap
 
         import pyvqnet
         pyvqnet.backends.set_backend("pyvqnet")
-        from pyvqnet.qnn.vqc.tn.native import vqc_zfeaturemap, TNQMachine, hadamard
+        from pyvqnet.qnn.vqc.tn.native import vqc_z_feature_map, TNQMachine, hadamard
         from pyvqnet.tensor import QTensor
         qm = TNQMachine(3)
         for i in range(3):
             hadamard(q_machine=qm, wires=[i])
-        vqc_zfeaturemap(input_feat=QTensor([[0.1,0.2,0.3]]),q_machine = qm)
+        vqc_z_feature_map(input_feat=QTensor([[0.1,0.2,0.3]]),q_machine = qm)
         print(qm.get_states())
  
 
-vqc_zzfeaturemap
+vqc_zz_feature_map
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_zzfeaturemap(input_feat, q_machine: pyvqnet.qnn.vqc.tn.native.TNQMachine, data_map_func=None, entanglement: Union[str, List[List[int]],Callable[[int], List[int]]] = "full",rep: int = 2)
+.. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_zz_feature_map(input_feat, q_machine: pyvqnet.qnn.vqc.tn.native.TNQMachine, data_map_func=None, entanglement: Union[str, List[List[int]],Callable[[int], List[int]]] = "full",rep: int = 2)
    :noindex:
 
     二阶 Pauli-Z 演化电路。
@@ -8882,18 +8806,18 @@ vqc_zzfeaturemap
 
         import pyvqnet
         pyvqnet.backends.set_backend("pyvqnet")
-        from pyvqnet.qnn.vqc.tn.native import vqc_zzfeaturemap, TNQMachine
+        from pyvqnet.qnn.vqc.tn.native import vqc_zz_feature_map, TNQMachine
         from pyvqnet.tensor import QTensor
 
         qm = TNQMachine(3)
-        vqc_zzfeaturemap(q_machine=qm, input_feat=QTensor([[0.1,0.2,0.3]]))
+        vqc_zz_feature_map(q_machine=qm, input_feat=QTensor([[0.1,0.2,0.3]]))
         print(qm.get_states())
 
 
-vqc_allsinglesdoubles
+vqc_all_singles_doubles
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_allsinglesdoubles(weights, q_machine: pyvqnet.qnn.vqc.tn.native.TNQMachine, hf_state, wires, singles=None, doubles=None)
+.. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_all_singles_doubles(weights, q_machine: pyvqnet.qnn.vqc.tn.native.TNQMachine, hf_state, wires, singles=None, doubles=None)
    :noindex:
 
     在这种情况下,我们有四个单激发和双激发来保留 Hartree-Fock 态的总自旋投影。
@@ -8919,20 +8843,20 @@ vqc_allsinglesdoubles
 
         import pyvqnet
         pyvqnet.backends.set_backend("pyvqnet")
-        from pyvqnet.qnn.vqc.tn.native import vqc_allsinglesdoubles, TNQMachine
+        from pyvqnet.qnn.vqc.tn.native import vqc_all_singles_doubles, TNQMachine
 
         from pyvqnet.tensor import QTensor
         qubits = 4
         qm = TNQMachine(qubits)
 
-        vqc_allsinglesdoubles(q_machine=qm, weights=QTensor([0.55, 0.11, 0.53]), 
+        vqc_all_singles_doubles(q_machine=qm, weights=QTensor([0.55, 0.11, 0.53]),
                               hf_state = QTensor([1,1,0,0]), singles=[[0, 2], [1, 3]], doubles=[[0, 1, 2, 3]], wires=[0,1,2,3])
         print(qm.get_states())
 
-vqc_basisrotation
+vqc_basis_rotation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_basisrotation(q_machine: pyvqnet.qnn.vqc.tn.native.TNQMachine, wires, unitary_matrix: QTensor, check=False)
+.. py:function:: pyvqnet.qnn.vqc.tn.native.vqc_basis_rotation(q_machine: pyvqnet.qnn.vqc.tn.native.TNQMachine, wires, unitary_matrix: QTensor, check=False)
    :noindex:
 
     实现一个电路,提供可用于执行精确的单体基础旋转的整体。线路来自于 `arXiv:1711.04789 <https://arxiv.org/abs/1711.04789>`_\ 中给出的单粒子费米子确定的酉变换 :math:`U(u)`
@@ -8954,7 +8878,7 @@ vqc_basisrotation
         import pyvqnet
 
         pyvqnet.backends.set_backend("pyvqnet")
-        from pyvqnet.qnn.vqc.tn.native import vqc_basisrotation, TNQMachine
+        from pyvqnet.qnn.vqc.tn.native import vqc_basis_rotation, TNQMachine
         from pyvqnet.tensor import QTensor
         import numpy as np
 
@@ -8968,7 +8892,7 @@ vqc_basisrotation
 
         qm = TNQMachine(len(umat))
 
-        vqc_basisrotation(q_machine=qm,
+        vqc_basis_rotation(q_machine=qm,
                         wires=wires,
                         unitary_matrix=QTensor(umat, dtype=qm.dtype))
 
@@ -9667,7 +9591,7 @@ get_noise_model
 QMachine
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.dm.native.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
+.. py:class:: pyvqnet.qnn.vqc.dm.native.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False, states_dtype=None)
 
     精确密度矩阵模拟器，``pyvqnet.qnn.vqc.dm.native.DensityMatrixQMachine`` 是它的别名。``states`` 是形状为 ``[batch, 2**num_wires, 2**num_wires]`` 的密度矩阵；与态矢模拟器一样，``batch`` 维用于批量数据，每个样本可以有自己的角度。
 
@@ -9678,6 +9602,7 @@ QMachine
     :param num_wires: 量子比特数。
     :param dtype: 计算数据类型，``pyvqnet.kcomplex64`` （默认值）或 ``pyvqnet.kcomplex128``，对应的参数精度分别是 ``pyvqnet.kfloat32`` 与 ``pyvqnet.kfloat64``。
     :param save_ir: 是否保存 OriginIR，默认值 False。密度矩阵线路逐门执行，只生成 ``QINIT``/``CREG`` 头。
+    :param states_dtype: 可选的态矢/密度矩阵存储数据类型；传入 ``pyvqnet.kcomplex32`` 或 ``torch.complex32`` 时用 fp16 存储，默认 ``None`` 保持计算数据类型。
     :return: 精确密度矩阵模拟器。
 
     该模拟器上的其他接口：

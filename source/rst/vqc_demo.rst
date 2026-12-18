@@ -31,7 +31,7 @@ Circuit-centric quantum classifiers算法示例
     from pyvqnet.optim import sgd
     from pyvqnet.tensor.tensor import QTensor
     from pyvqnet.dtype import kfloat32,kint64
-    from pyvqnet.qnn.vqc import QMachine, RX, RY, CNOT, PauliX, qmatrix, PauliZ,qmeasure,qcircuit,VQC_RotCircuit
+    from pyvqnet.qnn.vqc import QMachine, RX, RY, CNOT, PauliX, qmatrix, PauliZ,qmeasure,qcircuit,vqc_rotation_circuit
     from pyvqnet.tensor import QTensor, tensor
     import pyvqnet
     from pyvqnet.nn import Parameter
@@ -61,7 +61,7 @@ Circuit-centric quantum classifiers算法示例
 
             def build_circuit(weights, xx, nqubits,qm):
                 def Rot(weights_j, nqubits,qm):
-                    VQC_RotCircuit(qm,nqubits,weights_j)
+                    vqc_rotation_circuit(qm,nqubits,weights_j)
 
                 def basisstate(qm,xx, nqubits):
                     for i in nqubits:
@@ -425,7 +425,7 @@ Circuit-centric quantum classifiers算法示例
     from pyvqnet.dtype import *
 
     from pyvqnet.tensor.tensor import QTensor
-    from pyvqnet.qnn.vqc import PauliZ, VQC_ZZFeatureMap,PauliX,PauliY,hadamard,crz,rz
+    from pyvqnet.qnn.vqc import PauliZ, vqc_zz_feature_map,PauliX,PauliY,hadamard,crz,rz
     from pyvqnet.qnn.vqc import QMachine
     from pyvqnet.qnn.vqc import MeasureAll
     from pyvqnet import tensor
@@ -514,7 +514,7 @@ Circuit-centric quantum classifiers算法示例
 
             def proj_feature_map(x):
                 qm = QMachine(N, dtype=kcomplex128)
-                VQC_ZZFeatureMap(x, qm, data_map_func=custom_data_map_func, entanglement="linear")
+                vqc_zz_feature_map(x, qm, data_map_func=custom_data_map_func, entanglement="linear")
 
                 return (
                     [MeasureAll(obs={f"X{i}":1})(qm) for i in range(N)]
@@ -656,7 +656,7 @@ Circuit-centric quantum classifiers算法示例
     from sklearn import datasets
     import seaborn as sns
 
-    from pyvqnet.qnn.vqc import isingxx,isingyy,isingzz,u3,cnot,VQC_AmplitudeEmbedding,rxx,ryy,rzz,rzx
+    from pyvqnet.qnn.vqc import isingxx,isingyy,isingzz,u3,cnot,vqc_amplitude_embedding,rxx,ryy,rzz,rzx
     from pyvqnet.qnn.vqc import QMachine
     from pyvqnet.qnn.vqc.common import probs
     from pyvqnet.nn import Module, Parameter
@@ -736,7 +736,7 @@ Circuit-centric quantum classifiers算法示例
         layers = weights.shape[1]
         wires = list(range(num_wires))
 
-        VQC_AmplitudeEmbedding(input_feature = features, q_machine=qm)
+        vqc_amplitude_embedding(input_feature = features, q_machine=qm)
 
         # adds convolutional and pooling layers
         for j in range(layers):
@@ -1045,12 +1045,12 @@ Circuit-centric quantum classifiers算法示例
         def forward(self, x):
 
             start_time_forward = time.time()
-            x = F.ReLu()(self.conv1(x))
+            x = F.ReLU()(self.conv1(x))
             x = self.maxpool1(x)
-            x = F.ReLu()(self.conv2(x))
+            x = F.ReLU()(self.conv2(x))
             x = self.maxpool2(x)
             x = tensor.flatten(x, 1)
-            x = F.ReLu()(self.fc1(x))
+            x = F.ReLU()(self.fc1(x))
             x = self.fc2(x)
             x = self.hybird(x)
             x = self.fc3(x)
@@ -1708,14 +1708,14 @@ Circuit-centric quantum classifiers算法示例
                                 kernel_size=(3, 3),
                                 stride=(1, 1),
                                 padding="valid")
-            self.relu1 = F.ReLu()
+            self.relu1 = F.ReLU()
 
             self.conv2 = Conv2D(input_channels=16,
                                 output_channels=32,
                                 kernel_size=(3, 3),
                                 stride=(1, 1),
                                 padding="valid")
-            self.relu2 = F.ReLu()
+            self.relu2 = F.ReLU()
             self.maxpool2 = MaxPool2D([2, 2], [2, 2], padding="valid")
 
             self.conv3 = Conv2D(input_channels=32,
@@ -1723,7 +1723,7 @@ Circuit-centric quantum classifiers算法示例
                                 kernel_size=(3, 3),
                                 stride=(1, 1),
                                 padding="valid")
-            self.relu3 = F.ReLu()
+            self.relu3 = F.ReLU()
 
             self.conv4 = Conv2D(input_channels=64,
                                 output_channels=128,
@@ -1731,7 +1731,7 @@ Circuit-centric quantum classifiers算法示例
                                 stride=(1, 1),
                                 padding="valid")
 
-            self.relu4 = F.ReLu()
+            self.relu4 = F.ReLU()
             self.maxpool4 = MaxPool2D([2, 2], [2, 2], padding="valid")
 
             self.fc1 = Linear(input_channels=128 * 4 * 4, output_channels=1024)
@@ -1749,9 +1749,9 @@ Circuit-centric quantum classifiers算法示例
             x = self.maxpool4(self.relu4(self.conv4(x)))
 
             x = tensor.flatten(x, 1)
-            x = F.ReLu()(self.fc1(x))
+            x = F.ReLU()(self.fc1(x))
 
-            x = F.ReLu()(self.fc2(x))
+            x = F.ReLU()(self.fc2(x))
 
             x = self.fc3(x)
 

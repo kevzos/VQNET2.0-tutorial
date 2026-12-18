@@ -867,29 +867,29 @@ PipelineParallelTrainingWrapper
                 super(Model, self).__init__()
                 self.features = Sequential(
                 Conv2D(input_channels=3, output_channels=8, kernel_size=(3, 3), stride=(1, 1), padding='same'),
-                F.ReLu(),
+                F.ReLU(),
                 MaxPool2D([2, 2], [2, 2]),
 
                 Conv2D(input_channels=8, output_channels=16, kernel_size=(3, 3), stride=(1, 1), padding='same'),
-                F.ReLu(),
+                F.ReLU(),
                 MaxPool2D([2, 2], [2, 2]),
 
                 Conv2D(input_channels=16, output_channels=32, kernel_size=(3, 3), stride=(1, 1), padding='same'),
-                F.ReLu(),
+                F.ReLU(),
 
                 Conv2D(input_channels=32, output_channels=64, kernel_size=(3, 3), stride=(1, 1), padding='same'),
-                F.ReLu(),
+                F.ReLU(),
 
                 Conv2D(input_channels=64, output_channels=64, kernel_size=(3, 3), stride=(1, 1), padding='same'),
-                F.ReLu(),
+                F.ReLU(),
                 MaxPool2D([3, 3], [2, 2]),)
 
                 self.cls = Sequential(
                 Linear(64 * 27 * 27, 512),
-                F.ReLu(),
+                F.ReLU(),
 
                 Linear(512, 256),
-                F.ReLu(),
+                F.ReLU(),
                 Linear(256, 10) )
 
             def forward(self, x):
@@ -938,9 +938,9 @@ PipelineParallelTrainingWrapper
             all_loss = w.loss_dict
 
 
-ZeroModelInitial
+initialize_zero_model
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-.. py:class:: pyvqnet.distributed.ZeroModelInitial(args=None, model=None, optimizer=None)
+.. py:function:: pyvqnet.distributed.initialize_zero_model(args=None, model=None, optimizer=None)
     
     Zero1 API 接口, 目前仅用于 Linux 平台下基于 GPU 并行计算。
 
@@ -1028,7 +1028,7 @@ ZeroModelInitial
 
         local_rank = pyvqnet.distributed.get_rank()
 
-        from pyvqnet.distributed import ZeroModelInitial
+        from pyvqnet.distributed import initialize_zero_model
 
         class MNISTClassifier(nn.Module):
             
@@ -1039,7 +1039,7 @@ ZeroModelInitial
                 self.fc3 = nn.Linear(256, 128)
                 self.fc4 = nn.Linear(128, 64)
                 self.fc5 = nn.Linear(64, 10)
-                self.ac = nn.ReLu()
+                self.ac = nn.ReLU()
                 
             def forward(self, x:pyvqnet.QTensor):
                 
@@ -1077,7 +1077,7 @@ ZeroModelInitial
             }
 
         os.environ["LOCAL_RANK"] = str(get_local_rank())
-        model = ZeroModelInitial(args=args_, model=model, optimizer=optimizer) 
+        model = initialize_zero_model(args=args_, model=model, optimizer=optimizer)
 
         def compute_acc(outputs, labels, correct, total):
             predicted = pyvqnet.tensor.argmax(outputs, dim=1, keepdim=True)
@@ -1229,7 +1229,7 @@ ColumnParallelLinear
                 self.fc3 = RowParallelLinear(256, 128, tp_comm = Comm_OP)
                 self.fc4 = ColumnParallelLinear(128, 64, tp_comm = Comm_OP)
                 self.fc5 = RowParallelLinear(64, 10, tp_comm = Comm_OP)  
-                self.ac = nn.ReLu()
+                self.ac = nn.ReLU()
                 
             def forward(self, x:pyvqnet.QTensor):
                 
@@ -1403,7 +1403,7 @@ RowParallelLinear
                 self.fc3 = RowParallelLinear(256, 128, tp_comm = Comm_OP)
                 self.fc4 = ColumnParallelLinear(128, 64, tp_comm = Comm_OP)
                 self.fc5 = RowParallelLinear(64, 10, tp_comm = Comm_OP)  
-                self.ac = nn.ReLu()
+                self.ac = nn.ReLU()
                 
                 
             def forward(self, x:pyvqnet.QTensor):
@@ -1481,12 +1481,13 @@ RowParallelLinear
 DistributedQMachine
 ===========================
 
-.. py:class:: pyvqnet.distributed.qubits_reorder.DistributedQMachine(num_wires, dtype=kcomplex64)
+.. py:class:: pyvqnet.distributed.qubits_reorder.DistributedQMachine(num_wires, dtype=kcomplex64, states_dtype=None)
 
     用于比特并行中的变分量子计算的模拟类，包含每个节点包含的部分比特上的量子态。通过MPI,每个节点都申请一个该类，进行分布式的量子变分线路模拟，N的值必须等于2的分布式并行的比特个数 `global_qubit` 的幂次方，可通过 `set_qr_config` 进行配置。
 
     :param num_wires: 完整量子线路的比特的数量。
     :param dtype: 计算数据的数据类型。默认是 pyvqnet.kcomplex64，对应的参数精度是 pyvqnet.kfloat32。
+    :param states_dtype: 可选的态矢存储数据类型；传入 ``pyvqnet.kcomplex32`` 或 ``torch.complex32`` 时用 fp16 存储态矢，默认 ``None`` 保持计算数据类型。
 
     .. note::
 

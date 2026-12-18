@@ -108,7 +108,7 @@ Module
                 super(Model, self).__init__()
                 self.conv1 = pyvqnet.nn.Conv2d(1, 20, (5, 5))
                 self.conv2 = pyvqnet.nn.Conv2d(20, 20, (5, 5))
-                self.act = pyvqnet.nn.ReLu()
+                self.act = pyvqnet.nn.ReLU()
 
             def forward(self, x):
                 x = self.act(self.conv1(x))
@@ -135,7 +135,7 @@ Module
                 super(Model, self).__init__()
                 self.conv1 = pyvqnet.nn.Conv2d(1, 20, (5, 5))
                 self.conv2 = pyvqnet.nn.Conv2d(20, 20, (5, 5))
-                self.act = pyvqnet.nn.ReLu()
+                self.act = pyvqnet.nn.ReLU()
 
             def forward(self, x):
                 x = self.act(self.conv1(x))
@@ -150,7 +150,7 @@ Module
         y = model(x)
         print(y.shape)
 
-        # ['Model', 'Conv2D', 'Conv2D', 'ReLu']
+        # ['Model', 'Conv2D', 'Conv2D', 'ReLU']
         # ['conv1.weights', 'conv1.bias', 'conv2.weights', 'conv2.bias']
         # [1, 20, 16, 16]
 
@@ -390,7 +390,7 @@ ModuleList
 
         from pyvqnet.tensor import *
         from pyvqnet.nn import Module,Linear,ModuleList
-        from pyvqnet.qnn.pq3 import ProbsMeasure,QuantumLayer
+        from pyvqnet.qnn.pq3 import probs_measure,QuantumLayer
         import pyqpanda3.core as pq
         def pqctest (input,param):
             num_of_qubits = 4
@@ -425,7 +425,7 @@ ModuleList
             prog = pq.QProg()
             prog << circuit
 
-            rlt_prob = ProbsMeasure(m_machine,prog,[0,2])
+            rlt_prob = probs_measure(m_machine,prog,[0,2])
             return rlt_prob
 
 
@@ -492,9 +492,9 @@ Sequential
         # 使用Sequential创建一个小模型
         model = nn.Sequential(
                   nn.Conv2D(1,20,(5, 5)),
-                  nn.ReLu(),
+                  nn.ReLU(),
                   nn.Conv2D(20,64,(5, 5)),
-                  nn.ReLu()
+                  nn.ReLU()
                 )
         print(model.state_dict().keys())
 
@@ -502,9 +502,9 @@ Sequential
                 
         model = nn.Sequential(OrderedDict([
                   ('conv1', nn.Conv2D(1,20,(5, 5))),
-                  ('relu1', nn.ReLu()),
+                  ('relu1', nn.ReLU()),
                   ('conv2', nn.Conv2D(20,64,(5, 5))),
-                  ('relu2', nn.ReLu())
+                  ('relu2', nn.ReLU())
                 ]))
         print(model.state_dict().keys())
 
@@ -1484,10 +1484,10 @@ DropPath
 
 
 
-Pixel_Shuffle 
+PixelShuffle
 =================================
 
-.. py:class:: pyvqnet.nn.Pixel_Shuffle(upscale_factors, name="")
+.. py:class:: pyvqnet.nn.PixelShuffle(upscale_factors, name="")
 
     重新排列形状为:(*, C * r^2, H, W)  的张量
     到形状为 (*, C, H * r, W * r) 的张量,其中 r 是尺度变换因子。
@@ -1496,13 +1496,13 @@ Pixel_Shuffle
     :param name: 这个模块的名字, 默认为""。
 
     :return:
-            Pixel_Shuffle 模块
+            PixelShuffle 模块
 
     Example::
 
-        from pyvqnet.nn import Pixel_Shuffle
+        from pyvqnet.nn import PixelShuffle
         from pyvqnet.tensor import tensor
-        ps = Pixel_Shuffle(3)
+        ps = PixelShuffle(3)
         inx = tensor.ones([5,2,3,18,4,4])
         inx.requires_grad=  True
         y = ps(inx)
@@ -1514,7 +1514,7 @@ Pixel_Unshuffle
 
 .. py:class:: pyvqnet.nn.Pixel_Unshuffle(downscale_factors, name="")
 
-    通过重新排列元素来反转 Pixel_Shuffle 操作. 将 (*, C, H * r, W * r) 形状的张量变化为 (*, C * r^2, H, W) ,其中 r 是缩小因子。
+    通过重新排列元素来反转 PixelShuffle 操作. 将 (*, C, H * r, W * r) 形状的张量变化为 (*, C * r^2, H, W) ,其中 r 是缩小因子。
 
     :param downscale_factors: 增加尺度变换的因子
     :param name: 这个模块的名字, 默认为""。
@@ -1717,10 +1717,10 @@ LSTM
         # ...
         # <QTensor [4, 3, 6] DEV_CPU float32>
 
-Dynamic_GRU
+DynamicGRU
 =================================
 
-.. py:class:: pyvqnet.nn.Dynamic_GRU(input_size,hidden_size, num_layers=1, batch_first=True, use_bias=True, bidirectional=False, dtype=None, name: str = "")
+.. py:class:: pyvqnet.nn.DynamicGRU(input_size,hidden_size, num_layers=1, batch_first=True, use_bias=True, bidirectional=False, dtype=None, name: str = "")
 
     将多层门控循环单元 (GRU) RNN 应用于动态长度输入序列。
 
@@ -1729,7 +1729,7 @@ Dynamic_GRU
     ``tensor.PackedSequence`` 类可以构造为
     连续调用下一个函数: ``pad_sequence`` 、 ``pack_pad_sequence``。
 
-    Dynamic_GRU 的第一个输出也是一个 ``tensor.PackedSequence`` 类,
+    DynamicGRU 的第一个输出也是一个 ``tensor.PackedSequence`` 类,
     可以使用 ``tensor.pad_packed_sequence`` 将其解压缩为普通 QTensor。
 
     对于输入序列中的每个元素,每一层计算以下公式:
@@ -1750,14 +1750,14 @@ Dynamic_GRU
     :param bidirectional: 如果为真,则成为双向 GRU。 默认值:False。
     :param name: 这个模块的名字, 默认为""。
 
-    :return: 一个 Dynamic_GRU 类
+    :return: 一个 DynamicGRU 类
 
     输入的数据类型必须与权重的数据类型相同,否则抛出 ``ValueError``。初始隐藏状态 ``h0`` 的形状为
     [num_layers * num_directions, batch_size, hidden_size],数据类型必须与权重相同,否则抛出 ``RuntimeError``。
 
     Example::
 
-        from pyvqnet.nn import Dynamic_GRU
+        from pyvqnet.nn import DynamicGRU
         from pyvqnet.tensor import tensor
         from pyvqnet.utils import set_random_seed
         set_random_seed(42)
@@ -1766,7 +1766,7 @@ Dynamic_GRU
         batch_size =3
         hidden_size = 2
         ml = 2
-        rnn2 = Dynamic_GRU(input_size,
+        rnn2 = DynamicGRU(input_size,
                         hidden_size=2,
                         num_layers=2,
                         batch_first=False,
@@ -1802,10 +1802,10 @@ Dynamic_GRU
         # <QTensor [4, 3, 4] DEV_CPU float32>
         # [4 1 2]
 
-Dynamic_RNN 
+DynamicRNN
 =================================
 
-.. py:class:: pyvqnet.nn.Dynamic_RNN(input_size, hidden_size, num_layers=1, nonlinearity='tanh', batch_first=True, use_bias=True, bidirectional=False, dtype=None, name: str = "")
+.. py:class:: pyvqnet.nn.DynamicRNN(input_size, hidden_size, num_layers=1, nonlinearity='tanh', batch_first=True, use_bias=True, bidirectional=False, dtype=None, name: str = "")
 
     将循环神经网络 RNN 应用于动态长度输入序列。
 
@@ -1814,7 +1814,7 @@ Dynamic_RNN
     ``tensor.PackedSequence`` 类可以构造为
     连续调用下一个函数: ``pad_sequence`` 、 ``pack_pad_sequence``。
 
-    Dynamic_RNN 的第一个输出也是一个 ``tensor.PackedSequence`` 类,
+    DynamicRNN 的第一个输出也是一个 ``tensor.PackedSequence`` 类,
     可以使用 ``tensor.pad_packed_sequence`` 将其解压缩为普通 QTensor。
 
     循环神经网络(RNN)模块,使用 :math:`\tanh` 或 :math:`\text{ReLU}` 作为激活函数。支持双向,多层配置。
@@ -1835,14 +1835,14 @@ Dynamic_RNN
     :param bidirectional: 如果为 True,变为双向RNN,默认: False。
     :param name: 这个模块的名字, 默认为""。
 
-    :return: Dynamic_RNN 实例
+    :return: DynamicRNN 实例
 
     输入的数据类型必须与权重的数据类型相同,否则抛出 ``ValueError``。初始隐藏状态 ``h0`` 的形状为
     [num_layers * num_directions, batch_size, hidden_size],数据类型必须与权重相同,否则抛出 ``RuntimeError``。
 
     Example::
 
-        from pyvqnet.nn import Dynamic_RNN
+        from pyvqnet.nn import DynamicRNN
         from pyvqnet.tensor import tensor
         from pyvqnet.utils import set_random_seed
         set_random_seed(42)
@@ -1851,7 +1851,7 @@ Dynamic_RNN
         batch_size =3
         hidden_size = 2
         ml = 2
-        rnn2 = Dynamic_RNN(input_size,
+        rnn2 = DynamicRNN(input_size,
                         hidden_size=2,
                         num_layers=2,
                         batch_first=False,
@@ -1888,10 +1888,10 @@ Dynamic_RNN
         # <QTensor [4, 3, 4] DEV_CPU float32>
         # [4 1 2]
 
-Dynamic_LSTM
+DynamicLSTM
 =================================
 
-.. py:class:: pyvqnet.nn.Dynamic_LSTM(input_size, hidden_size, num_layers=1, batch_first=True, use_bias=True, bidirectional=False, dtype=None, name: str = "")
+.. py:class:: pyvqnet.nn.DynamicLSTM(input_size, hidden_size, num_layers=1, batch_first=True, use_bias=True, bidirectional=False, dtype=None, name: str = "")
 
     将长短期记忆(LSTM) RNN 应用于动态长度输入序列。
 
@@ -1900,7 +1900,7 @@ Dynamic_LSTM
     ``tensor.PackedSequence`` 类可以构造为
     连续调用下一个函数: ``pad_sequence`` 、 ``pack_pad_sequence``。
 
-    Dynamic_LSTM 的第一个输出也是一个 ``tensor.PackedSequence`` 类,
+    DynamicLSTM 的第一个输出也是一个 ``tensor.PackedSequence`` 类,
     可以使用 ``tensor.pad_packed_sequence`` 将其解压缩为普通 QTensor。
 
     单层单向LSTM计算公式如下:
@@ -1924,14 +1924,14 @@ Dynamic_LSTM
     :param bidirectional: 如果为 True,变为双向LSTM, 默认: False。
     :param name: 这个模块的名字, 默认为""。
 
-    :return: Dynamic_LSTM 类
+    :return: DynamicLSTM 类
 
     输入的数据类型必须与权重的数据类型相同,否则抛出 ``ValueError``。初始隐藏状态 ``h0`` 和单元状态 ``c0`` 的形状为
     [num_layers * num_directions, batch_size, hidden_size],数据类型必须与权重相同,否则抛出 ``RuntimeError``。
 
     Example::
 
-        from pyvqnet.nn import Dynamic_LSTM
+        from pyvqnet.nn import DynamicLSTM
         from pyvqnet.tensor import tensor
         from pyvqnet.utils import set_random_seed
 
@@ -1941,7 +1941,7 @@ Dynamic_LSTM
         ml = 2
         seq_len = [3, 4, 1]
         batch_size = 3
-        rnn2 = Dynamic_LSTM(input_size,
+        rnn2 = DynamicLSTM(input_size,
                             hidden_size=hidden_size,
                             num_layers=ml,
                             batch_first=False,
@@ -2411,10 +2411,10 @@ SoftmaxCrossEntropy
         # 3.7852478
         # <QTensor [] DEV_CPU float32>
 
-NLL_Loss
+NLLLoss
 =================================
 
-.. py:class:: pyvqnet.nn.NLL_Loss(name="")
+.. py:class:: pyvqnet.nn.NLLLoss(name="")
 
     平均负对数似然损失。 对C个类别的分类问题很有用。
 
@@ -2427,7 +2427,7 @@ NLL_Loss
             \sum_{n=1}^N \frac{1}{N}x_{n,y_n} \quad
 
     :param name: 这个模块的名字, 默认为""。
-    :return: 一个NLL_Loss损失函数实例
+    :return: 一个NLLLoss损失函数实例
 
     误差前向计算函数的所需参数:
 
@@ -2437,13 +2437,13 @@ NLL_Loss
 
     .. note::
 
-            请注意,跟 PyTorch 等框架不同的是,NLL_Loss函数的前向函数中,第一个参数为目标值,第二个参数为预测值。
+            请注意,跟 PyTorch 等框架不同的是,NLLLoss函数的前向函数中,第一个参数为目标值,第二个参数为预测值。
 
     Example::
 
         from pyvqnet.tensor import QTensor
         from pyvqnet import kint64
-        from pyvqnet.nn import NLL_Loss
+        from pyvqnet.nn import NLLLoss
 
         x = QTensor([
             0.9476322568516703, 0.226547421131723, 0.5944201443911326,
@@ -2456,7 +2456,7 @@ NLL_Loss
         x.requires_grad = True
         y = QTensor([[[2, 1, 0, 0, 2]]], dtype=kint64)
 
-        loss_result = NLL_Loss()
+        loss_result = NLLLoss()
         result = loss_result(y, x)
         print(result)
 
@@ -2468,7 +2468,7 @@ CrossEntropyLoss
 
 .. py:class:: pyvqnet.nn.CrossEntropyLoss(name="")
 
-    该函数计算LogSoftmax以及NLL_Loss在一起的损失。
+    该函数计算LogSoftmax以及NLLLoss在一起的损失。
 
     `x` 是包含未做归一化的输出.它的尺寸可以为 :math:`(C)` , :math:`(N, C)` 二维或 :math:`(N, C, d_1, d_2, ..., d_K)` 多维。
 
@@ -3025,14 +3025,14 @@ SwiGLU
 
         # [0.3655293,1.761594 ,4.286584 ,7.85611  ]
 
-ReLu
+ReLU
 =================================
-.. py:class:: pyvqnet.nn.ReLu(name:str="")
+.. py:class:: pyvqnet.nn.ReLU(name:str="")
 
-    ReLu 整流线性单元激活函数层。
+    ReLU 整流线性单元激活函数层。
 
     .. math::
-        \text{ReLu}(x) = \begin{cases}
+        \text{ReLU}(x) = \begin{cases}
         x, & \text{ if } x > 0\\
         0, & \text{ if } x \leq 0
         \end{cases}
@@ -3040,13 +3040,13 @@ ReLu
 
     :param name: 激活函数层的命名,默认为""。
 
-    :return: 一个ReLu 激活函数层实例。
+    :return: 一个ReLU 激活函数层实例。
 
     Example::
 
-        from pyvqnet.nn import ReLu
+        from pyvqnet.nn import ReLU
         from pyvqnet.tensor import QTensor
-        layer = ReLu()
+        layer = ReLU()
         y = layer(QTensor([-1, 2.0, -3, 4.0]))
         print(y)
 
@@ -3054,11 +3054,11 @@ ReLu
         
 
 
-LeakyReLu
+LeakyReLU
 =================================
-.. py:class:: pyvqnet.nn.LeakyReLu(alpha:float=0.01,name:str="")
+.. py:class:: pyvqnet.nn.LeakyReLU(alpha:float=0.01,name:str="")
 
-    LeakyReLu 带泄露的修正线性单元激活函数层。
+    LeakyReLU 带泄露的修正线性单元激活函数层。
 
     .. math::
         \text{LeakyRelu}(x) =
@@ -3070,13 +3070,13 @@ LeakyReLu
     :param alpha: LeakyRelu 系数,默认:0.01。
     :param name: 激活函数层的命名,默认为""。
 
-    :return: 一个LeakyReLu 激活函数层实例。
+    :return: 一个LeakyReLU 激活函数层实例。
 
     Example::
 
-        from pyvqnet.nn import LeakyReLu
+        from pyvqnet.nn import LeakyReLU
         from pyvqnet.tensor import QTensor
-        layer = LeakyReLu()
+        layer = LeakyReLU()
         y = layer(QTensor([-1, 2.0, -3, 4.0]))
         print(y)
 
@@ -3084,9 +3084,9 @@ LeakyReLu
 
 
 
-Gelu
+GELU
 =================================
-.. py:class:: pyvqnet.nn.Gelu(approximate="tanh", name="")
+.. py:class:: pyvqnet.nn.GELU(approximate="tanh", name="")
     
     应用高斯误差线性单元函数:
 
@@ -3100,7 +3100,7 @@ Gelu
     :param approximate: 近似计算方式, 默认为"tanh"。
     :param name: 激活函数层的命名,默认为""。
 
-    :return: Gelu 激活函数层实例。
+    :return: GELU 激活函数层实例。
     
     Example::
 
@@ -3109,9 +3109,9 @@ Gelu
         import numpy as np
         np.random.seed(42)
         from pyvqnet.tensor import randu, ones_like
-        from pyvqnet.nn import Gelu
+        from pyvqnet.nn import GELU
         qa = randu([5,4])
-        qb = Gelu()(qa)
+        qb = GELU()(qa)
         print(qb)
 
         # [[0.681538 ,0.6586674,0.5141234,0.8363028],

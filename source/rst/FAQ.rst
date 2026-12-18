@@ -30,7 +30,7 @@ VQNet提供的 :ref:`QuantumLayer_pq3` 下的接口已经封装了量子变分�
 **问: 如何调用本源量子云以及量子芯片进行计算**
 
 答: 可以在量子线路模拟中使用本源量子的高性能计算机集群或真实的量子计算机,用云计算的方式替代本地量子线路模拟，请参考 https://qcloud.originqc.com.cn/zh。
-在VQNet中,用户可使用 ``QuantumBatchAsyncQcloudLayer`` 构建变分量子线路模块,输入在本源官网上申请的API KEYS提交任务到真机运行。
+在VQNet中,用户可使用 ``QuantumQCloudLayer`` 构建变分量子线路模块,输入在本源官网上申请的API KEYS提交任务到真机运行。
  
 
 **问: 为什么我定义的模型参数在训练时候不更新**
@@ -43,7 +43,7 @@ VQNet提供的 :ref:`QuantumLayer_pq3` 下的接口已经封装了量子变分�
 
 **问: 为什么原先的代码在2.0.7及以后版本无法运行**
 
-答: 自v2.0.7版本中,我们为QTensor增加了不同数据类型,dtype属性,并参照 PyTorch 对输入进行了限制。例如:  Embedding层输入需要为kint64,CategoricalCrossEntropy, SoftmaxCrossEntropy, NLL_Loss, CrossEntropyLoss 的标签需要为kint64。
+答: 自v2.0.7版本中,我们为QTensor增加了不同数据类型,dtype属性,并参照 PyTorch 对输入进行了限制。例如:  Embedding层输入需要为kint64,CategoricalCrossEntropy, SoftmaxCrossEntropy, NLLLoss, CrossEntropyLoss 的标签需要为kint64。
 你可以使用 `astype()` 接口进行类型转化为指定数据类型,或使用对应的数据类型numpy数组初始化QTensor。
 
 **问: VQNet依赖torch么**

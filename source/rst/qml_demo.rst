@@ -276,7 +276,7 @@ Model中使用 ``pyvqnet.qnn.pq3.QuantumLayer`` 类这个可进行自动微分�
     sys.path.insert(0, "../")
     import numpy as np
     from pyvqnet.nn import Linear
-    from pyvqnet.qnn.qdrl.vqnet_model import vmodel
+    from pyvqnet.qnn.qdrl.vqnet_model import QDRLVariationalModel
     from pyvqnet.optim import sgd
     from pyvqnet.nn import CategoricalCrossEntropy
     from pyvqnet.tensor.tensor import QTensor
@@ -294,7 +294,7 @@ Model中使用 ``pyvqnet.qnn.pq3.QuantumLayer`` 类这个可进行自动微分�
         def __init__(self):
 
             super(Model, self).__init__()
-            self.pqc = vmodel(params.shape)
+            self.pqc = QDRLVariationalModel(params.shape)
             self.fc2 = Linear(2, 2)
 
         def forward(self, x):
@@ -790,7 +790,7 @@ Mnist数据集定义
     import sys
     sys.path.insert(0, "../")
     from pyvqnet.nn import Module
-    from pyvqnet.nn import NLL_Loss
+    from pyvqnet.nn import NLLLoss
     from pyvqnet.optim.adam import Adam
     from pyvqnet.data.data import data_generator
     from pyvqnet.tensor import tensor
@@ -946,7 +946,7 @@ Mnist数据集定义
         model.train()
         result_file = open("quanvolution.txt", "w")
 
-        cceloss = NLL_Loss()
+        cceloss = NLLLoss()
         N_EPOCH = 15
 
         for epoch in range(1, N_EPOCH):
@@ -1075,7 +1075,7 @@ QAE量子线路:
     sys.path.insert(0,'../')
     import numpy as np
     from pyvqnet.nn import Module
-    from pyvqnet.nn.native.loss import fidelityLoss
+    from pyvqnet.nn.native.loss import FidelityLoss
     from pyvqnet.optim.adam import Adam
     from pyvqnet.data.data import data_generator
     from pyvqnet.qnn.qae.qae import QAElayer
@@ -1223,7 +1223,7 @@ QAE量子线路:
                 output = model(x)
                 iter += 1
                 np_out = np.array(output.data)
-                floss = fidelityLoss()
+                floss = FidelityLoss()
                 loss = floss(output)
                 loss_data = np.array(loss.data)
                 loss.backward()
@@ -1254,7 +1254,7 @@ QAE量子线路:
                 x = np.concatenate((np.zeros([batch_size, 1 + trash_qubits]),x),1)
                 output = model(x)
 
-                floss = fidelityLoss()
+                floss = FidelityLoss()
                 loss = floss(output)
                 loss_data = np.array(loss.data)
                 full_loss += loss_data[0]
@@ -1661,13 +1661,13 @@ Quantum circuit structure learning任务的核心目标就是找到最优的带�
 
 由于量子线路可以和经典神经网络一起进行自动微分的计算,
 因此我们可以使用VQNet的2维卷积层 ``Conv2D`` ,池化层 ``MaxPool2D`` ,全连接层 ``Linear`` 以及刚才构建的量子线路circuit构建模型。
-通过以下代码中继承于VQNet自动微分模块 ``Module`` 的 Net 类的定义,以及使用 ``QuantumLayerV2`` 封装量子线路层,我们构建了一个可以自动微分的模型
+通过以下代码中继承于VQNet自动微分模块 ``Module`` 的 Net 类的定义,以及使用 ``QuantumLayer`` 封装量子线路层,我们构建了一个可以自动微分的模型
 将本例中MNIST的数据进行卷积,降维,量子编码,测量,获取分类任务所需的最终特征。
 
 .. code-block::
 
-    #量子计算层的前传和梯度计算函数的定义，使用 QuantumLayerV2 自动处理
-    from pyvqnet.qnn import QuantumLayerV2
+    #量子计算层的前传和梯度计算函数的定义，使用 QuantumLayer 自动处理
+    from pyvqnet.qnn import QuantumLayer
 
     #模型定义
     class Net(Module):
@@ -1679,16 +1679,16 @@ Quantum circuit structure learning任务的核心目标就是找到最优的带�
             self.maxpool2 = MaxPool2D([2, 2], [2, 2], padding="valid")
             self.fc1 = Linear(input_channels=256, output_channels=64)
             self.fc2 = Linear(input_channels=64, output_channels=1)
-            self.hybrid = QuantumLayerV2(circuit, 0)
+            self.hybrid = QuantumLayer(circuit, 0)
             self.fc3 = Linear(input_channels=1, output_channels=2)
 
         def forward(self, x):
-            x = F.ReLu()(self.conv1(x))  # 1 6 24 24
+            x = F.ReLU()(self.conv1(x))  # 1 6 24 24
             x = self.maxpool1(x)
-            x = F.ReLu()(self.conv2(x))  # 1 16 8 8
+            x = F.ReLU()(self.conv2(x))  # 1 16 8 8
             x = self.maxpool2(x)
             x = tensor.flatten(x, 1)   # 1 256
-            x = F.ReLu()(self.fc1(x))  # 1 64
+            x = F.ReLU()(self.fc1(x))  # 1 64
             x = self.fc2(x)    # 1 1
             x = self.hybrid(x)
             x = self.fc3(x)
@@ -1951,20 +1951,20 @@ Quantum circuit structure learning任务的核心目标就是找到最优的带�
 
             self.conv1 = Conv2D(input_channels=1, output_channels=16, kernel_size=(3, 3), stride=(1, 1), padding="valid")
             self.BatchNorm2d1 = BatchNorm2d(16)
-            self.Relu1 = F.ReLu()
+            self.Relu1 = F.ReLU()
 
             self.conv2 = Conv2D(input_channels=16, output_channels=32, kernel_size=(3, 3), stride=(1, 1), padding="valid")
             self.BatchNorm2d2 = BatchNorm2d(32)
-            self.Relu2 = F.ReLu()
+            self.Relu2 = F.ReLU()
             self.maxpool2 = MaxPool2D([2, 2], [2, 2], padding="valid")
 
             self.conv3 = Conv2D(input_channels=32, output_channels=64, kernel_size=(3, 3), stride=(1, 1), padding="valid")
             self.BatchNorm2d3 = BatchNorm2d(64)
-            self.Relu3 = F.ReLu()
+            self.Relu3 = F.ReLU()
 
             self.conv4 = Conv2D(input_channels=64, output_channels=128, kernel_size=(3, 3), stride=(1, 1), padding="valid")
             self.BatchNorm2d4 = BatchNorm2d(128)
-            self.Relu4 = F.ReLu()
+            self.Relu4 = F.ReLU()
             self.maxpool4 = MaxPool2D([2, 2], [2, 2], padding="valid")
 
             self.fc1 = Linear(input_channels=128 * 4 * 4, output_channels=1024)
@@ -1978,8 +1978,8 @@ Quantum circuit structure learning任务的核心目标就是找到最优的带�
             x = self.Relu3(self.conv3(x))
             x = self.maxpool4(self.Relu4(self.conv4(x)))
             x = tensor.flatten(x, 1)
-            x = F.ReLu()(self.fc1(x))  # 1 64
-            x = F.ReLu()(self.fc2(x))  # 1 64
+            x = F.ReLU()(self.fc1(x))  # 1 64
+            x = F.ReLU()(self.fc2(x))  # 1 64
             x = self.fc3(x)  # 1 1
             return x
 
@@ -2733,15 +2733,15 @@ QUnet主要是用于解决图像分割的技术。
             self.conv1 = Conv2D(input_channels=in_ch, output_channels=out_ch, kernel_size=(3, 3), stride=(1, 1),
                                 padding="same")
             self.BatchNorm2d1 = BatchNorm2d(out_ch)
-            self.Relu1 = F.ReLu()
+            self.Relu1 = F.ReLU()
             self.conv2 = Conv2D(input_channels=out_ch, output_channels=out_ch, kernel_size=(3, 3), stride=(1, 1),
                                 padding="same")
             self.BatchNorm2d2 = BatchNorm2d(out_ch)
-            self.Relu2 = F.ReLu()
+            self.Relu2 = F.ReLU()
             self.conv3 = Conv2D(input_channels=out_ch, output_channels=out_ch, kernel_size=(3, 3), stride=(2, 2),
                                 padding=(1,1))
             self.BatchNorm2d3 = BatchNorm2d(out_ch)
-            self.Relu3 = F.ReLu()
+            self.Relu3 = F.ReLU()
 
         def forward(self, x):
             """
@@ -2767,16 +2767,16 @@ QUnet主要是用于解决图像分割的技术。
             self.conv1 = Conv2D(input_channels=in_ch, output_channels=out_ch * 2, kernel_size=(3, 3), stride=(1, 1),
                                 padding="same")
             self.BatchNorm2d1 = BatchNorm2d(out_ch * 2)
-            self.Relu1 = F.ReLu()
+            self.Relu1 = F.ReLU()
             self.conv2 = Conv2D(input_channels=out_ch * 2, output_channels=out_ch * 2, kernel_size=(3, 3), stride=(1, 1),
                                 padding="same")
             self.BatchNorm2d2 = BatchNorm2d(out_ch * 2)
-            self.Relu2 = F.ReLu()
+            self.Relu2 = F.ReLU()
 
             self.conv3 = ConvT2D(input_channels=out_ch * 2, output_channels=out_ch, kernel_size=(3, 3), stride=(2, 2),
                                  padding=(1,1))
             self.BatchNorm2d3 = BatchNorm2d(out_ch)
-            self.Relu3 = F.ReLu()
+            self.Relu3 = F.ReLU()
 
         def forward(self, x):
             '''
@@ -2815,11 +2815,11 @@ QUnet主要是用于解决图像分割的技术。
             self.conv1 = Conv2D(input_channels=out_channels[1], output_channels=out_channels[0], kernel_size=(3, 3),
                                 stride=(1, 1), padding="same")
             self.BatchNorm2d1 = BatchNorm2d(out_channels[0])
-            self.Relu1 = F.ReLu()
+            self.Relu1 = F.ReLU()
             self.conv2 = Conv2D(input_channels=out_channels[0], output_channels=out_channels[0], kernel_size=(3, 3),
                                 stride=(1, 1), padding="same")
             self.BatchNorm2d2 = BatchNorm2d(out_channels[0])
-            self.Relu2 = F.ReLu()
+            self.Relu2 = F.ReLU()
             self.conv3 = Conv2D(input_channels=out_channels[0], output_channels=1, kernel_size=(3, 3),
                                 stride=(1, 1), padding="same")
             self.Sigmoid = F.Sigmoid()
@@ -5135,7 +5135,7 @@ vqe_func_analytic()函数是使用参数移位计算理论梯度,vqe_func_shots(
     from pyvqnet.qnn.pq3.quantumlayer import QuantumLayer
     from pyvqnet.nn import CategoricalCrossEntropy
     from pyvqnet.tensor.tensor import QTensor
-    from pyvqnet.qnn import Gradient_Prune_Instance
+    from pyvqnet.qnn import GradientPruneInstance
     random.seed(1234)
 
     qvc_train_data = [
@@ -5267,12 +5267,12 @@ vqe_func_analytic()函数是使用参数移位计算理论梯度,vqe_func_shots(
         return score
 
 
-我们使用 ``Gradient_Prune_Instance`` 类,
+我们使用 ``GradientPruneInstance`` 类,
 输入24为当前模型的参数个数。裁剪比例 `prune_ratio` 输入为0.5,
 累计窗口大小 `accumulation_window_size` 为4,
 剪枝窗口 `pruning_window_size` 为2。
 当每次运行反向传播部分代码,在优化器 ``step`` 之前,
-运行 ``Gradient_Prune_Instance`` 的 ``step`` 函数。
+运行 ``GradientPruneInstance`` 的 ``step`` 函数。
 
 .. code-block::
 
@@ -5295,7 +5295,7 @@ vqe_func_analytic()函数是使用参数移位计算理论梯度,vqe_func_shots(
         print(datas.shape)
 
 
-        GBP_HELPER = Gradient_Prune_Instance(param_num = 24,prune_ratio=0.5,accumulation_window_size=4,pruning_window_size=2)
+        GBP_HELPER = GradientPruneInstance(param_num = 24,prune_ratio=0.5,accumulation_window_size=4,pruning_window_size=2)
         for i in range(epoch):
             count = 0
             sum_loss = 0

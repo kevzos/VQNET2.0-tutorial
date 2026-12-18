@@ -353,22 +353,22 @@ TorchSequential
         import pyvqnet
         from collections import OrderedDict
         from pyvqnet.tensor import *
-        from pyvqnet.nn.torch import TorchModule,Conv2D,ReLu,\
+        from pyvqnet.nn.torch import TorchModule,Conv2D,ReLU,\
             TorchSequential
         pyvqnet.backends.set_backend("torch")
         model = TorchSequential(
                     Conv2D(1,20,(5, 5)),
-                    ReLu(),
+                    ReLU(),
                     Conv2D(20,64,(5, 5)),
-                    ReLu()
+                    ReLU()
                 )
         print(model.state_dict().keys())
 
         model = TorchSequential(OrderedDict([
                     ('conv1', Conv2D(1,20,(5, 5))),
-                    ('relu1', ReLu()),
+                    ('relu1', ReLU()),
                     ('conv2', Conv2D(20,64,(5, 5))),
-                    ('relu2', ReLu())
+                    ('relu2', ReLU())
                 ]))
         print(model.state_dict().keys())
 
@@ -1120,10 +1120,10 @@ DropPath
         print(y)
             # tensor([0.1780, 0.6950, 0.4271, 0.1468])
 
-Pixel_Shuffle 
+PixelShuffle
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.nn.torch.Pixel_Shuffle(upscale_factors, name="")
+.. py:class:: pyvqnet.nn.torch.PixelShuffle(upscale_factors, name="")
 
     重新排列形状为:(*, C * r^2, H, W)  的张量
     到形状为 (*, C, H * r, W * r) 的张量,其中 r 是尺度变换因子。
@@ -1137,15 +1137,15 @@ Pixel_Shuffle
     :param name: 这个模块的名字, 默认为""。
 
     :return:
-            Pixel_Shuffle 模块
+            PixelShuffle 模块
 
     Example::
 
-        from pyvqnet.nn.torch import Pixel_Shuffle
+        from pyvqnet.nn.torch import PixelShuffle
         from pyvqnet.tensor import tensor
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        ps = Pixel_Shuffle(3)
+        ps = PixelShuffle(3)
         inx = tensor.ones([5,2,3,18,4,4])
         inx.requires_grad = True
         y = ps(inx)
@@ -1156,7 +1156,7 @@ Pixel_Unshuffle
 
 .. py:class:: pyvqnet.nn.torch.Pixel_Unshuffle(downscale_factors, name="")
 
-    通过重新排列元素来反转 Pixel_Shuffle 操作. 将 (*, C, H * r, W * r) 形状的张量变化为 (*, C * r^2, H, W) ,其中 r 是缩小因子。
+    通过重新排列元素来反转 PixelShuffle 操作. 将 (*, C, H * r, W * r) 形状的张量变化为 (*, C * r^2, H, W) ,其中 r 是缩小因子。
 
     .. warning::
 
@@ -1336,10 +1336,10 @@ LSTM
         output, (hn, cn) = rnn2(input, (h0, c0))
 
 
-Dynamic_GRU
+DynamicGRU
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.nn.torch.Dynamic_GRU(input_size,hidden_size, num_layers=1, batch_first=True, use_bias=True, bidirectional=False, dtype=None, name: str = "")
+.. py:class:: pyvqnet.nn.torch.DynamicGRU(input_size,hidden_size, num_layers=1, batch_first=True, use_bias=True, bidirectional=False, dtype=None, name: str = "")
 
     将多层门控循环单元 (GRU) RNN 应用于动态长度输入序列。
 
@@ -1348,7 +1348,7 @@ Dynamic_GRU
     ``tensor.PackedSequence`` 类可以构造为
     连续调用下一个函数: ``pad_sequence`` 、 ``pack_pad_sequence``。
 
-    Dynamic_GRU 的第一个输出也是一个 ``tensor.PackedSequence`` 类,
+    DynamicGRU 的第一个输出也是一个 ``tensor.PackedSequence`` 类,
     可以使用 ``tensor.pad_pack_sequence`` 将其解压缩为普通 QTensor。
 
     对于输入序列中的每个元素,每一层计算以下公式:
@@ -1378,20 +1378,20 @@ Dynamic_GRU
     :param dtype: 参数的数据类型,默认: None,使用默认数据类型:kfloat32,代表32位浮点数。
     :param name: 这个模块的名字, 默认为""。
 
-    :return: 一个 Dynamic_GRU 类
+    :return: 一个 DynamicGRU 类
 
     Example::
 
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        from pyvqnet.nn.torch import Dynamic_GRU
+        from pyvqnet.nn.torch import DynamicGRU
         from pyvqnet.tensor import tensor
         seq_len = [4,1,2]
         input_size = 4
         batch_size =3
         hidden_size = 2
         ml = 2
-        rnn2 = Dynamic_GRU(input_size,
+        rnn2 = DynamicGRU(input_size,
                         hidden_size=2,
                         num_layers=2,
                         batch_first=False,
@@ -1418,10 +1418,10 @@ Dynamic_GRU
         seq_unpacked, lens_unpacked = \
         tensor.pad_packed_sequence(output, batch_first=False)
 
-Dynamic_RNN 
+DynamicRNN
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.nn.torch.Dynamic_RNN(input_size, hidden_size, num_layers=1, nonlinearity='tanh', batch_first=True, use_bias=True, bidirectional=False, dtype=None, name: str = "")
+.. py:class:: pyvqnet.nn.torch.DynamicRNN(input_size, hidden_size, num_layers=1, nonlinearity='tanh', batch_first=True, use_bias=True, bidirectional=False, dtype=None, name: str = "")
 
 
     将循环神经网络 RNN 应用于动态长度输入序列。
@@ -1431,7 +1431,7 @@ Dynamic_RNN
     ``tensor.PackedSequence`` 类可以构造为
     连续调用下一个函数: ``pad_sequence`` 、 ``pack_pad_sequence``。
 
-    Dynamic_RNN 的第一个输出也是一个 ``tensor.PackedSequence`` 类,
+    DynamicRNN 的第一个输出也是一个 ``tensor.PackedSequence`` 类,
     可以使用 ``tensor.pad_pack_sequence`` 将其解压缩为普通 QTensor。
 
     循环神经网络(RNN)模块,使用 :math:`\tanh` 或 :math:`\text{ReLU}` 作为激活函数。支持双向,多层配置。
@@ -1461,20 +1461,20 @@ Dynamic_RNN
     :param dtype: 参数的数据类型,默认: None,使用默认数据类型:kfloat32,代表32位浮点数。
     :param name: 这个模块的名字, 默认为""。
 
-    :return: Dynamic_RNN 实例
+    :return: DynamicRNN 实例
 
     Example::
 
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        from pyvqnet.nn.torch import Dynamic_RNN
+        from pyvqnet.nn.torch import DynamicRNN
         from pyvqnet.tensor import tensor
         seq_len = [4,1,2]
         input_size = 4
         batch_size =3
         hidden_size = 2
         ml = 2
-        rnn2 = Dynamic_RNN(input_size,
+        rnn2 = DynamicRNN(input_size,
                         hidden_size=2,
                         num_layers=2,
                         batch_first=False,
@@ -1505,10 +1505,10 @@ Dynamic_RNN
 
 
 
-Dynamic_LSTM
+DynamicLSTM
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.nn.torch.Dynamic_LSTM(input_size, hidden_size, num_layers=1, batch_first=True, use_bias=True, bidirectional=False, dtype=None, name: str = "")
+.. py:class:: pyvqnet.nn.torch.DynamicLSTM(input_size, hidden_size, num_layers=1, batch_first=True, use_bias=True, bidirectional=False, dtype=None, name: str = "")
 
 
     将长短期记忆(LSTM) RNN 应用于动态长度输入序列。
@@ -1518,7 +1518,7 @@ Dynamic_LSTM
     ``tensor.PackedSequence`` 类可以构造为
     连续调用下一个函数: ``pad_sequence`` 、 ``pack_pad_sequence``。
 
-    Dynamic_LSTM 的第一个输出也是一个 ``tensor.PackedSequence`` 类,
+    DynamicLSTM 的第一个输出也是一个 ``tensor.PackedSequence`` 类,
     可以使用 ``tensor.pad_pack_sequence`` 将其解压缩为普通 QTensor。
 
     循环神经网络(RNN)模块,使用 :math:`\tanh` 或 :math:`\text{ReLU}` 作为激活函数。支持双向,多层配置。
@@ -1552,13 +1552,13 @@ Dynamic_LSTM
     :param dtype: 参数的数据类型,默认: None,使用默认数据类型:kfloat32,代表32位浮点数。
     :param name: 这个模块的名字, 默认为""。
 
-    :return: Dynamic_LSTM 实例
+    :return: DynamicLSTM 实例
 
     Example::
 
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        from pyvqnet.nn.torch import Dynamic_LSTM
+        from pyvqnet.nn.torch import DynamicLSTM
         from pyvqnet.tensor import tensor
 
         input_size = 2
@@ -1566,7 +1566,7 @@ Dynamic_LSTM
         ml = 2
         seq_len = [3, 4, 1]
         batch_size = 3
-        rnn2 = Dynamic_LSTM(input_size,
+        rnn2 = DynamicLSTM(input_size,
                             hidden_size=hidden_size,
                             num_layers=ml,
                             batch_first=False,
@@ -1916,10 +1916,10 @@ SoftmaxCrossEntropy
 
 
 
-NLL_Loss
+NLLLoss
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.nn.torch.NLL_Loss(name="")
+.. py:class:: pyvqnet.nn.torch.NLLLoss(name="")
 
     平均负对数似然损失。 对C个类别的分类问题很有用。
 
@@ -1932,7 +1932,7 @@ NLL_Loss
             \sum_{n=1}^N \frac{1}{N}x_{n,y_n} \quad
 
     :param name: 这个模块的名字, 默认为""。
-    :return: 一个NLL_Loss损失函数实例
+    :return: 一个NLLLoss损失函数实例
 
     误差前向计算函数的所需参数:
 
@@ -1942,7 +1942,7 @@ NLL_Loss
 
     .. note::
 
-        请注意,跟 PyTorch 等框架不同的是,NLL_Loss函数的前向函数中,第一个参数为目标值,第二个参数为预测值。
+        请注意,跟 PyTorch 等框架不同的是,NLLLoss函数的前向函数中,第一个参数为目标值,第二个参数为预测值。
 
     .. warning::
 
@@ -1952,7 +1952,7 @@ NLL_Loss
 
         from pyvqnet.tensor import QTensor
         from pyvqnet import kint64
-        from pyvqnet.nn.torch import NLL_Loss
+        from pyvqnet.nn.torch import NLLLoss
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
         x = QTensor([
@@ -1966,7 +1966,7 @@ NLL_Loss
         x.requires_grad = True
         y = QTensor([[[2, 1, 0, 0, 2]]], dtype=kint64)
 
-        loss_result = NLL_Loss()
+        loss_result = NLLLoss()
         result = loss_result(y, x)
         print(result)
 
@@ -1976,7 +1976,7 @@ CrossEntropyLoss
 
 .. py:class:: pyvqnet.nn.torch.CrossEntropyLoss(name="")
 
-    该函数计算LogSoftmax以及NLL_Loss在一起的损失。
+    该函数计算LogSoftmax以及NLLLoss在一起的损失。
 
     `x` 是包含未做归一化的输出.它的尺寸可以为 :math:`(C)` , :math:`(N, C)` 二维或 :math:`(N, C, d_1, d_2, ..., d_K)` 多维。
 
@@ -2178,15 +2178,15 @@ HardSigmoid
         y = layer(QTensor([1.0, 2.0, 3.0, 4.0]))
 
 
-ReLu
+ReLU
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.nn.torch.ReLu(name:str="")
+.. py:class:: pyvqnet.nn.torch.ReLU(name:str="")
 
-    ReLu 整流线性单元激活函数层。
+    ReLU 整流线性单元激活函数层。
 
     .. math::
-        \text{ReLu}(x) = \begin{cases}
+        \text{ReLU}(x) = \begin{cases}
         x, & \text{ if } x > 0\\
         0, & \text{ if } x \leq 0
         \end{cases}
@@ -2198,26 +2198,26 @@ ReLu
 
     :param name: 激活函数层的命名,默认为""。
 
-    :return: 一个ReLu 激活函数层实例。
+    :return: 一个ReLU 激活函数层实例。
 
     Example::
 
-        from pyvqnet.nn.torch import ReLu
+        from pyvqnet.nn.torch import ReLU
         from pyvqnet.tensor import QTensor
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        layer = ReLu()
+        layer = ReLU()
         y = layer(QTensor([-1, 2.0, -3, 4.0]))
 
         
 
 
-LeakyReLu
+LeakyReLU
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.nn.torch.LeakyReLu(alpha:float=0.01,name:str="")
+.. py:class:: pyvqnet.nn.torch.LeakyReLU(alpha:float=0.01,name:str="")
 
-    LeakyReLu 带泄露的修正线性单元激活函数层。
+    LeakyReLU 带泄露的修正线性单元激活函数层。
 
     .. math::
         \text{LeakyRelu}(x) =
@@ -2234,23 +2234,23 @@ LeakyReLu
     :param alpha: LeakyRelu 系数,默认:0.01。
     :param name: 激活函数层的命名,默认为""。
 
-    :return: 一个LeakyReLu 激活函数层实例。
+    :return: 一个LeakyReLU 激活函数层实例。
 
     Example::
 
-        from pyvqnet.nn.torch import LeakyReLu
+        from pyvqnet.nn.torch import LeakyReLU
         from pyvqnet.tensor import QTensor
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        layer = LeakyReLu()
+        layer = LeakyReLU()
         y = layer(QTensor([-1, 2.0, -3, 4.0]))
 
 
 
-Gelu
+GELU
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.nn.torch.Gelu(approximate="tanh", name="")
+.. py:class:: pyvqnet.nn.torch.GELU(approximate="tanh", name="")
     
     应用高斯误差线性单元函数:
 
@@ -2268,16 +2268,16 @@ Gelu
     :param approximate: 近似计算方式,默认为"tanh"。
     :param name: 激活函数层的命名,默认为""。
 
-    :return: Gelu 激活函数层实例。
+    :return: GELU 激活函数层实例。
 
     Example::
 
         from pyvqnet.tensor import randu, ones_like
-        from pyvqnet.nn.torch import Gelu
+        from pyvqnet.nn.torch import GELU
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
         qa = randu([5,4])
-        qb = Gelu()(qa)
+        qb = GELU()(qa)
 
 
 
@@ -2563,7 +2563,7 @@ reward_loss
 
 .. warning::
 
-    以下TorchQcloud3QuantumLayer,TorchQpanda3QuantumLayer接口的量子计算部分使用pyqpanda3 https://qcloud.originqc.com.cn/document/qpanda-3/index.html。
+    以下TorchQuantumQCloudLayer,TorchQpanda3QuantumLayer接口的量子计算部分使用pyqpanda3 https://qcloud.originqc.com.cn/document/qpanda-3/index.html。
 
 
 TorchVQCLayer
@@ -2745,12 +2745,12 @@ TorchVQCLayer
         print(y.detach().numpy())
 
 
-TorchQcloud3QuantumLayer
+TorchQuantumQCloudLayer
 ---------------------------------------------
 
 当您安装最新版本pyqpanda3,可以使用本接口定义一个变分线路,并提交到originqc的真实芯片上运行。
 
-.. py:class:: pyvqnet.qnn.pq3.torch.qpanda3_layer.TorchQcloud3QuantumLayer(origin_qprog_func, qcloud_token, para_num, pauli_str_dict=None, shots = 1000, initializer=None, dtype=None, name="", diff_method="parameter_shift", submit_kwargs={}, query_kwargs={})
+.. py:class:: pyvqnet.qnn.pq3.torch.qpanda3_layer.TorchQuantumQCloudLayer(origin_qprog_func, qcloud_token, para_num, pauli_str_dict=None, shots = 1000, initializer=None, dtype=None, name="", diff_method="parameter_shift", submit_kwargs={}, query_kwargs={})
 
     使用 pyqpanda3的本源量子 https://qcloud.originqc.com.cn/  真实芯片的抽象计算模块。 它提交参数化量子电路到真实芯片并获得测量结果。
     如果 diff_method == "random_coordinate_descent" ,该层将随机选择单个参数来计算梯度,其他参数将保持为零。参考:https://arxiv.org/abs/2311.00088
@@ -2793,7 +2793,7 @@ TorchQcloud3QuantumLayer
 
         import pyqpanda3.core as pq
         import pyvqnet
-        from pyvqnet.qnn.pq3.torch import TorchQcloud3QuantumLayer
+        from pyvqnet.qnn.pq3.torch import TorchQuantumQCloudLayer
 
         pyvqnet.backends.set_backend("torch")
         def qfun(input,param):
@@ -2816,7 +2816,7 @@ TorchQcloud3QuantumLayer
                 m_prog << pq.measure(m_qlist[ele], cbits[idx])  # pylint: disable=expression-not-assigned
             return m_prog
 
-        l = TorchQcloud3QuantumLayer(qfun,
+        l = TorchQuantumQCloudLayer(qfun,
                         "your_api_token",
                         2,
                         pauli_str_dict=None,
@@ -2851,7 +2851,7 @@ TorchQcloud3QuantumLayer
             m_prog<<cir
 
             return m_prog
-        l = TorchQcloud3QuantumLayer(qfun2,
+        l = TorchQuantumQCloudLayer(qfun2,
                 "your_api_token",
                 2,
 
@@ -2905,7 +2905,7 @@ TorchQpanda3QuantumLayer
     Example::
 
         import pyqpanda3.core as pq
-        from pyvqnet.qnn.pq3 import ProbsMeasure
+        from pyvqnet.qnn.pq3 import probs_measure
         import numpy as np
         from pyvqnet.tensor import QTensor
         import pyvqnet
@@ -2944,7 +2944,7 @@ TorchQpanda3QuantumLayer
             prog = pq.QProg()
             prog<<circuit
 
-            rlt_prob = ProbsMeasure(m_machine,prog,[0,2])
+            rlt_prob = probs_measure(m_machine,prog,[0,2])
             return rlt_prob
 
         pqc = TorchQpanda3QuantumLayer(pqctest,3)
@@ -2996,7 +2996,7 @@ QModule
 QMachine
 ^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False, states_dtype=None)
 
     变分量子计算的模拟器类,包含states属性为量子线路的statevectors。
 
@@ -3016,6 +3016,7 @@ QMachine
     :param num_wires: 量子比特数。
     :param dtype: 计算数据的数据类型；默认 ``pyvqnet.kcomplex64``，也支持 ``pyvqnet.kcomplex128``。
     :param save_ir: 设置为True时,将操作保存到originIR,默认值:False。
+    :param states_dtype: 可选的态矢存储数据类型；传入 ``pyvqnet.kcomplex32`` 或 ``torch.complex32`` 时用 fp16 存储态矢，默认 ``None`` 保持计算数据类型。
 
     :return: 输出一个QMachine对象。
 
@@ -3075,7 +3076,7 @@ QMachine
 I
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.I(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.I(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个I逻辑门类 。
 
@@ -3084,8 +3085,6 @@ I
         该类继承于 ``pyvqnet.qnn.vqc.sv.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -3107,7 +3106,7 @@ I
 Hadamard
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.Hadamard(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.Hadamard(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个Hadamard逻辑门类 。
 
@@ -3116,8 +3115,6 @@ Hadamard
         该类继承于 ``pyvqnet.qnn.vqc.sv.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -3139,7 +3136,7 @@ Hadamard
 T
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.T(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.T(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个T逻辑门类 。
 
@@ -3148,8 +3145,6 @@ T
         该类继承于 ``pyvqnet.qnn.vqc.sv.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -3172,7 +3167,7 @@ T
 S
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.S(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.S(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个S逻辑门类 。
 
@@ -3181,8 +3176,6 @@ S
         该类继承于 ``pyvqnet.qnn.vqc.sv.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -3204,7 +3197,7 @@ S
 PauliX
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.PauliX(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.PauliX(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个PauliX逻辑门类 。
 
@@ -3214,8 +3207,6 @@ PauliX
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -3237,7 +3228,7 @@ PauliX
 PauliY
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.PauliY(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.PauliY(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个PauliY逻辑门类 。
 
@@ -3247,8 +3238,6 @@ PauliY
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -3271,7 +3260,7 @@ PauliY
 PauliZ
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.PauliZ(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.PauliZ(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个PauliZ逻辑门类 。
 
@@ -3281,8 +3270,6 @@ PauliZ
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -3305,7 +3292,7 @@ PauliZ
 X1
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.X1(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.X1(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个X1逻辑门类 。
 
@@ -3314,8 +3301,6 @@ X1
         该类继承于 ``pyvqnet.qnn.vqc.sv.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -3631,7 +3616,7 @@ U3
 CNOT
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.CNOT(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.CNOT(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个CNOT逻辑门类,也可称为CX。
 
@@ -3640,8 +3625,6 @@ CNOT
         该类继承于 ``pyvqnet.qnn.vqc.sv.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -3662,7 +3645,7 @@ CNOT
 CY
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.CY(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.CY(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个CY逻辑门类 。
 
@@ -3671,8 +3654,6 @@ CY
         该类继承于 ``pyvqnet.qnn.vqc.sv.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -3694,7 +3675,7 @@ CY
 CZ
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.CZ(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.CZ(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个CZ逻辑门类 。
 
@@ -3703,8 +3684,6 @@ CZ
         该类继承于 ``pyvqnet.qnn.vqc.sv.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -3763,7 +3742,7 @@ SWAP
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.SWAP(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.SWAP(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个SWAP逻辑门类 。
 
@@ -3772,8 +3751,6 @@ SWAP
         该类继承于 ``pyvqnet.qnn.vqc.sv.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -3795,7 +3772,7 @@ SWAP
 CSWAP
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.CSWAP(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.CSWAP(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个SWAP逻辑门类 。
 
@@ -3815,8 +3792,6 @@ CSWAP
         该类继承于 ``pyvqnet.qnn.vqc.sv.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -3966,7 +3941,7 @@ Toffoli
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.Toffoli(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.Toffoli(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个Toffoli逻辑门类 。
 
@@ -3975,8 +3950,6 @@ Toffoli
         该类继承于 ``pyvqnet.qnn.vqc.sv.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -4227,7 +4200,7 @@ ControlledPhaseShift
 MultiControlledX
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.sv.torch.MultiControlledX(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False,control_values=None)
+.. py:class:: pyvqnet.qnn.vqc.sv.torch.MultiControlledX(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False,control_values=None)
     
     定义一个MultiControlledX逻辑门类 。
 
@@ -4236,8 +4209,6 @@ MultiControlledX
         该类继承于 ``pyvqnet.qnn.vqc.sv.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
     
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -4432,7 +4403,7 @@ QInfoMeasurement
         pyvqnet.backends.set_backend("torch")
         import numpy as np
         import torch
-        from pyvqnet.qnn.vqc.sv.torch import QMachine, QModule, RY, CNOT, PauliX, QInfoMeasurement, vqc_rotcircuit
+        from pyvqnet.qnn.vqc.sv.torch import QMachine, QModule, RY, CNOT, PauliX, QInfoMeasurement, vqc_rotation_circuit
         from pyvqnet.qnn.vqc import rx, ry, cnot
         from pyvqnet.tensor import QTensor, tensor
         from pyvqnet.nn import Parameter
@@ -4457,7 +4428,7 @@ QInfoMeasurement
                 rx(q_machine=self.qm, wires=0, params=x[:, [1]])
                 ry(q_machine=self.qm, wires=1, params=x[:, [0]])
                 self.xlayer(q_machine=self.qm)
-                vqc_rotcircuit(params=self.rot_param, wire=1, q_machine=self.qm)
+                vqc_rotation_circuit(params=self.rot_param, wire=1, q_machine=self.qm)
                 self.ry_layer2(q_machine=self.qm)
                 self.cnot(q_machine=self.qm)
                 return self.measure(q_machine=self.qm)
@@ -4801,7 +4772,7 @@ vqc_basis_embedding
 
 .. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_basis_embedding(basis_state,q_machine,wires=None)
 
-    将n个二进制特征编码到 ``q_machine`` 的n个量子比特的基态。该函数别名 `VQC_BasisEmbedding` 。
+    将n个二进制特征编码到 ``q_machine`` 的n个量子比特的基态。
 
     例如, 对于 ``basis_state=([0, 1, 1])``, 在量子系统下其基态为 :math:`|011 \rangle`。
 
@@ -4829,7 +4800,6 @@ vqc_angle_embedding
 .. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_angle_embedding(input_feat, wires, q_machine: pyvqnet.qnn.vqc.sv.torch.QMachine, rotation: str = "X")
 
     将 :math:`N` 特征编码到 :math:`n` 量子比特的旋转角度中, 其中 :math:`N \leq n`。
-    该函数别名 `VQC_AngleEmbedding` 。
 
     旋转可以选择为 : 'X' , 'Y' , 'Z', 如 ``rotation`` 的参数定义为:
 
@@ -4868,9 +4838,8 @@ vqc_amplitude_embedding
 
 .. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_amplitude_embedding(input_feature, q_machine)
 
-    将 :math:`2^n` 特征编码为 :math:`n` 量子比特的振幅向量。该函数别名 `VQC_AmplitudeEmbedding` 。
+    将 :math:`2^n` 特征编码为 :math:`n` 量子比特的振幅向量。
 
-    ``VQC_AmplitudeEmbedding`` 是 ``vqc_amplitude_embedding`` 的别名,作用完全相同。
 
     :param input_feature: 表示参数的numpy数组。
     :param q_machine: 量子虚拟机设备。
@@ -4890,9 +4859,9 @@ vqc_amplitude_embedding
 
 vqc_iqp_embedding
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-.. py:function:: pyvqnet.qnn.vqc.vqc_iqp_embedding(input_feat, q_machine: pyvqnet.qnn.vqc.sv.torch.QMachine, rep: int = 1)
+.. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_iqp_embedding(input_feat, q_machine: pyvqnet.qnn.vqc.sv.torch.QMachine, rep: int = 1)
 
-    使用IQP线路的对角门将 :math:`n` 特征编码为 :math:`n` 量子比特。该函数别名:  ``VQC_IQPEmbedding`` 。
+    使用IQP线路的对角门将 :math:`n` 特征编码为 :math:`n` 量子比特。
 
     编码是由 `Havlicek et al. (2018) <https://arxiv.org/pdf/1804.11326.pdf>`_ 提出。
 
@@ -4915,12 +4884,12 @@ vqc_iqp_embedding
 
 
 
-vqc_rotcircuit
+vqc_rotation_circuit
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_rotcircuit(q_machine, wire, params)
+.. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_rotation_circuit(q_machine, wire, params)
 
-    任意单量子比特旋转的量子逻辑门组合。该函数别名:  ``VQC_RotCircuit`` 。
+    任意单量子比特旋转的量子逻辑门组合。
 
     .. math::
 
@@ -4939,20 +4908,20 @@ vqc_rotcircuit
 
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        from pyvqnet.qnn.vqc.sv.torch import vqc_rotcircuit, QMachine
+        from pyvqnet.qnn.vqc.sv.torch import vqc_rotation_circuit, QMachine
         from pyvqnet.tensor import QTensor
         qm  = QMachine(3)
-        vqc_rotcircuit(q_machine=qm, wire=[1],params=QTensor([2.0,1.5,2.1]))
+        vqc_rotation_circuit(q_machine=qm, wire=[1],params=QTensor([2.0,1.5,2.1]))
         print(qm.states)
 
 
-vqc_crot_circuit
+vqc_controlled_rotation_circuit
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 
-.. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_crot_circuit(para,control_wire,rot_wire,q_machine)
+.. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_controlled_rotation_circuit(para,control_wire,rot_wire,q_machine)
 
-	受控Rot单量子比特旋转的量子逻辑门组合。该函数别名:  ``VQC_CRotCircuit`` 。
+	受控Rot单量子比特旋转的量子逻辑门组合。
 
     .. math:: CR(\phi, \theta, \omega) = \begin{bmatrix}
             1 & 0 & 0 & 0 \\
@@ -4972,10 +4941,10 @@ vqc_crot_circuit
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
         from pyvqnet.tensor import QTensor
-        from pyvqnet.qnn.vqc.sv.torch import vqc_crot_circuit,QMachine, MeasureAll
+        from pyvqnet.qnn.vqc.sv.torch import vqc_controlled_rotation_circuit,QMachine, MeasureAll
         p = QTensor([2, 3, 4.0])
         qm = QMachine(2)
-        vqc_crot_circuit(p, 0, 1, qm)
+        vqc_controlled_rotation_circuit(p, 0, 1, qm)
         m = MeasureAll(obs={"Z0": 1})
         exp = m(q_machine=qm)
         print(exp)
@@ -4989,7 +4958,7 @@ vqc_controlled_hadamard
 
 .. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_controlled_hadamard(wires, q_machine)
 
-    受控Hadamard逻辑门量子线路。该函数别名:  ``VQC_Controlled_Hadamard`` 。
+    受控Hadamard逻辑门量子线路。
 
     .. math:: CH = \begin{bmatrix}
             1 & 0 & 0 & 0 \\
@@ -5024,7 +4993,7 @@ vqc_ccz
 
 .. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_ccz(wires, q_machine)
 
-    受控-受控-Z (controlled-controlled-Z) 逻辑门。该函数别名:  ``VQC_CCZ`` 。
+    受控-受控-Z (controlled-controlled-Z) 逻辑门。
 
     .. math::
 
@@ -5073,7 +5042,6 @@ vqc_fermionic_single_excitation
         \hat{U}_{pr}(\theta) = \mathrm{exp} \{ \theta_{pr} (\hat{c}_p^\dagger \hat{c}_r
         -\mathrm{H.c.}) \},
 
-    该函数别名:  ``VQC_FermionicSingleExcitation`` 。
 
     :param weight:  量子比特p上的参数, 只有一个元素.
     :param wires: 表示区间[r, p]中的量子比特索引子集。最小长度必须为2。第一索引值被解释为r,最后一个索引值被解释为p。
@@ -5128,7 +5096,6 @@ vqc_fermionic_double_excitation
         \hat{Y}_s \hat{X}_r \hat{Y}_q \hat{Y}_p +\\ \hat{X}_s \hat{Y}_r \hat{Y}_q \hat{Y}_p +
         \hat{X}_s \hat{X}_r \hat{X}_q \hat{Y}_p - \mathrm{H.c.}  ) \Big\}
 
-    该函数别名:  ``VQC_FermionicDoubleExcitation`` 。
 
     :param weight: 可变参数
     :param wires1: 代表的量子比特的索引列表区间 [s, r] 中占据量子比特的子集。第一个索引被解释为 s,最后一索引被解释为 r。 CNOT 门对中间的索引进行操作,以计算一组量子位的奇偶性。
@@ -5176,7 +5143,6 @@ vqc_uccsd
     分别为空分子轨道。(更多细节见
     `arXiv:1805.04340 <https://arxiv.org/abs/1805.04340>`_):
 
-    该函数别名:  ``VQC_UCCSD`` 。
 
     :param weights: 包含参数的大小 ``(len(s_wires)+ len(d_wires))`` 张量
         :math:`\theta_{pr}` 和 :math:`\theta_{pqrs}` 输入 Z 旋转
@@ -5214,10 +5180,10 @@ vqc_uccsd
             # tensor([[0.9638]])
 
 
-vqc_zfeaturemap
+vqc_z_feature_map
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_zfeaturemap(input_feat, q_machine: pyvqnet.qnn.vqc.sv.torch.QMachine, data_map_func=None, rep: int = 2)
+.. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_z_feature_map(input_feat, q_machine: pyvqnet.qnn.vqc.sv.torch.QMachine, data_map_func=None, rep: int = 2)
 
     一阶泡利 Z 演化电路。
 
@@ -5244,19 +5210,19 @@ vqc_zfeaturemap
 
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        from pyvqnet.qnn.vqc.sv.torch import vqc_zfeaturemap, QMachine, hadamard
+        from pyvqnet.qnn.vqc.sv.torch import vqc_z_feature_map, QMachine, hadamard
         from pyvqnet.tensor import QTensor
         qm = QMachine(3)
         for i in range(3):
             hadamard(q_machine=qm, wires=[i])
-        vqc_zfeaturemap(input_feat=QTensor([[0.1,0.2,0.3]]),q_machine = qm)
+        vqc_z_feature_map(input_feat=QTensor([[0.1,0.2,0.3]]),q_machine = qm)
         print(qm.states)
  
 
-vqc_zzfeaturemap
+vqc_zz_feature_map
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_zzfeaturemap(input_feat, q_machine: pyvqnet.qnn.vqc.sv.torch.QMachine, data_map_func=None, entanglement: Union[str, List[List[int]],Callable[[int], List[int]]] = "full",rep: int = 2)
+.. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_zz_feature_map(input_feat, q_machine: pyvqnet.qnn.vqc.sv.torch.QMachine, data_map_func=None, entanglement: Union[str, List[List[int]],Callable[[int], List[int]]] = "full",rep: int = 2)
 
     二阶 Pauli-Z 演化电路。
 
@@ -5290,18 +5256,18 @@ vqc_zzfeaturemap
 
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        from pyvqnet.qnn.vqc.sv.torch import vqc_zzfeaturemap, QMachine
+        from pyvqnet.qnn.vqc.sv.torch import vqc_zz_feature_map, QMachine
         from pyvqnet.tensor import QTensor
 
         qm = QMachine(3)
-        vqc_zzfeaturemap(q_machine=qm, input_feat=QTensor([[0.1,0.2,0.3]]))
+        vqc_zz_feature_map(q_machine=qm, input_feat=QTensor([[0.1,0.2,0.3]]))
         print(qm.states)
 
 
-vqc_allsinglesdoubles
+vqc_all_singles_doubles
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_allsinglesdoubles(weights, q_machine: pyvqnet.qnn.vqc.sv.torch.QMachine, hf_state, wires, singles=None, doubles=None)
+.. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_all_singles_doubles(weights, q_machine: pyvqnet.qnn.vqc.sv.torch.QMachine, hf_state, wires, singles=None, doubles=None)
 
     在这种情况下,我们有四个单激发和双激发来保留 Hartree-Fock 态的总自旋投影。
 
@@ -5326,20 +5292,20 @@ vqc_allsinglesdoubles
 
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        from pyvqnet.qnn.vqc.sv.torch import vqc_allsinglesdoubles, QMachine
+        from pyvqnet.qnn.vqc.sv.torch import vqc_all_singles_doubles, QMachine
 
         from pyvqnet.tensor import QTensor
         qubits = 4
         qm = QMachine(qubits)
 
-        vqc_allsinglesdoubles(q_machine=qm, weights=QTensor([0.55, 0.11, 0.53]), 
+        vqc_all_singles_doubles(q_machine=qm, weights=QTensor([0.55, 0.11, 0.53]),
                               hf_state = QTensor([1,1,0,0]), singles=[[0, 2], [1, 3]], doubles=[[0, 1, 2, 3]], wires=[0,1,2,3])
         print(qm.states)
 
-vqc_basisrotation
+vqc_basis_rotation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_basisrotation(q_machine: pyvqnet.qnn.vqc.sv.torch.QMachine, wires, unitary_matrix: QTensor, check=False)
+.. py:function:: pyvqnet.qnn.vqc.sv.torch.vqc_basis_rotation(q_machine: pyvqnet.qnn.vqc.sv.torch.QMachine, wires, unitary_matrix: QTensor, check=False)
 
     实现一个电路,提供可用于执行精确的单体基础旋转的整体。线路来自于 `arXiv:1711.04789 <https://arxiv.org/abs/1711.04789>`_\ 中给出的单粒子费米子确定的酉变换 :math:`U(u)`
     
@@ -5360,7 +5326,7 @@ vqc_basisrotation
         import pyvqnet
 
         pyvqnet.backends.set_backend("torch")
-        from pyvqnet.qnn.vqc.sv.torch import vqc_basisrotation, QMachine
+        from pyvqnet.qnn.vqc.sv.torch import vqc_basis_rotation, QMachine
         from pyvqnet.tensor import QTensor
         import numpy as np
 
@@ -5374,7 +5340,7 @@ vqc_basisrotation
 
         qm = QMachine(len(umat))
 
-        vqc_basisrotation(q_machine=qm,
+        vqc_basis_rotation(q_machine=qm,
                         wires=wires,
                         unitary_matrix=QTensor(umat, dtype=qm.states.dtype))
 
@@ -5590,10 +5556,12 @@ torch 版本与 native 共用门、测量和噪声通道的语义，见 :ref:`de
 QMachine
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.dm.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False)
+.. py:class:: pyvqnet.qnn.vqc.dm.torch.QMachine(num_wires, dtype=pyvqnet.kcomplex64, save_ir=False, states_dtype=None)
    :noindex:
 
     ``torch`` 后端的精确密度矩阵模拟器,继承自 ``pyvqnet.nn.torch.TorchModule``。 ``pyvqnet.qnn.vqc.dm.torch.DensityMatrixQMachine`` 是它的别名。构造参数与 ``pyvqnet.qnn.vqc.dm.native.QMachine`` 相同。 ``states`` 与测量结果是 ``torch.Tensor``,梯度由 ``torch`` 的自动微分计算。
+
+    :param states_dtype: 可选的态矢/密度矩阵存储数据类型；传入 ``pyvqnet.kcomplex32`` 或 ``torch.complex32`` 时用 fp16 存储，默认 ``None`` 保持计算数据类型。
 
     Example::
 
@@ -5691,7 +5659,7 @@ TNQModule
         from pyvqnet.nn import Parameter
         pyvqnet.backends.set_backend("torch")
         from pyvqnet.qnn.vqc.tn.torch import TNQModule
-        from pyvqnet.qnn.vqc.tn.torch import TNQMachine, RX, RY, CNOT, PauliX, PauliZ,qmeasure,qcircuit,VQC_RotCircuit
+        from pyvqnet.qnn.vqc.tn.torch import TNQMachine, RX, RY, CNOT, PauliX, PauliZ,qmeasure,qcircuit,vqc_rotation_circuit
         class QModel(TNQModule):
             def __init__(self, num_wires, dtype,batch_size=2):
                 super(QModel, self).__init__()
@@ -5714,7 +5682,7 @@ TNQModule
 
                 def build_circuit(weights, xx, nqubits,qm):
                     def Rot(weights_j, nqubits,qm):#pylint:disable=invalid-name
-                        VQC_RotCircuit(qm,nqubits,weights_j)
+                        vqc_rotation_circuit(qm,nqubits,weights_j)
 
                     def basisstate(qm,xx, nqubits):
                         for i in nqubits:
@@ -5780,7 +5748,7 @@ TNQMachine
         from pyvqnet.nn import Parameter
         pyvqnet.backends.set_backend("torch")
         from pyvqnet.qnn.vqc.tn.torch import TNQModule
-        from pyvqnet.qnn.vqc.tn.torch import TNQMachine, RX, RY, CNOT, PauliX, PauliZ,qmeasure,qcircuit,VQC_RotCircuit
+        from pyvqnet.qnn.vqc.tn.torch import TNQMachine, RX, RY, CNOT, PauliX, PauliZ,qmeasure,qcircuit,vqc_rotation_circuit
         class QModel(TNQModule):
             def __init__(self, num_wires, dtype,batch_size=2):
                 super(QModel, self).__init__()
@@ -5803,7 +5771,7 @@ TNQMachine
 
                 def build_circuit(weights, xx, nqubits,qm):
                     def Rot(weights_j, nqubits,qm):#pylint:disable=invalid-name
-                        VQC_RotCircuit(qm,nqubits,weights_j)
+                        vqc_rotation_circuit(qm,nqubits,weights_j)
 
                     def basisstate(qm,xx, nqubits):
                         for i in nqubits:
@@ -5858,7 +5826,7 @@ TNQMachine
 I
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.torch.I(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.torch.I(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个I逻辑门类 。
 
@@ -5867,8 +5835,6 @@ I
         该类继承于 ``pyvqnet.qnn.vqc.tn.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -5890,7 +5856,7 @@ I
 Hadamard
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.torch.Hadamard(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.torch.Hadamard(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个Hadamard逻辑门类 。
 
@@ -5899,8 +5865,6 @@ Hadamard
         该类继承于 ``pyvqnet.qnn.vqc.tn.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -5922,7 +5886,7 @@ Hadamard
 T
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.torch.T(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.torch.T(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个T逻辑门类 。
 
@@ -5931,8 +5895,6 @@ T
         该类继承于 ``pyvqnet.qnn.vqc.tn.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -5954,7 +5916,7 @@ T
 S
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.torch.S(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.torch.S(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个S逻辑门类 。
 
@@ -5963,8 +5925,6 @@ S
         该类继承于 ``pyvqnet.qnn.vqc.tn.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -5986,7 +5946,7 @@ S
 PauliX
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.torch.PauliX(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.torch.PauliX(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个PauliX逻辑门类 。
 
@@ -5996,8 +5956,6 @@ PauliX
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6019,7 +5977,7 @@ PauliX
 PauliY
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.torch.PauliY(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.torch.PauliY(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个PauliY逻辑门类 。
 
@@ -6029,8 +5987,6 @@ PauliY
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6052,7 +6008,7 @@ PauliY
 PauliZ
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.torch.PauliZ(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.torch.PauliZ(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个PauliZ逻辑门类 。
 
@@ -6062,8 +6018,6 @@ PauliZ
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6368,7 +6322,7 @@ U3
 CNOT
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.torch.CNOT(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.torch.CNOT(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个CNOT逻辑门类,也可称为CX。
 
@@ -6377,8 +6331,6 @@ CNOT
         该类继承于 ``pyvqnet.qnn.vqc.tn.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6399,7 +6351,7 @@ CNOT
 CY
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.torch.CY(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.torch.CY(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个CY逻辑门类 。
 
@@ -6408,8 +6360,6 @@ CY
         该类继承于 ``pyvqnet.qnn.vqc.tn.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6430,7 +6380,7 @@ CY
 CZ
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.torch.CZ(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.torch.CZ(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个CZ逻辑门类 。
 
@@ -6439,8 +6389,6 @@ CZ
         该类继承于 ``pyvqnet.qnn.vqc.tn.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6493,7 +6441,7 @@ SWAP
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
 
-.. py:class:: pyvqnet.qnn.vqc.tn.torch.SWAP(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.torch.SWAP(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个SWAP逻辑门类 。
 
@@ -6502,8 +6450,6 @@ SWAP
         该类继承于 ``pyvqnet.qnn.vqc.tn.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6524,7 +6470,7 @@ SWAP
 CSWAP
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:class:: pyvqnet.qnn.vqc.tn.torch.CSWAP(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.torch.CSWAP(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个SWAP逻辑门类 。
 
@@ -6544,8 +6490,6 @@ CSWAP
         该类继承于 ``pyvqnet.qnn.vqc.tn.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -6692,7 +6636,7 @@ Toffoli
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
 
-.. py:class:: pyvqnet.qnn.vqc.tn.torch.Toffoli(trainable: bool = False,init_params=None,wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
+.. py:class:: pyvqnet.qnn.vqc.tn.torch.Toffoli(wires=None,dtype=pyvqnet.kcomplex64,use_dagger=False)
     
     定义一个Toffoli逻辑门类 。
 
@@ -6701,8 +6645,6 @@ Toffoli
         该类继承于 ``pyvqnet.qnn.vqc.tn.torch.QModule`` 以及 ``torch.nn.Module``。
         该类可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
-    :param trainable: 是否自带含待训练参数,如果该层使用外部输入数据构建逻辑门矩阵,设置为False,如果待训练参数需要从该层初始化,则为True,默认为False。
-    :param init_params: 初始化参数,用来编码经典数据QTensor,默认为None。
     :param wires: 线路作用的比特索引,默认为None。
     :param dtype: 逻辑门内部矩阵的数据精度,可以设置为pyvqnet.kcomplex64,或pyvqnet.kcomplex128,分别对应float输入或者double入参。
     :param use_dagger: 是否使用该门的转置共轭版本,默认为False。
@@ -7532,7 +7474,7 @@ vqc_basis_embedding
 
 .. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_basis_embedding(basis_state,q_machine,wires=None)
 
-    将n个二进制特征编码到 ``q_machine`` 的n个量子比特的基态。该函数别名 `VQC_BasisEmbedding` 。
+    将n个二进制特征编码到 ``q_machine`` 的n个量子比特的基态。
 
     例如, 对于 ``basis_state=([0, 1, 1])``, 在量子系统下其基态为 :math:`|011 \rangle`。
 
@@ -7560,7 +7502,6 @@ vqc_angle_embedding
 .. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_angle_embedding(input_feat, wires, q_machine: pyvqnet.qnn.vqc.tn.torch.TNQMachine, rotation: str = "X")
 
     将 :math:`N` 特征编码到 :math:`n` 量子比特的旋转角度中, 其中 :math:`N \leq n`。
-    该函数别名 `VQC_AngleEmbedding` 。
 
     旋转可以选择为 : 'X' , 'Y' , 'Z', 如 ``rotation`` 的参数定义为:
 
@@ -7598,7 +7539,7 @@ vqc_amplitude_embedding
 
 .. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_amplitude_embedding(input_feature, q_machine)
 
-    将 :math:`2^n` 特征编码为 :math:`n` 量子比特的振幅向量。该函数别名 `VQC_AmplitudeEmbedding` 。
+    将 :math:`2^n` 特征编码为 :math:`n` 量子比特的振幅向量。
 
     :param input_feature: 表示参数的numpy数组。
     :param q_machine: 量子虚拟机设备。
@@ -7619,7 +7560,7 @@ vqc_iqp_embedding
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 .. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_iqp_embedding(input_feat, q_machine: pyvqnet.qnn.vqc.tn.torch.TNQMachine, rep: int = 1)
 
-    使用IQP线路的对角门将 :math:`n` 特征编码为 :math:`n` 量子比特。该函数别名:  ``VQC_IQPEmbedding`` 。
+    使用IQP线路的对角门将 :math:`n` 特征编码为 :math:`n` 量子比特。
 
     编码是由 `Havlicek et al. (2018) <https://arxiv.org/pdf/1804.11326.pdf>`_ 提出。
 
@@ -7664,12 +7605,12 @@ vqc_iqp_embedding
 
 
 
-vqc_rotcircuit
+vqc_rotation_circuit
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_rotcircuit(q_machine, wire, params)
+.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_rotation_circuit(q_machine, wire, params)
 
-    任意单量子比特旋转的量子逻辑门组合。该函数别名:  ``VQC_RotCircuit`` 。
+    任意单量子比特旋转的量子逻辑门组合。
 
     .. math::
 
@@ -7688,20 +7629,20 @@ vqc_rotcircuit
 
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        from pyvqnet.qnn.vqc.tn.torch import vqc_rotcircuit, TNQMachine
+        from pyvqnet.qnn.vqc.tn.torch import vqc_rotation_circuit, TNQMachine
         from pyvqnet.tensor import QTensor
         qm  = TNQMachine(3)
-        vqc_rotcircuit(q_machine=qm, wire=[1],params=QTensor([2.0,1.5,2.1]))
+        vqc_rotation_circuit(q_machine=qm, wire=[1],params=QTensor([2.0,1.5,2.1]))
         print(qm.get_states())
 
 
-vqc_crot_circuit
+vqc_controlled_rotation_circuit
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 
-.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_crot_circuit(para,control_wire,rot_wire,q_machine)
+.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_controlled_rotation_circuit(para,control_wire,rot_wire,q_machine)
 
-	受控Rot单量子比特旋转的量子逻辑门组合。该函数别名:  ``VQC_CRotCircuit`` 。
+	受控Rot单量子比特旋转的量子逻辑门组合。
 
     .. math:: CR(\phi, \theta, \omega) = \begin{bmatrix}
             1 & 0 & 0 & 0 \\
@@ -7721,10 +7662,10 @@ vqc_crot_circuit
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
         from pyvqnet.tensor import QTensor
-        from pyvqnet.qnn.vqc.tn.torch import vqc_crot_circuit,TNQMachine, MeasureAll
+        from pyvqnet.qnn.vqc.tn.torch import vqc_controlled_rotation_circuit,TNQMachine, MeasureAll
         p = QTensor([2, 3, 4.0])
         qm = TNQMachine(2)
-        vqc_crot_circuit(p, 0, 1, qm)
+        vqc_controlled_rotation_circuit(p, 0, 1, qm)
         m = MeasureAll(obs={"Z0": 1})
         exp = m(q_machine=qm)
         print(exp)
@@ -7738,7 +7679,7 @@ vqc_controlled_hadamard
 
 .. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_controlled_hadamard(wires, q_machine)
 
-    受控Hadamard逻辑门量子线路。该函数别名:  ``VQC_Controlled_Hadamard`` 。
+    受控Hadamard逻辑门量子线路。
 
     .. math:: CH = \begin{bmatrix}
             1 & 0 & 0 & 0 \\
@@ -7773,7 +7714,7 @@ vqc_ccz
 
 .. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_ccz(wires, q_machine)
 
-    受控-受控-Z (controlled-controlled-Z) 逻辑门。该函数别名:  ``VQC_CCZ`` 。
+    受控-受控-Z (controlled-controlled-Z) 逻辑门。
 
     .. math::
 
@@ -7822,7 +7763,6 @@ vqc_fermionic_single_excitation
         \hat{U}_{pr}(\theta) = \mathrm{exp} \{ \theta_{pr} (\hat{c}_p^\dagger \hat{c}_r
         -\mathrm{H.c.}) \},
 
-    该函数别名:  ``VQC_FermionicSingleExcitation`` 。
 
     :param weight:  量子比特p上的参数, 只有一个元素.
     :param wires: 表示区间[r, p]中的量子比特索引子集。最小长度必须为2。第一索引值被解释为r,最后一个索引值被解释为p。
@@ -7877,7 +7817,6 @@ vqc_fermionic_double_excitation
         \hat{Y}_s \hat{X}_r \hat{Y}_q \hat{Y}_p +\\ \hat{X}_s \hat{Y}_r \hat{Y}_q \hat{Y}_p +
         \hat{X}_s \hat{X}_r \hat{X}_q \hat{Y}_p - \mathrm{H.c.}  ) \Big\}
 
-    该函数别名:  ``VQC_FermionicDoubleExcitation`` 。
 
     :param weight: 可变参数
     :param wires1: 代表的量子比特的索引列表区间 [s, r] 中占据量子比特的子集。第一个索引被解释为 s,最后一索引被解释为 r。 CNOT 门对中间的索引进行操作,以计算一组量子位的奇偶性。
@@ -7925,7 +7864,6 @@ vqc_uccsd
     分别为空分子轨道。(更多细节见
     `arXiv:1805.04340 <https://arxiv.org/abs/1805.04340>`_):
 
-    该函数别名:  ``VQC_UCCSD`` 。
 
     :param weights: 包含参数的大小 ``(len(s_wires)+ len(d_wires))`` 张量
         :math:`\theta_{pr}` 和 :math:`\theta_{pqrs}` 输入 Z 旋转
@@ -7963,10 +7901,10 @@ vqc_uccsd
             # tensor([0.9638])
 
 
-vqc_zfeaturemap
+vqc_z_feature_map
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_zfeaturemap(input_feat, q_machine: pyvqnet.qnn.vqc.tn.torch.TNQMachine, data_map_func=None, rep: int = 2)
+.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_z_feature_map(input_feat, q_machine: pyvqnet.qnn.vqc.tn.torch.TNQMachine, data_map_func=None, rep: int = 2)
 
     一阶泡利 Z 演化电路。
 
@@ -7993,19 +7931,19 @@ vqc_zfeaturemap
 
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        from pyvqnet.qnn.vqc.tn.torch import vqc_zfeaturemap, TNQMachine, hadamard
+        from pyvqnet.qnn.vqc.tn.torch import vqc_z_feature_map, TNQMachine, hadamard
         from pyvqnet.tensor import QTensor
         qm = TNQMachine(3)
         for i in range(3):
             hadamard(q_machine=qm, wires=[i])
-        vqc_zfeaturemap(input_feat=QTensor([[0.1,0.2,0.3]]),q_machine = qm)
+        vqc_z_feature_map(input_feat=QTensor([[0.1,0.2,0.3]]),q_machine = qm)
         print(qm.get_states())
  
 
-vqc_zzfeaturemap
+vqc_zz_feature_map
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_zzfeaturemap(input_feat, q_machine: pyvqnet.qnn.vqc.tn.torch.TNQMachine, data_map_func=None, entanglement: Union[str, List[List[int]],Callable[[int], List[int]]] = "full",rep: int = 2)
+.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_zz_feature_map(input_feat, q_machine: pyvqnet.qnn.vqc.tn.torch.TNQMachine, data_map_func=None, entanglement: Union[str, List[List[int]],Callable[[int], List[int]]] = "full",rep: int = 2)
 
     二阶 Pauli-Z 演化电路。
 
@@ -8039,18 +7977,18 @@ vqc_zzfeaturemap
 
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        from pyvqnet.qnn.vqc.tn.torch import vqc_zzfeaturemap, TNQMachine
+        from pyvqnet.qnn.vqc.tn.torch import vqc_zz_feature_map, TNQMachine
         from pyvqnet.tensor import QTensor
 
         qm = TNQMachine(3)
-        vqc_zzfeaturemap(q_machine=qm, input_feat=QTensor([[0.1,0.2,0.3]]))
+        vqc_zz_feature_map(q_machine=qm, input_feat=QTensor([[0.1,0.2,0.3]]))
         print(qm.get_states())
 
 
-vqc_allsinglesdoubles
+vqc_all_singles_doubles
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_allsinglesdoubles(weights, q_machine: pyvqnet.qnn.vqc.tn.torch.TNQMachine, hf_state, wires, singles=None, doubles=None)
+.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_all_singles_doubles(weights, q_machine: pyvqnet.qnn.vqc.tn.torch.TNQMachine, hf_state, wires, singles=None, doubles=None)
 
     在这种情况下,我们有四个单激发和双激发来保留 Hartree-Fock 态的总自旋投影。
 
@@ -8075,20 +8013,20 @@ vqc_allsinglesdoubles
 
         import pyvqnet
         pyvqnet.backends.set_backend("torch")
-        from pyvqnet.qnn.vqc.tn.torch import vqc_allsinglesdoubles, TNQMachine
+        from pyvqnet.qnn.vqc.tn.torch import vqc_all_singles_doubles, TNQMachine
 
         from pyvqnet.tensor import QTensor
         qubits = 4
         qm = TNQMachine(qubits)
 
-        vqc_allsinglesdoubles(q_machine=qm, weights=QTensor([0.55, 0.11, 0.53]), 
+        vqc_all_singles_doubles(q_machine=qm, weights=QTensor([0.55, 0.11, 0.53]),
                               hf_state = QTensor([1,1,0,0]), singles=[[0, 2], [1, 3]], doubles=[[0, 1, 2, 3]], wires=[0,1,2,3])
         print(qm.get_states())
 
-vqc_basisrotation
+vqc_basis_rotation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_basisrotation(q_machine: pyvqnet.qnn.vqc.tn.torch.TNQMachine, wires, unitary_matrix: QTensor, check=False)
+.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_basis_rotation(q_machine: pyvqnet.qnn.vqc.tn.torch.TNQMachine, wires, unitary_matrix: QTensor, check=False)
 
     实现一个电路,提供可用于执行精确的单体基础旋转的整体。线路来自于 `arXiv:1711.04789 <https://arxiv.org/abs/1711.04789>`_\ 中给出的单粒子费米子确定的酉变换 :math:`U(u)`
     
@@ -8109,7 +8047,7 @@ vqc_basisrotation
         import pyvqnet
 
         pyvqnet.backends.set_backend("torch")
-        from pyvqnet.qnn.vqc.tn.torch import vqc_basisrotation, TNQMachine
+        from pyvqnet.qnn.vqc.tn.torch import vqc_basis_rotation, TNQMachine
         from pyvqnet.tensor import QTensor
         import numpy as np
 
@@ -8123,7 +8061,7 @@ vqc_basisrotation
 
         qm = TNQMachine(len(umat))
 
-        vqc_basisrotation(q_machine=qm,
+        vqc_basis_rotation(q_machine=qm,
                         wires=wires,
                         unitary_matrix=QTensor(umat, dtype=qm.dtype))
 
@@ -9862,5 +9800,3 @@ TorchDataParallelVQCLayer
         #  [1.4773092]]
         # [[2.6963363]]
         # ['vqc_module.ry.params']
-
-

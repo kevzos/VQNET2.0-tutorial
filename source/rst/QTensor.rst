@@ -1368,7 +1368,7 @@ randu
     :param device: 要使用的设备,默认 =pyvqnet.DEV_CPU ,使用 CPU 设备。
     :param dtype: 参数的数据类型,默认: None,使用默认数据类型:kfloat32,代表32位浮点数。
     :param requires_grad: 是否计算梯度,默认为False。
-    :param generator: 可选的 ``pyvqnet.random.Generator``;默认 ``None``,使用默认随机数引擎。
+    :param generator: 可选的 ``pyvqnet.tensor.random.Generator``;默认 ``None``,使用默认随机数引擎。
 
     :return: 输出 QTensor 。
 
@@ -1402,7 +1402,7 @@ randn
     :param device: 要使用的设备,默认 = pyvqnet.DEV_CPU ,使用 CPU 设备。
     :param dtype: 参数的数据类型,默认: None,使用默认数据类型:kfloat32,代表32位浮点数。
     :param requires_grad: 是否计算梯度,默认为False。
-    :param generator: 可选的 ``pyvqnet.random.Generator``;默认 ``None``,使用默认随机数引擎。
+    :param generator: 可选的 ``pyvqnet.tensor.random.Generator``;默认 ``None``,使用默认随机数引擎。
 
     :return: 输出 QTensor 。
 
@@ -1430,7 +1430,7 @@ binomial
 
     :param total_counts: 伯努利试验的次数。
     :param probs: 事件概率。
-    :param generator: 可选的 ``pyvqnet.random.Generator``;默认 ``None``,使用默认随机数引擎。
+    :param generator: 可选的 ``pyvqnet.tensor.random.Generator``;默认 ``None``,使用默认随机数引擎。
 
     :return:
         二项分布的 QTensor。
@@ -1438,7 +1438,7 @@ binomial
     Example::
 
         import pyvqnet.tensor as tensor
-        from pyvqnet.random import Generator
+        from pyvqnet.tensor.random import Generator
         from pyvqnet.utils import set_random_seed
 
         set_random_seed(42)
@@ -1476,7 +1476,7 @@ multinomial
     返回一个张量,其中每行包含 num_samples 个索引采样,来自位于张量输入的相应行中的多项式概率分布。
 
     :param num_samples: 采样样本数,必须大于 0; ``replacement`` 为 ``False`` 时不能大于最后一维的长度。
-    :param generator: 可选的 ``pyvqnet.random.Generator``;默认 ``None``,使用默认随机数引擎。
+    :param generator: 可选的 ``pyvqnet.tensor.random.Generator``;默认 ``None``,使用默认随机数引擎。
     :param replacement: 是否有放回采样,默认 ``False`` (不放回)。
 
     :return:

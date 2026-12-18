@@ -3,6 +3,38 @@ VQNet Changelog
 ######################
 
 
+[v2.18.4] - 2026-12-18
+***************************
+
+Added
+===================
+- ``VQCLayer`` 新增 ``tianyan``、``quafu``、``ibm``、``logicalqubit``、``quark`` 执行后端，支持可选的 SDK 依赖与惰性加载，并记录提交任务的生命周期。
+- 新增 CUDA stream 接口 ``Stream``、``StreamContext``、``stream``、``current_stream``、``default_stream``，空闲显存池按 stream 分别管理。
+- 新增 ``DEFAULT_SHOTS``、``quantum_adder``、``quantum_multiplier``、``ExternalCircuitLayer``、``PQCloudUtils`` 等公开接口。
+- 原生 QTensor 支持基础 Python 索引与切片。
+
+Changed
+===================
+- 文档中的接口名统一为当前 canonical 名称，相关旧名称仍作为兼容别名保留。主要包括：
+
+  - 经典网络层：``Gelu``/``GeLU`` → ``GELU``，``ReLu`` → ``ReLU``，``LeakyReLu`` → ``LeakyReLU``，``Dynamic_GRU``/``Dynamic_LSTM``/``Dynamic_RNN`` → ``DynamicGRU``/``DynamicLSTM``/``DynamicRNN``，``NLL_Loss`` → ``NLLLoss``，``Pixel_Shuffle`` → ``PixelShuffle``，``fidelityLoss`` → ``FidelityLoss``。
+  - 量子层：``QuantumBatchAsyncQcloudLayer`` → ``QuantumQCloudLayer``，``TorchQcloud3QuantumLayer`` → ``TorchQuantumQCloudLayer``，``Quantum_Embedding`` → ``QuantumEmbedding``，``QuantumLayerV2`` → ``QuantumLayer``，``QuantumLayerV3`` → ``QpandaQProgVQCLayer``，``Gradient_Prune_Instance`` → ``GradientPruneInstance``，``QuantumKernel_VQNet`` → ``QuantumKernelVQNet``，``vqc_qsvm`` → ``VQCQSVMClassifier``。
+  - VQC 线路与嵌入接口：``VQC_AmplitudeEmbedding``、``VQC_AngleEmbedding``、``VQC_BasisEmbedding``、``VQC_IQPEmbedding``、``VQC_RotCircuit`` 等改用对应的 canonical 名称，如 ``vqc_amplitude_embedding``、``vqc_rotation_circuit``。
+  - 分布式：``ZeroModelInitial`` → ``initialize_zero_model``。
+- ``QMachine`` 等状态存储参数统一为 ``states_dtype``，移除 ``state_storage`` 相关旧参数。
+- 非参数量子逻辑门的文档签名不再列出 ``trainable``、``init_params``，与当前 ``Operator`` 的显式签名一致。
+- 发布版本更新为 ``v2.18.4``。
+
+Removed
+===================
+- 移除 ``QMachine`` 等接口的 ``state_storage``、``state_storage_dtype`` 旧参数及 ``state_compute_dtype`` 的旧关键字，状态存储统一使用 ``states_dtype``。
+
+Fixed
+===================
+- 修正 ``QTensor`` 随机数生成器的文档引用路径为 ``pyvqnet.tensor.random.Generator``。
+- 清理文档中已过时的兼容别名说明与空 note 指令，文档生成验证通过。
+
+
 [v2.18.3] - 2026-11-28
 ***************************
 
