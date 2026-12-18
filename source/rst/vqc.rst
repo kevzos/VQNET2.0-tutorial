@@ -8971,7 +8971,7 @@ Example::
 
 * 强度参数越界,或 ``decoherence`` 的 ``T2`` 大于 ``2 * T1``;
 * ``wire`` 超出模拟器的比特范围;
-* 模拟器处于伴随梯度(adjoint)模式或定义模式(``set_just_defined(True)``),或是张量网络模拟器、比特重排(分布式)模式的模拟器;在作用过通道的模拟器上再开启 adjoint 模式同样会抛出 ``ValueError``, ``reset_states`` 会清除这一标记。
+* 模拟器处于伴随梯度(adjoint)模式或定义模式(``set_define_mode(True)``),或是张量网络模拟器、比特重排(分布式)模式的模拟器;在作用过通道的模拟器上再开启 adjoint 模式同样会抛出 ``ValueError``, ``reset_states`` 会清除这一标记。
 
 强度为 0 时(``p == 0``, ``gamma == 0``, ``gate_time == 0``),通道是恒等操作。
 
@@ -9615,7 +9615,7 @@ QMachine
 
     * ``fused_*`` 系列融合门：抛出 ``FusedKernelUnavailable``，请使用标准的量子逻辑门接口。
     * ``ShadowExpval`` 与 ``DerandomizedShadowExpval``：抛出 ``ValueError``。
-    * 手动开启 adjoint 模式，以及定义模式（``set_just_defined(True)``）下的量子逻辑门与噪声通道：抛出 ``ValueError``。
+    * 手动开启 adjoint 模式，以及定义模式（``set_define_mode(True)``）下的量子逻辑门与噪声通道：抛出 ``ValueError``。
     * 张量网络模式、比特重排（分布式）模式与分布式通信：抛出 ``ValueError``。
 
     Example::

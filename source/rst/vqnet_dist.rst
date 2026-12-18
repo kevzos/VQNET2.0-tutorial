@@ -1502,7 +1502,7 @@ DistributedQMachine
 
         .. code-block::
 
-            qm.set_just_defined(True)
+            qm.set_define_mode(True)
             qm.set_save_op_history_flag(True) # open save op
             qm.set_qr_config({'qubit': 总比特个数, 'global_qubit': 分布式比特个数})
 
@@ -1527,7 +1527,7 @@ DistributedQMachine
                 self._dtype = dtype
                 self.qm = DistributedQMachine(num_wires, dtype=dtype)
 
-                self.qm.set_just_defined(True)
+                self.qm.set_define_mode(True)
                 self.qm.set_save_op_history_flag(True) # open save op
                 self.qm.set_qr_config({"qubit": num_wires, # open qubit reordered, set config
                                         "global_qubit": 1}) # global_qubit == log2(nproc)
@@ -1607,7 +1607,7 @@ DistQuantumLayerAdjoint
                 self._dtype = dtype
                 self.qm = DistributedQMachine(num_wires, dtype=dtype)
 
-                self.qm.set_just_defined(True)
+                self.qm.set_define_mode(True)
                 self.qm.set_save_op_history_flag(True) # open save op
                 self.qm.set_qr_config({"qubit": num_wires, # open qubit reordered, set config
                                         "global_qubit": 1}) # global_qubit == log2(nproc)
@@ -1760,7 +1760,7 @@ ParallelTrainingWrapper
             def __init__(self, bit_rank):
                 super().__init__()
                 self.qm = HybridDistributedQMachine(NUM_WIRES, 2, bit_rank)
-                self.qm.set_just_defined(True)
+                self.qm.set_define_mode(True)
                 self.qm.set_save_op_history_flag(True)
                 self.qm.set_qr_config({"qubit": NUM_WIRES, "global_qubit": 1})
                 self.params = nn.Parameter([NUM_WIRES * 4])

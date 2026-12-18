@@ -1041,7 +1041,7 @@ CirqLayer
         from pyvqnet.qnn.utils import CirqLayer
 
 
-            import cirq
+        import cirq
         import sympy
         from pyvqnet.utils.utils import get_circuit_symbols
 

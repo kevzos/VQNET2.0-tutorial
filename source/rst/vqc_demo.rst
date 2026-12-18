@@ -5332,36 +5332,36 @@ Dropout是经典深度神经网络(DNN)的一种常用技术,可防止计算单�
     plt.subplots_adjust(bottom=0.3)
     plt.show()
 
-    Step: 0 Loss: 
-    [[0.0712946]]
-    <QTensor [1, 1] DEV_CPU float32> KL-div: 4.144454479217529
-    Step: 10 Loss: 
-    [[0.043952]]
-    <QTensor [1, 1] DEV_CPU float32> KL-div: 1.584778070449829
-    Step: 20 Loss: 
-    [[0.0375699]]
-    <QTensor [1, 1] DEV_CPU float32> KL-div: 1.3772146701812744
-    Step: 30 Loss: 
-    [[0.0326503]]
-    <QTensor [1, 1] DEV_CPU float32> KL-div: 1.1701034307479858
-    Step: 40 Loss: 
-    [[0.0284262]]
-    <QTensor [1, 1] DEV_CPU float32> KL-div: 0.9935445189476013
-    Step: 50 Loss: 
-    [[0.025721]]
-    <QTensor [1, 1] DEV_CPU float32> KL-div: 0.9313041567802429
-    Step: 60 Loss: 
-    [[0.0167068]]
-    <QTensor [1, 1] DEV_CPU float32> KL-div: 0.7336779832839966
-    Step: 70 Loss: 
-    [[0.008169]]
-    <QTensor [1, 1] DEV_CPU float32> KL-div: 0.34903156757354736
-    Step: 80 Loss: 
-    [[0.0048605]]
-    <QTensor [1, 1] DEV_CPU float32> KL-div: 0.2442738115787506
-    Step: 90 Loss: 
-    [[0.0030521]]
-    <QTensor [1, 1] DEV_CPU float32> KL-div: 0.1849963366985321
+    # Step: 0 Loss:
+    # [[0.0712946]]
+    # <QTensor [1, 1] DEV_CPU float32> KL-div: 4.144454479217529
+    # Step: 10 Loss:
+    # [[0.043952]]
+    # <QTensor [1, 1] DEV_CPU float32> KL-div: 1.584778070449829
+    # Step: 20 Loss:
+    # [[0.0375699]]
+    # <QTensor [1, 1] DEV_CPU float32> KL-div: 1.3772146701812744
+    # Step: 30 Loss:
+    # [[0.0326503]]
+    # <QTensor [1, 1] DEV_CPU float32> KL-div: 1.1701034307479858
+    # Step: 40 Loss:
+    # [[0.0284262]]
+    # <QTensor [1, 1] DEV_CPU float32> KL-div: 0.9935445189476013
+    # Step: 50 Loss:
+    # [[0.025721]]
+    # <QTensor [1, 1] DEV_CPU float32> KL-div: 0.9313041567802429
+    # Step: 60 Loss:
+    # [[0.0167068]]
+    # <QTensor [1, 1] DEV_CPU float32> KL-div: 0.7336779832839966
+    # Step: 70 Loss:
+    # [[0.008169]]
+    # <QTensor [1, 1] DEV_CPU float32> KL-div: 0.34903156757354736
+    # Step: 80 Loss:
+    # [[0.0048605]]
+    # <QTensor [1, 1] DEV_CPU float32> KL-div: 0.2442738115787506
+    # Step: 90 Loss:
+    # [[0.0030521]]
+    # <QTensor [1, 1] DEV_CPU float32> KL-div: 0.1849963366985321
 
 将目标概率分布与 QCBM 预测结果进行比较，如下图：
 

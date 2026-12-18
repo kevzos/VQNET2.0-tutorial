@@ -2030,16 +2030,11 @@ std
         std_b = tensor.std(b, 1, False, False)
         print(std_b)
 
-        print(tensor.std(c).dtype, tensor.std(c))
-        print(tensor.std(c.astype(__import__("pyvqnet").kcomplex64)).dtype)
-
         # 0.5129625
         # <QTensor [] DEV_CPU float32>
 
         # [0.6593543,0.5583113,0.3206565,1.1103367]
         # <QTensor [4] DEV_CPU float32>
-        # 1.633
-        # float32
 
 var
 ==============================
@@ -2070,16 +2065,11 @@ var
                      [1.0778, -1.9510,  0.7048,  0.4742, -0.7125]])
         print(tensor.var(b, 1, False, False))
 
-        print(tensor.var(c).dtype, tensor.var(c))
-        print(tensor.var(c.astype(kcomplex64)).dtype)
-
         # 0.2631305
         # <QTensor [] DEV_CPU float32>
 
         # [0.4347481,0.3117115,0.1028206,1.2328476]
         # <QTensor [4] DEV_CPU float32>
-        # 2.666
-        # float32
 
 matmul
 ==============================
