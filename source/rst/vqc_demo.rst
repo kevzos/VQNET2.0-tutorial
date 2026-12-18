@@ -3468,6 +3468,501 @@ Quantum Kitchen Sinks 示例
 
 .. image:: ./images/pqk_kernels.png
 
+线路结构对可训练性的影响示例
+================================================================
+
+下面的例子使用 ``pyvqnet.qnn.vqc`` 变分量子线路接口验证了论文 `Structure makes quantum circuits trainable <https://arxiv.org/abs/2611.18378>`_ 中的核心结论:变分量子线路是否存在贫瘠高原,取决于线路本身的结构。
+
+贫瘠高原现象指随着量子比特数与线路深度的增加,代价函数关于线路参数的梯度方差按指数规律衰减到零,使变分量子算法无法有效训练。该论文指出,最坏情况下的指数衰减来自无结构的随机深线路与全局代价函数的组合;而当线路保持结构化的浅层设计并配合局部代价函数时,参数梯度方差不会随规模指数消失,线路依然是可训练的。
+
+本例构造两种变分量子线路并对比其参数梯度方差随量子比特数的变化:
+
+- ``深层随机线路``: 深度随比特数线性增长(共 :math:`n` 层),每层为所有比特上的 ``RX``/``RY``/``RZ`` 旋转门加链式 ``CNOT`` 纠缠,代价函数取所有比特Z方向期望的平均值(全局代价)。足够深的随机参数初始化使线路接近随机酉变换,对应贫瘠高原的最坏情形;
+- ``结构化浅层线路``: 固定2层砖块式结构,每层为各比特旋转门加近邻 ``CNOT`` 纠缠(偶数层连接(0,1),(2,3)...,奇数层连接(1,2),(3,4)...),代价函数仅取第0个比特的Z方向期望值(局部代价)。
+
+对每种比特数(4至12),在30组随机参数初始化下通过VQNet自动微分计算代价函数对全部线路参数的梯度,统计梯度方差。以下代码实现两种线路以及梯度方差统计:
+
+.. code-block::
+
+    import numpy as np
+
+    from pyvqnet.nn import Parameter
+    from pyvqnet.tensor import QTensor
+    from pyvqnet.qnn.vqc import QMachine, QModule, rx, ry, rz, cnot, MeasureAll
+    from pyvqnet.utils import set_random_seed
+
+
+    class DeepRandomQNN(QModule):
+        """深层随机线路: 深度随比特数线性增长, 链式纠缠, 全局代价(所有Z期望的平均)."""
+
+        def __init__(self, nq):
+            super(DeepRandomQNN, self).__init__()
+            self.qm = QMachine(nq)
+            self.nq = nq
+            self.nl = nq  # 深度 = 比特数, 随机参数下近似随机酉变换
+            self.w = Parameter((self.nl, nq, 3))
+            obs = [{"Z" + str(i): 1.0} for i in range(nq)]
+            self.ma = MeasureAll(obs=obs)
+
+        def forward(self):
+            self.qm.reset_states(1)
+            for l in range(self.nl):
+                for q in range(self.nq):
+                    rx(self.qm, q, self.w[l, q, 0])
+                    ry(self.qm, q, self.w[l, q, 1])
+                    rz(self.qm, q, self.w[l, q, 2])
+                for q in range(self.nq - 1):
+                    cnot(self.qm, [q, q + 1])
+            z = self.ma(self.qm)      # (1, nq)
+            return z.sum() / self.nq  # 全局代价
+
+
+    class StructuredLocalQNN(QModule):
+        """结构化浅层线路: 固定2层砖块式近邻纠缠, 局部代价(第0比特Z期望)."""
+
+        def __init__(self, nq):
+            super(StructuredLocalQNN, self).__init__()
+            self.qm = QMachine(nq)
+            self.nq = nq
+            self.nl = 2
+            self.w = Parameter((self.nl, nq, 3))
+            self.ma = MeasureAll(obs=[{"Z0": 1.0}])
+
+        def forward(self):
+            self.qm.reset_states(1)
+            for l in range(self.nl):
+                for q in range(self.nq):
+                    rx(self.qm, q, self.w[l, q, 0])
+                    ry(self.qm, q, self.w[l, q, 1])
+                    rz(self.qm, q, self.w[l, q, 2])
+                # 砖块式近邻纠缠: 偶数层连(0,1),(2,3)...; 奇数层连(1,2),(3,4)...
+                pairs = range(0, self.nq - 1, 2) if l % 2 == 0 else range(
+                    1, self.nq - 1, 2)
+                for q in pairs:
+                    cnot(self.qm, [q, q + 1])
+            return self.ma(self.qm)[0, 0]  # 局部代价
+
+以下代码为梯度方差统计实验流程:
+
+.. code-block::
+
+    def grad_variance(model_fn, n_trials=30):
+        """随机参数初始化下, 全部线路参数梯度的方差."""
+        grads = []
+        for t in range(n_trials):
+            set_random_seed(1000 + t)
+            model = model_fn()
+            loss = model()
+            loss.backward()
+            g = np.array(model.w.grad.data)
+            grads.append(g.ravel())
+        return float(np.concatenate(grads).var())
+
+
+    def main():
+        print("nqubits  deep_random(global)  structured(local)")
+        for nq in [4, 6, 8, 10, 12]:
+            v_deep = grad_variance(lambda: DeepRandomQNN(nq))
+            v_loc = grad_variance(lambda: StructuredLocalQNN(nq))
+            print("%7d  %.3e  %.3e" % (nq, v_deep, v_loc))
+
+
+    if __name__ == "__main__":
+        main()
+    """
+    nqubits  deep_random(global)  structured(local)
+          4  5.075e-03  4.013e-02
+          6  1.214e-03  2.515e-02
+          8  2.700e-04  1.888e-02
+         10  5.898e-05  1.385e-02
+         12  1.521e-05  1.314e-02
+    """
+
+运行上述代码,两种线路的参数梯度方差随量子比特数的变化如下图所示。深层随机线路配合全局代价时,梯度方差从 :math:`5.1\times 10^{-3}` 指数衰减到 :math:`1.5\times 10^{-5}` (约每增加一个比特衰减一半),呈现典型的贫瘠高原;而结构化浅层线路配合局部代价时,梯度方差始终保持在 :math:`10^{-2}` 量级,不随规模指数消失,两者在12比特时相差约3个数量级。这与论文的结论一致:在设计变分量子线路时,通过保持浅层结构化的线路设计与局部化的代价函数,可以避免贫瘠高原,保证线路的可训练性。
+
+.. image:: ./images/trainability_structure.png
+
+纠缠结构对变分量子分类器的影响示例
+================================================================
+
+下面的例子使用 ``pyvqnet.qnn.vqc`` 变分量子线路接口验证了论文 `Quantum Entanglement in Variational Quantum Classification for Breast Cancer Diagnosis <https://arxiv.org/abs/2609.34617>`_ 中的核心实验:在相同的数据集与训练配置下,对比变分量子分类器中不同纠缠拓扑结构对分类性能的影响。
+
+量子线路中的纠缠结构决定了线路能够表达的经典数据关联类型。无纠缠的线路等价于各量子比特上独立的一维函数,无法表达特征之间的关联;线性链式纠缠只能传播近邻关联;环形纠缠额外闭合了首尾比特,使关联可以双向传播。该论文在威斯康星乳腺癌诊断数据集(WDBC)上使用相同 ``EfficientSU2`` 拟设、不同纠缠结构的线路进行训练,发现纠缠结构对分类精度具有显著影响。
+
+本例使用 sklearn 的 WDBC 数据集(569条样本,30维特征),PCA降维到4维并归一化到 :math:`[0, \pi]` 后通过 ``RY`` 角度编码到4个量子比特;可变参数子线路由4层 ``RY``/``RZ`` 旋转门构成,层间分别使用 ``无纠缠``、``线性链式纠缠`` (:math:`(0,1),(1,2),(2,3)`)与``环形纠缠`` (线性链外加 :math:`(3,0)`)三种拓扑;测量第0个比特Z方向期望作为二分类输出,使用二元交叉熵与 ``Adam`` 训练30轮。以下代码运行需要额外安装 `scikit-learn`。
+
+以下代码实现三种纠缠拓扑的变分量子分类器:
+
+.. code-block::
+
+    import numpy as np
+    from sklearn.datasets import load_breast_cancer
+    from sklearn.decomposition import PCA
+
+    from pyvqnet.nn import Parameter
+    from pyvqnet.optim.adam import Adam
+    from pyvqnet.tensor import QTensor, tensor
+    from pyvqnet.qnn.vqc import QMachine, QModule, ry, rz, cnot, MeasureAll
+    from pyvqnet.utils import set_random_seed
+
+    set_random_seed(42)
+    np.random.seed(42)
+
+    N_QUBITS = 4
+    N_LAYERS = 4
+
+
+    class EntangledVQC(QModule):
+        """EfficientSU2风格线路: RY/RZ层 + 可选纠缠拓扑, 测量Z0作二分类输出."""
+
+        def __init__(self, nq=N_QUBITS, nl=N_LAYERS, entanglement="linear"):
+            super(EntangledVQC, self).__init__()
+            self.qm = QMachine(nq)
+            self.nq = nq
+            self.nl = nl
+            self.ent = entanglement
+            self.w = Parameter((nl, nq, 2))
+            self.ma = MeasureAll(obs=[{"Z0": 1.0}])
+
+        def forward(self, x):
+            self.qm.reset_states(x.shape[0])
+            for i in range(self.nq):
+                ry(self.qm, i, x[:, [i]])
+            for l in range(self.nl):
+                for q in range(self.nq):
+                    ry(self.qm, q, self.w[l, q, 0])
+                    rz(self.qm, q, self.w[l, q, 1])
+                if self.ent == "linear":
+                    for q in range(self.nq - 1):
+                        cnot(self.qm, [q, q + 1])
+                elif self.ent == "circular":
+                    for q in range(self.nq - 1):
+                        cnot(self.qm, [q, q + 1])
+                    cnot(self.qm, [self.nq - 1, 0])
+                # "none": 不加纠缠门
+            return (self.ma(self.qm) + 1) / 2  # (batch,1) 概率
+
+以下代码为数据载入与三种拓扑的对比训练流程:
+
+.. code-block::
+
+    def load_wbcd(n_components=N_QUBITS):
+        data = load_breast_cancer()
+        x = PCA(n_components=n_components,
+                random_state=42).fit_transform(data.data)
+        x = (x - x.min(0)) / (x.max(0) - x.min(0)) * np.pi
+        y = data.target.reshape(-1, 1).astype(np.float32)
+        idx = np.random.permutation(len(x))
+        x, y = x[idx], y[idx]
+        n = int(len(x) * 0.8)
+        return (x[:n].astype(np.float32), y[:n]), (x[n:].astype(np.float32),
+                                                   y[n:])
+
+
+    def bce(y, p):
+        eps = 1e-7
+        p = tensor.clip(p, eps, 1.0 - eps)
+        return -tensor.mean(y * tensor.log(p) + (1 - y) * tensor.log(1 - p))
+
+
+    def accuracy(model, x, y):
+        p = np.array(model(x).data)
+        return float(np.mean((p.ravel() > 0.5) == (y.ravel() > 0.5)))
+
+
+    def train(entanglement, epochs=30):
+        (x_tr, y_tr), (x_te, y_te) = load_wbcd()
+        model = EntangledVQC(entanglement=entanglement)
+        opt = Adam(model.parameters(), lr=0.02)
+        for ep in range(epochs):
+            idx = np.random.permutation(len(x_tr))
+            for i in range(0, len(x_tr), 32):
+                xb, yb = x_tr[idx[i:i + 32]], y_tr[idx[i:i + 32]]
+                opt.zero_grad()
+                loss = bce(QTensor(yb), model(xb))
+                loss.backward()
+                opt.step()
+        return accuracy(model, x_tr, y_tr), accuracy(model, x_te, y_te)
+
+
+    def main():
+        for ent in ["none", "linear", "circular"]:
+            tr, te = train(ent)
+            print("%-10s final: train %.3f  test %.3f" % (ent, tr, te))
+
+
+    if __name__ == "__main__":
+        main()
+    """
+    none       final: train 0.835  test 0.781
+    linear     final: train 0.840  test 0.833
+    circular   final: train 0.824  test 0.868
+    """
+
+运行上述代码,三种纠缠拓扑下的测试精度如下图所示。无纠缠线路的测试精度为0.781,加入线性链式纠缠后提升到0.833,环形纠缠进一步提升到0.868。纠缠结构使线路能够表达特征之间的关联,且更丰富的纠缠拓扑带来更高的分类精度,这与论文在WDBC数据集上的观察一致:变分量子分类器的纠缠结构是影响其分类性能的重要因素。
+
+.. image:: ./images/wdbc_entanglement.png
+
+量子核单类异常检测示例
+================================================================
+
+下面的例子使用 ``pyvqnet.qnn.vqc`` 接口实现了论文 `Reduced Cost Quantum Kernel Training <https://arxiv.org/abs/2610.04190>`_ 中量子核模型的一种资源高效的运行模式:单类(one-class)异常检测。
+
+异常检测任务只提供正常样本的训练数据,目标是识别出与正常分布偏离的异常样本。量子核方法可以将样本编码为量子态,通过量子态之间的保真度度量样本相似度:正常样本与正常训练集的平均保真度高,偏离正常分布的样本平均保真度低。相比需要成对构造完整核矩阵并训练核参数的模式,单类评分只需计算测试样本到正常训练集的核值,无需任何参数训练。
+
+本例构造二维双簇的正常数据分布与远离簇心的均匀分布异常样本;量子特征映射将输入特征通过 ``RY`` 角度编码到3个量子比特,重复3次编码并用 ``CNOT`` 纠缠以引入特征间的非线性关联;异常评分取 :math:`1 - \frac{1}{N}\sum_i K(x, x_i)`,其中 :math:`K` 为保真度核,并使用ROC曲线下面积(AUC)与固定误报率下的检出率评估检测效果。以下代码运行需要额外安装 `scikit-learn`。
+
+以下代码实现量子特征映射与保真度核:
+
+.. code-block::
+
+    import numpy as np
+    from sklearn.metrics import roc_auc_score
+
+    from pyvqnet.qnn.vqc import QMachine, ry, cnot
+    from pyvqnet.utils import set_random_seed
+
+    set_random_seed(42)
+    np.random.seed(42)
+
+    N_QUBITS = 3
+    N_REPEAT = 3
+
+
+    class QuantumEncoder:
+        """重复角度编码+纠缠的量子特征映射(固定, 免训练)."""
+
+        def __init__(self, nq=N_QUBITS, rep=N_REPEAT):
+            self.qm = QMachine(nq)
+            self.nq = nq
+            self.rep = rep
+
+        def states(self, x):
+            self.qm.reset_states(x.shape[0])
+            for _ in range(self.rep):
+                ry(self.qm, 0, x[:, [0]])
+                ry(self.qm, 1, x[:, [1]])
+                cnot(self.qm, [0, 1])
+                cnot(self.qm, [1, 2 % self.nq])
+            st = np.array(self.qm.states.data)
+            return st.reshape(len(x), -1)
+
+
+    def fidelity_kernel(s1, s2):
+        # 保真度核: K(x,x') = |<psi(x)|psi(x')>|^2
+        return np.abs(s1 @ np.conj(s2.T)) ** 2
+
+以下代码为数据构造与单类异常评分、评估流程:
+
+.. code-block::
+
+    def make_data():
+        # 正常样本: 两个高斯簇; 异常样本: 均匀散布且远离簇心
+        rng = np.random.RandomState(0)
+        normal = np.concatenate([
+            rng.randn(120, 2) * 0.12 + np.array([0.3, 0.3]),
+            rng.randn(120, 2) * 0.12 + np.array([0.7, 0.7]),
+        ])
+        anomalies = rng.uniform(0.0, 1.0, size=(40, 2))
+        d1 = np.linalg.norm(anomalies - [0.3, 0.3], axis=1)
+        d2 = np.linalg.norm(anomalies - [0.7, 0.7], axis=1)
+        anomalies = anomalies[(d1 > 0.30) & (d2 > 0.30)][:30]
+        return normal, anomalies
+
+
+    def main():
+        normal, anomalies = make_data()
+        idx = np.random.permutation(len(normal))
+        x_train = normal[idx[:160]]          # 单类训练集: 仅正常样本
+        x_normal_te = normal[idx[160:]]      # 正常测试样本
+        x_anom_te = anomalies                # 异常测试样本
+
+        enc = QuantumEncoder()
+        s_tr = enc.states((x_train * np.pi).astype(np.float32))
+        s_norm = enc.states((x_normal_te * np.pi).astype(np.float32))
+        s_anom = enc.states((x_anom_te * np.pi).astype(np.float32))
+
+        # 异常评分: 1 - 与正常训练集的平均保真度
+        def score(s):
+            return 1.0 - fidelity_kernel(s, s_tr).mean(1)
+
+        sc_norm, sc_anom = score(s_norm), score(s_anom)
+        print("正常样本平均评分: %.4f  异常样本平均评分: %.4f" %
+              (sc_norm.mean(), sc_anom.mean()))
+
+        y_true = np.concatenate([np.zeros(len(sc_norm)), np.ones(len(sc_anom))])
+        y_score = np.concatenate([sc_norm, sc_anom])
+        auc = roc_auc_score(y_true, y_score)
+        print("异常检测 AUC: %.3f" % auc)
+
+        # 固定阈值(训练集评分95分位)下的检测表现
+        thr = np.quantile(score(s_tr), 0.95)
+        tpr = float(np.mean(sc_anom > thr))       # 异常检出率
+        fpr = float(np.mean(sc_norm > thr))       # 正常误报率
+        print("阈值(训练集95分位): TPR %.3f  FPR %.3f" % (tpr, fpr))
+
+
+    if __name__ == "__main__":
+        main()
+    """
+    正常样本平均评分: 0.6269  异常样本平均评分: 0.8270
+    异常检测 AUC: 0.975
+    阈值(训练集95分位): TPR 0.857  FPR 0.025
+    """
+
+运行上述代码,数据分布与异常评分分布如下图所示。正常测试样本的评分集中在0.63附近,异常样本的评分集中在0.83附近,两者分离明显,异常检测AUC达到0.975;以训练集评分95分位为阈值时,可在2.5%误报率下检出85.7%的异常样本。该示例无需训练任何量子参数,展示了量子核在单类异常检测这类资源受限场景下的应用方式。
+
+.. image:: ./images/qad_anomaly.png
+
+编码方式对表达能力的影响示例
+================================================================
+
+下面的例子使用 ``pyvqnet.qnn.vqc`` 接口演示了论文 `Overcoming the Representational Limitations of Amplitude Encoding for Quantum Neural Networks <https://arxiv.org/abs/2610.41824>`_ 讨论的振幅编码表达能力局限:振幅编码将 :math:`d` 维输入归一化为 :math:`\log_2 d` 个量子比特上的量子态振幅,归一化过程丢失了输入向量的范数信息;而角度编码将每个分量作为旋转门的角度,保留了完整的幅值信息。
+
+本例构造类别完全由向量范数决定的合成数据:8维输入的方向分布两类相同,类0的范数为0.5,类1的范数为2.5。由于振幅编码会先将输入归一化为单位向量,两类数据编码后的量子态分布完全相同,任何后续线路都无法区分;角度重上传编码将8个分量作为 ``RY`` 角度,在线路中多次重复编码并与可变参数层间隔排列,范数信息直接体现在各分量的角度幅值中。两种模型使用相同数量的可变参数层数与训练配置。
+
+以下代码实现两种编码的量子神经网络:
+
+.. code-block::
+
+    import numpy as np
+
+    from pyvqnet.nn import Parameter
+    from pyvqnet.optim.adam import Adam
+    from pyvqnet.tensor import QTensor, tensor
+    from pyvqnet.qnn.vqc import (QMachine, QModule, VQC_AmplitudeEmbedding, ry,
+                                 rot, cnot, MeasureAll)
+    from pyvqnet.utils import set_random_seed
+
+    set_random_seed(42)
+    np.random.seed(42)
+
+
+    class AmplitudeVQC(QModule):
+        """振幅编码: 8维输入归一化为3比特量子态的振幅, 丢失范数信息."""
+
+        def __init__(self, nq=3, nl=6):
+            super(AmplitudeVQC, self).__init__()
+            self.qm = QMachine(nq)
+            self.nq = nq
+            self.nl = nl
+            self.w = Parameter((nl, nq, 3))
+            self.ma = MeasureAll(obs=[{"Z0": 1.0}])
+
+        def forward(self, x):
+            self.qm.reset_states(x.shape[0])
+            VQC_AmplitudeEmbedding(x, self.qm)
+            for l in range(self.nl):
+                for q in range(self.nq):
+                    rot(self.qm, q, self.w[l, q, :])
+                for q in range(self.nq - 1):
+                    cnot(self.qm, [q, q + 1])
+            return (self.ma(self.qm) + 1) / 2
+
+
+    class AngleReuploadVQC(QModule):
+        """角度重上传编码: 8个特征作为RY角度重复编码到4个比特, 保留幅值信息."""
+
+        def __init__(self, nq=4, nl=6, nfeat=8):
+            super(AngleReuploadVQC, self).__init__()
+            self.qm = QMachine(nq)
+            self.nq = nq
+            self.nl = nl
+            self.nfeat = nfeat
+            self.w = Parameter((nl, nq, 3))
+            self.ma = MeasureAll(obs=[{"Z0": 1.0}])
+
+        def forward(self, x):
+            self.qm.reset_states(x.shape[0])
+            # 将8个特征均匀分配到 nl+1 次上传中, 与可变参数层间隔排列
+            n_upload = self.nl + 1
+            ends = [int(np.ceil(self.nfeat * (t + 1) / n_upload))
+                    for t in range(n_upload)]
+            start = 0
+            for l in range(n_upload):
+                for i in range(start, min(ends[l], self.nfeat)):
+                    ry(self.qm, i % self.nq, x[:, [i]])
+                start = ends[l]
+                if l < self.nl:
+                    for q in range(self.nq):
+                        rot(self.qm, q, self.w[l, q, :])
+                    for q in range(self.nq - 1):
+                        cnot(self.qm, [q, q + 1])
+            return (self.ma(self.qm) + 1) / 2
+
+以下代码为数据构造、两种编码模型的训练对比流程:
+
+.. code-block::
+
+    def make_norm_data(n_per_class=120, dim=8, seed=0):
+        # 两类样本方向分布相同, 仅范数不同: 类0范数小, 类1范数大
+        rng = np.random.RandomState(seed)
+        v = rng.randn(2 * n_per_class, dim).astype(np.float32)
+        v = v / np.linalg.norm(v, axis=1, keepdims=True)
+        y = (np.arange(2 * n_per_class) % 2).reshape(-1, 1).astype(np.float32)
+        norms = np.where(y == 0, 0.5, 2.5).astype(np.float32)
+        x = v * norms
+        idx = rng.permutation(len(x))
+        x, y = x[idx], y[idx]
+        n = int(len(x) * 0.75)
+        return (x[:n], y[:n]), (x[n:], y[n:])
+
+
+    def bce(y, p):
+        eps = 1e-7
+        p = tensor.clip(p, eps, 1.0 - eps)
+        return -tensor.mean(y * tensor.log(p) + (1 - y) * tensor.log(1 - p))
+
+
+    def accuracy(model, x, y):
+        p = np.array(model(x).data)
+        return float(np.mean((p.ravel() > 0.5) == (y.ravel() > 0.5)))
+
+
+    def train_model(model, tr, te, epochs=40, lr=0.05):
+        opt = Adam(model.parameters(), lr=lr)
+        x, y = tr
+        for ep in range(epochs):
+            idx = np.random.permutation(len(x))
+            for i in range(0, len(x), 32):
+                xb, yb = x[idx[i:i + 32]], y[idx[i:i + 32]]
+                opt.zero_grad()
+                loss = bce(QTensor(yb), model(xb))
+                loss.backward()
+                opt.step()
+        return accuracy(model, tr[0], tr[1]), accuracy(model, te[0], te[1])
+
+
+    def main():
+        tr, te = make_norm_data()
+        # 振幅编码直接使用原始8维向量(内部归一化);
+        # 角度编码将各分量缩放到[-pi, pi]范围
+        xmax = np.abs(tr[0]).max()
+        tr_a = (tr[0] / xmax * np.pi).astype(np.float32)
+        te_a = (te[0] / xmax * np.pi).astype(np.float32)
+
+        set_random_seed(7)
+        m1 = AmplitudeVQC()
+        acc1 = train_model(m1, tr, te)
+        print("振幅编码:     train %.3f  test %.3f" % acc1)
+
+        set_random_seed(7)
+        m2 = AngleReuploadVQC()
+        acc2 = train_model(m2, (tr_a, tr[1]), (te_a, te[1]))
+        print("角度重上传编码: train %.3f  test %.3f" % acc2)
+
+
+    if __name__ == "__main__":
+        main()
+    """
+    振幅编码:     train 0.694  test 0.417
+    角度重上传编码: train 0.961  test 0.917
+    """
+
+运行上述代码,数据分布与两种编码的测试精度如下图所示。振幅编码模型在范数决定的分类任务上测试精度仅0.417,接近随机猜测:归一化后两类数据的量子态分布完全相同,分类信息在线路之前已经丢失;角度重上传编码模型达到0.917的测试精度,范数信息通过各分量的角度幅值得到保留。该示例说明了编码方式对量子神经网络表达能力的决定性影响:振幅编码以 :math:`\log_2 d` 个比特编码 :math:`d` 维数据非常节省量子比特,但其归一化操作限制了可表达函数的类型,在选择数据编码方式时需要在比特开销与表达能力之间权衡。
+
+.. image:: ./images/encoding_limits.png
+
 使用量子经典混合神经网络模型实现一种强化学习算法的示例
 ================================================================
 
