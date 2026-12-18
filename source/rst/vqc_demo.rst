@@ -3049,7 +3049,7 @@ Iris多分类变分量子分类器示例
 
 持续学习(Continual Learning)研究模型按顺序学习多个任务的场景:当模型在任务2上继续训练时,其在任务1上的性能往往会显著下降,这种现象被称为灾难性遗忘(Catastrophic Forgetting)。该论文证明了量子神经网络的遗忘程度可以被任务2训练引起的参数漂移距离 :math:`\Vert \theta - \theta^{*} \Vert` 所界定的上界控制,因此可以在任务2的损失函数中加入二次正则项 :math:`\lambda \Vert \theta - \theta^{*} \Vert^{2}` (:math:`\theta^{*}` 为任务1训练结束时的参数),通过限制参数漂移来抑制对任务1的遗忘。
 
-本例使用手写数字数据集(sklearn ``digits`` 8×8)构造两个顺序的二分类任务:任务1为数字0与9的分类,任务2为数字1与7的分类。模型的输入为64维图像特征,通过 ``VQC_AmplitudeEmbedding`` 振幅编码到6个量子比特上;可变参数子线路由6层砖块式结构构成,每层在各量子比特上作用 ``RX``,``RZ`` 逻辑门,并在相邻量子比特间加入 ``CNOT`` 纠缠;最后测量第0个量子比特Z方向的期望值,经映射 :math:`(z+1)/2` 得到二分类概率,使用二元交叉熵损失与 ``Adam`` 优化器训练。
+本例使用手写数字数据集(sklearn ``digits`` 8×8)构造两个顺序的二分类任务:任务1为数字0与9的分类,任务2为数字1与7的分类。模型的输入为64维图像特征,通过 ``vqc_amplitude_embedding`` 振幅编码到6个量子比特上;可变参数子线路由6层砖块式结构构成,每层在各量子比特上作用 ``RX``,``RZ`` 逻辑门,并在相邻量子比特间加入 ``CNOT`` 纠缠;最后测量第0个量子比特Z方向的期望值,经映射 :math:`(z+1)/2` 得到二分类概率,使用二元交叉熵损失与 ``Adam`` 优化器训练。
 
 示例流程为:阶段一在任务1上训练模型40轮,记录参数 :math:`\theta^{*}`;阶段二从相同参数出发,分别以无正则(基线)以及带正则项(:math:`\lambda = 0.1, 0.2`)三种方式在任务2上继续训练40轮,并记录每轮训练后模型在任务1测试集上的精度。以下代码运行需要额外安装 `scikit-learn`。
 
@@ -3063,7 +3063,7 @@ Iris多分类变分量子分类器示例
     from pyvqnet.nn import Parameter
     from pyvqnet.optim.adam import Adam
     from pyvqnet.tensor import QTensor, tensor
-    from pyvqnet.qnn.vqc import (QMachine, QModule, VQC_AmplitudeEmbedding,
+    from pyvqnet.qnn.vqc import (QMachine, QModule, vqc_amplitude_embedding,
                                  rx, rz, cnot, MeasureAll)
     from pyvqnet.utils import set_random_seed
 
@@ -3086,7 +3086,7 @@ Iris多分类变分量子分类器示例
         def forward(self, x):
             # 将64维输入振幅编码到nq个量子比特
             self.qm.reset_states(x.shape[0])
-            VQC_AmplitudeEmbedding(x, self.qm)
+            vqc_amplitude_embedding(x, self.qm)
             for l in range(self.nl):
                 for q in range(self.nq):
                     rx(self.qm, q, self.w[l, q, 0])
@@ -3830,7 +3830,7 @@ Quantum Kitchen Sinks 示例
     from pyvqnet.nn import Parameter
     from pyvqnet.optim.adam import Adam
     from pyvqnet.tensor import QTensor, tensor
-    from pyvqnet.qnn.vqc import (QMachine, QModule, VQC_AmplitudeEmbedding, ry,
+    from pyvqnet.qnn.vqc import (QMachine, QModule, vqc_amplitude_embedding, ry,
                                  rot, cnot, MeasureAll)
     from pyvqnet.utils import set_random_seed
 
@@ -3851,7 +3851,7 @@ Quantum Kitchen Sinks 示例
 
         def forward(self, x):
             self.qm.reset_states(x.shape[0])
-            VQC_AmplitudeEmbedding(x, self.qm)
+            vqc_amplitude_embedding(x, self.qm)
             for l in range(self.nl):
                 for q in range(self.nq):
                     rot(self.qm, q, self.w[l, q, :])
