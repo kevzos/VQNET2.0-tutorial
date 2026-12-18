@@ -178,6 +178,11 @@ latex_elements = {
 \setcounter{tocdepth}{3}
 \renewcommand\familydefault{\ttdefault}
 \renewcommand\CJKfamilydefault{\CJKrmdefault}
+% Pygments renders code comments/docstrings in italic mono. The oblique
+% mono face (FreeMonoOblique) lacks box-drawing and angle-bracket glyphs
+% used by quantum-circuit ASCII diagrams, so map italic shapes to the
+% upright faces that carry them.
+\setmonofont{FreeMono}[Scale=0.9, ItalicFont=FreeMono, BoldItalicFont=FreeMonoBold]
 % Completely fix repeating section titles - force static content everywhere
 \fancyhf{}
 \renewcommand{\leftmark}{VQNET @@RELEASE@@}
