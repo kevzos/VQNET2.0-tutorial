@@ -3049,7 +3049,7 @@ Iris多分类变分量子分类器示例
 
 持续学习(Continual Learning)研究模型按顺序学习多个任务的场景:当模型在任务2上继续训练时,其在任务1上的性能往往会显著下降,这种现象被称为灾难性遗忘(Catastrophic Forgetting)。该论文证明了量子神经网络的遗忘程度可以被任务2训练引起的参数漂移距离 :math:`\Vert \theta - \theta^{*} \Vert` 所界定的上界控制,因此可以在任务2的损失函数中加入二次正则项 :math:`\lambda \Vert \theta - \theta^{*} \Vert^{2}` (:math:`\theta^{*}` 为任务1训练结束时的参数),通过限制参数漂移来抑制对任务1的遗忘。
 
-本例使用手写数字数据集(sklearn ``digits`` 8×8)构造两个顺序的二分类任务:任务1为数字0与9的分类,任务2为数字1与7的分类。模型的输入为64维图像特征,通过 ``VQC_AmplitudeEmbedding`` 振幅编码到6个量子比特上;可变参数子线路由6层砖块式结构构成,每层在各量子比特上作用 ``RX``,``RZ`` 逻辑门,并在相邻量子比特间加入 ``CNOT`` 纠缠;最后测量第0个量子比特Z方向的期望值,经映射 :math:`(z+1)/2` 得到二分类概率,使用二元交叉熵损失与 ``Adam`` 优化器训练。
+本例使用手写数字数据集(sklearn ``digits`` 8×8)构造两个顺序的二分类任务:任务1为数字0与9的分类,任务2为数字1与7的分类。模型的输入为64维图像特征,通过 ``VQC_AmplitudeEmbedding`` 振幅编码到6个量子比特上;可变参数子线路由6层砖块式结构构成,每层在各量子比特上作用 ``RX`` 与 ``RZ`` 逻辑门,并在相邻量子比特间加入 ``CNOT`` 纠缠;最后测量第0个量子比特Z方向的期望值,经映射 :math:`(z+1)/2` 得到二分类概率,使用二元交叉熵损失与 ``Adam`` 优化器训练。
 
 示例流程为:阶段一在任务1上训练模型40轮,记录参数 :math:`\theta^{*}`;阶段二从相同参数出发,分别以无正则(基线)以及带正则项(:math:`\lambda = 0.1, 0.2`)三种方式在任务2上继续训练40轮,并记录每轮训练后模型在任务1测试集上的精度。以下代码运行需要额外安装 `scikit-learn`。
 
@@ -3221,7 +3221,7 @@ Quantum Kitchen Sinks 示例
 
 下面的例子使用 ``pyvqnet.qnn.vqc`` 变分量子线路接口实现了 `Quantum kitchen sinks: An algorithm for machine learning on near-term quantum hardware <https://arxiv.org/pdf/1806.08321.pdf>`_ 中的 Quantum Kitchen Sinks 算法。
 
-与前文示例中需要训练量子线路参数的模型不同,Quantum Kitchen Sinks 算法中的量子线路是**免训练**的:每条量子线路先以随机的输入线性变换将经典数据角度编码到量子比特上,再经过一层随机的旋转逻辑门与固定的 ``CNOT`` 纠缠逻辑门,线路参数在整个训练过程中保持不变。多条这样的随机线路对输入数据测量得到的Z方向期望值,构成了输入数据在量子特征空间中的随机特征;最后只需在该特征空间上训练一个经典线性分类器(本例使用闭式解的岭回归)即可。
+与前文示例中需要训练量子线路参数的模型不同,Quantum Kitchen Sinks 算法中的量子线路是免训练的:每条量子线路先以随机的输入线性变换将经典数据角度编码到量子比特上,再经过一层随机的旋转逻辑门与固定的 ``CNOT`` 纠缠逻辑门,线路参数在整个训练过程中保持不变。多条这样的随机线路对输入数据测量得到的Z方向期望值,构成了输入数据在量子特征空间中的随机特征;最后只需在该特征空间上训练一个经典线性分类器(本例使用闭式解的岭回归)即可。
 
 这种结构与经典机器学习中的随机特征(Random Features)方法类似:量子线路提供了丰富的非线性特征,而量子部分无需任何梯度计算与参数优化,训练开销全部集中在经典的线性模型上。为了展示量子特征的作用,本例使用线性不可分的双月牙形数据集(sklearn ``make_moons``,200个样本):直接在原始2维特征上训练线性分类器,与先经过20条随机量子线路映射为40维量子特征再训练线性分类器进行对比。以下代码运行需要额外安装 `scikit-learn`。
 
@@ -3333,7 +3333,7 @@ Quantum Kitchen Sinks 示例
 
 下面的例子使用 ``pyvqnet.qnn.vqc`` 接口实现了论文 `Power of data in quantum machine learning <https://arxiv.org/abs/2011.01938>`_ 中的两种量子核:指数(保真度)核与投影量子核,并展示了保真度核的集中化现象。
 
-量子核方法将经典数据 :math:`x` 通过量子编码线路 :math:`U(x)` 映射为量子态 :math:`|\psi(x)\rangle`,并在量子态空间中定义核函数。``指数核`` (保真度核)直接使用两个量子态的保真度: :math:`K(x, x') = |\langle\psi(x)|\psi(x')\rangle|^2`。论文指出,随着编码所用量子比特数的增大,不同输入的量子态趋于相互正交,保真度核矩阵将集中化为近似单位阵,从而失去分辨能力。``投影量子核`` 为此将量子态投影到每个量子比特的约化密度矩阵上:提取各量子比特的Bloch向量 :math:`(\langle X_i\rangle, \langle Y_i\rangle, \langle Z_i\rangle)` 作为经典特征向量,再使用高斯核 :math:`\exp(-\gamma \Vert f(x)-f(x')\Vert^2)` 计算核值。局部投影保留了编码数据的局部结构信息,不受全局保真度集中化的影响。
+量子核方法将经典数据 :math:`x` 通过量子编码线路 :math:`U(x)` 映射为量子态 :math:`|\psi(x)\rangle`,并在量子态空间中定义核函数。指数核(保真度核)直接使用两个量子态的保真度: :math:`K(x, x') = |\langle\psi(x)|\psi(x')\rangle|^2`。论文指出,随着编码所用量子比特数的增大,不同输入的量子态趋于相互正交,保真度核矩阵将集中化为近似单位阵,从而失去分辨能力。投影量子核为此将量子态投影到每个量子比特的约化密度矩阵上:提取各量子比特的Bloch向量 :math:`(\langle X_i\rangle, \langle Y_i\rangle, \langle Z_i\rangle)` 作为经典特征向量,再使用高斯核 :math:`\exp(-\gamma \Vert f(x)-f(x')\Vert^2)` 计算核值。局部投影保留了编码数据的局部结构信息,不受全局保真度集中化的影响。
 
 本例使用手写数字数据集中数字0与9的样本(与 `量子核函数模型` 一节一致,PCA降维到16维),在16个量子比特上用 ``RY`` 角度编码构造直积态量子编码,并采用 ``少样本`` 设定(仅20条训练数据)进行核岭回归分类对比。由于态矢模拟器可以直接读取 ``QMachine`` 中的量子态矢 ``qm.states``,保真度核与Bloch向量均可在态矢上直接计算。以下代码运行需要额外安装 `scikit-learn`。
 
@@ -3589,7 +3589,7 @@ Quantum Kitchen Sinks 示例
 
 量子线路中的纠缠结构决定了线路能够表达的经典数据关联类型。无纠缠的线路等价于各量子比特上独立的一维函数,无法表达特征之间的关联;线性链式纠缠只能传播近邻关联;环形纠缠额外闭合了首尾比特,使关联可以双向传播。该论文在威斯康星乳腺癌诊断数据集(WDBC)上使用相同 ``EfficientSU2`` 拟设、不同纠缠结构的线路进行训练,发现纠缠结构对分类精度具有显著影响。
 
-本例使用 sklearn 的 WDBC 数据集(569条样本,30维特征),PCA降维到4维并归一化到 :math:`[0, \pi]` 后通过 ``RY`` 角度编码到4个量子比特;可变参数子线路由4层 ``RY``/``RZ`` 旋转门构成,层间分别使用 ``无纠缠``、``线性链式纠缠`` (:math:`(0,1),(1,2),(2,3)`)与``环形纠缠`` (线性链外加 :math:`(3,0)`)三种拓扑;测量第0个比特Z方向期望作为二分类输出,使用二元交叉熵与 ``Adam`` 训练30轮。以下代码运行需要额外安装 `scikit-learn`。
+本例使用 sklearn 的 WDBC 数据集(569条样本,30维特征),PCA降维到4维并归一化到 :math:`[0, \pi]` 后通过 ``RY`` 角度编码到4个量子比特;可变参数子线路由4层 ``RY``/``RZ`` 旋转门构成,层间分别使用无纠缠、线性链式纠缠 (:math:`(0,1),(1,2),(2,3)`) 与环形纠缠(线性链外加 :math:`(3,0)`)三种拓扑;测量第0个比特Z方向期望作为二分类输出,使用二元交叉熵与 ``Adam`` 训练30轮。以下代码运行需要额外安装 `scikit-learn`。
 
 以下代码实现三种纠缠拓扑的变分量子分类器:
 
@@ -3962,6 +3962,848 @@ Quantum Kitchen Sinks 示例
 运行上述代码,数据分布与两种编码的测试精度如下图所示。振幅编码模型在范数决定的分类任务上测试精度仅0.417,接近随机猜测:归一化后两类数据的量子态分布完全相同,分类信息在线路之前已经丢失;角度重上传编码模型达到0.917的测试精度,范数信息通过各分量的角度幅值得到保留。该示例说明了编码方式对量子神经网络表达能力的决定性影响:振幅编码以 :math:`\log_2 d` 个比特编码 :math:`d` 维数据非常节省量子比特,但其归一化操作限制了可表达函数的类型,在选择数据编码方式时需要在比特开销与表达能力之间权衡。
 
 .. image:: ./images/encoding_limits.png
+
+量子孪生网络示例
+================================================================
+
+孪生网络(siamese network)用同一组参数的编码器处理两个输入,以输出的距离度量输入间的相似性,常用于验证(判断两个样本是否同类)与少样本学习。论文 `Local Cost Observable Circuits for Loss Signal Supervision in Quantum Siamese Networks <https://arxiv.org/abs/2612.25171>`_ 将这一结构引入量子机器学习:两个输入共享同一条变分量子线路编码器,以逐层局部可观测量监督嵌入距离,参数量不随任务对数增加。
+
+本例实现量子孪生网络的基本形态:2维特征经 ``RY`` 门角度编码后,通过3层可训练旋转门与链式 ``CNOT`` 纠缠层,逐层记录各量子比特的 ``Z`` 期望作为12维嵌入;两个输入共用同一组参数,嵌入间的欧氏距离即为不相似度。训练采用对比损失:同类样本对的距离被拉近,异类样本对的距离被推到间隔之外。
+
+以下代码实现共享量子编码器:
+
+.. code-block::
+
+    import numpy as np
+
+    from pyvqnet.nn import Parameter
+    from pyvqnet.optim.adam import Adam
+    from pyvqnet.tensor import QTensor, tensor
+    from pyvqnet.qnn.vqc import QMachine, QModule, ry, rot, cnot, MeasureAll
+    from pyvqnet.utils import set_random_seed
+
+    set_random_seed(42)
+    np.random.seed(42)
+
+    N_QUBITS = 4
+    N_LAYERS = 3
+
+
+    class SiameseEncoder(QModule):
+        """共享量子编码器: 2维特征角度编码, 3层可训练旋转+链式CNOT.
+
+        嵌入取逐层各比特的Z期望(局部可观代价监督), 共12维.
+        两个输入共用同一组参数, 输出间的欧氏距离即不相似度.
+        """
+
+        def __init__(self):
+            super(SiameseEncoder, self).__init__()
+            self.qm = QMachine(N_QUBITS)
+            self.w = Parameter((N_LAYERS, N_QUBITS, 3))
+            self.ma = MeasureAll(obs=[{"Z" + str(i): 1.0} for i in range(N_QUBITS)])
+
+        def forward(self, x):
+            self.qm.reset_states(x.shape[0])
+            ry(self.qm, 0, x[:, [0]])
+            ry(self.qm, 1, x[:, [1]])
+            feats = []
+            for l in range(N_LAYERS):
+                for q in range(N_QUBITS):
+                    rot(self.qm, q, self.w[l, q, :])
+                for q in range(N_QUBITS - 1):
+                    cnot(self.qm, [q, q + 1])
+                feats.append(self.ma(self.qm))
+            return tensor.concatenate(feats, 1)
+
+以下代码构造样本对数据并用对比损失训练孪生编码器,再以嵌入距离完成验证:
+
+.. code-block::
+
+    def make_clusters(n_per_class=90, seed=0):
+        rng = np.random.RandomState(seed)
+        a = np.clip(rng.randn(n_per_class, 2) * 0.10 + [0.35, 0.35], 0, 1)
+        b = np.clip(rng.randn(n_per_class, 2) * 0.10 + [0.65, 0.65], 0, 1)
+        return a.astype(np.float32), b.astype(np.float32)
+
+
+    def make_pairs(xa, xb, n_pairs, rng):
+        i = rng.randint(0, len(xa), n_pairs)
+        same = rng.rand(n_pairs) < 0.5
+        x2 = np.where(same[:, None], xa[rng.randint(0, len(xa), n_pairs)], xb[i])
+        return xa[i], x2, same.astype(np.float32)
+
+
+    def pair_loss(z1, z2, y, margin=2.0):
+        """对比损失: 同类拉近嵌入距离, 异类推离到间隔margin以上."""
+        d = tensor.sum((z1 - z2) * (z1 - z2), 1)
+        hinge = tensor.relu(margin - d)
+        return tensor.mean(y * d * d + (1 - y) * hinge * hinge)
+
+
+    def embed_dist(model, x1, x2):
+        z = model(tensor.concatenate([QTensor(x1), QTensor(x2)], 0))
+        n = len(x1)
+        dz = z[:n] - z[n:]
+        return np.array((dz * dz).data).sum(1)
+
+
+    def main():
+        rng = np.random.RandomState(1)
+        xa, xb = make_clusters()
+        tr1, tr2, ytr = make_pairs(xa[:60], xb[:60], 60, rng)
+        thr1, thr2, ythr = make_pairs(xa[:60], xb[:60], 40, rng)  # 阈值校准对
+        te1, te2, yte = make_pairs(xa[60:], xb[60:], 400, rng)
+
+        model = SiameseEncoder()
+        opt = Adam(model.parameters(), lr=0.05)
+        for ep in range(40):
+            idx = np.random.permutation(len(ytr))
+            for i in range(0, len(ytr), 12):
+                b = idx[i:i + 12]
+                xb_ = np.concatenate([tr1[b], tr2[b]], 0)
+                opt.zero_grad()
+                z = model(QTensor(xb_))
+                n = len(b)
+                loss = pair_loss(z[:n], z[n:], QTensor(ytr[b]))
+                loss.backward()
+                opt.step()
+            if (ep + 1) % 20 == 0:
+                print("epoch %2d  对比损失 %.4f" % (ep + 1, float(np.array(loss.data))))
+
+        # 验证阈值取校准对上的最优分位
+        d_thr = embed_dist(model, thr1, thr2)
+        cand = np.quantile(d_thr, np.linspace(0.1, 0.9, 17))
+        thr = max((np.mean((d_thr < t) == (ythr > 0.5)), t) for t in cand)[1]
+
+        d_tr = embed_dist(model, tr1, tr2)
+        d_te = embed_dist(model, te1, te2)
+        acc_tr = float(np.mean((d_tr < thr) == (ytr > 0.5)))
+        acc_te = float(np.mean((d_te < thr) == (yte > 0.5)))
+        print("阈值 %.3f  训练对精度 %.3f  测试对精度 %.3f" % (thr, acc_tr, acc_te))
+        print("同类平均距离 %.3f  异类平均距离 %.3f" %
+              (d_te[yte > 0.5].mean(), d_te[yte < 0.5].mean()))
+
+
+    if __name__ == "__main__":
+        main()
+    """
+    epoch 20  对比损失 0.3409
+    epoch 40  对比损失 0.4194
+    阈值 0.425  训练对精度 0.933  测试对精度 0.922
+    同类平均距离 0.117  异类平均距离 1.009
+    """
+
+运行上述代码,训练后测试样本对的嵌入距离分布如下图所示:同类对的距离集中在0.12附近,异类对的距离在1.0左右,两类分布在判定阈值两侧清晰分开,测试验证精度0.922。该结构只训练一个共享编码器,参数量与输入对的组织方式无关;配合逐层局部可观测量作嵌入,监督信号同时来自线路的中间层与读出层,是量子模型做度量学习的基本形态。
+
+.. image:: ./images/siamese_verify.png
+
+测量体阶数与特征交互学习示例
+================================================================
+
+机器学习任务的标签常常取决于多个输入特征的联合取值,而量子模型中这类信息由纠缠比特的关联携带。论文 `QOrder: Benchmarking classical and quantum learning of feature interactions by varying measurement body order <https://arxiv.org/abs/2612.21357>`_ 构造了一组合成任务:固定一条随机量子教师线路,通过改变测量项包含的比特数(测量体阶数)生成标签,体阶数越大,目标函数的Fourier谱越偏向高阶,特征交互越复杂。
+
+本例在6比特布尔输入上复现该构造:教师线路为角度编码加3层固定随机旋转与链式 ``CNOT``,标签取 :math:`k` 体 ``Z`` 串期望的符号, :math:`k=1,2,3` 分别测量 ``Z0`` 、 ``Z0Z1`` 与 ``Z1Z2Z4``。对标签做Walsh-Hadamard变换可见, :math:`k=1,2,3` 的目标函数分别集中在1、2、3阶Fourier分量上,对应1、2、3个特征之间的交互。学习者为经典线性模型与结构相同的学生量子线路(角度编码+3层可训练旋转,可选链式 ``CNOT``,读出第0比特 ``Z`` 期望):无纠缠时第0比特的状态只受第0个特征影响,纠缠门把其余特征的信息传递到读出比特。
+
+以下代码实现教师线路、Walsh谱分析与学生量子线路:
+
+.. code-block::
+
+    import numpy as np
+
+    from pyvqnet.nn import Parameter
+    from pyvqnet.optim.adam import Adam
+    from pyvqnet.tensor import QTensor, tensor
+    from pyvqnet.qnn.vqc import QMachine, QModule, ry, rz, rot, cnot, MeasureAll
+    from pyvqnet.utils import set_random_seed
+
+    set_random_seed(42)
+    np.random.seed(42)
+
+    N_QUBITS = 6
+    X_ALL = np.array([[int(b) for b in format(i, "0%db" % N_QUBITS)]
+                      for i in range(2 ** N_QUBITS)], dtype=np.float32)
+
+
+    def fwht(f):
+        """快速Walsh-Hadamard变换(布尔立方体上的Fourier变换)."""
+        a = np.asarray(f, dtype=float).copy()
+        h = 1
+        while h < len(a):
+            for i in range(0, len(a), h * 2):
+                for j in range(i, i + h):
+                    u, v = a[j], a[j + h]
+                    a[j], a[j + h] = u + v, u - v
+            h *= 2
+        return a / len(a)
+
+
+    def walsh_by_degree(y):
+        """标签函数的Walsh谱质量按阶数(交互阶数)分布."""
+        p = np.abs(fwht(2 * y - 1)) ** 2
+        p = p / p.sum()
+        degs = np.array([bin(i).count("1") for i in range(2 ** N_QUBITS)])
+        return np.array([p[degs == d].sum() for d in range(4)])
+
+
+    MEAS_POS = [[0], [0, 1], [1, 2, 4]]    # k=1/2/3 任务的测量项比特位置
+
+
+    def teacher_labels(k):
+        """固定教师线路(seed 6): 角度编码+3层随机旋转+链式CNOT, 测k体Z串."""
+        rng = np.random.RandomState(6)
+        qm = QMachine(N_QUBITS)
+        qm.reset_states(2 ** N_QUBITS)
+        for i in range(N_QUBITS):
+            ry(qm, i, X_ALL[:, [i]] * np.pi)
+        th = rng.uniform(0, 2 * np.pi, (3, N_QUBITS, 2)).astype(np.float32)
+        for l in range(3):
+            for q in range(N_QUBITS):
+                ry(qm, q, np.full((2 ** N_QUBITS, 1), th[l, q, 0]))
+                rz(qm, q, np.full((2 ** N_QUBITS, 1), th[l, q, 1]))
+            for q in range(N_QUBITS - 1):
+                cnot(qm, [q, q + 1])
+        obs = {"Z" + str(i): 1.0 for i in MEAS_POS[k - 1]}
+        ev = np.array(MeasureAll(obs=obs)(qm).data).ravel()
+        return (ev > 0).astype(np.float32)
+
+
+    class StudentQNN(QModule):
+        """学生: 角度编码+3层可训练旋转(可选链式CNOT), 读出第0比特Z期望.
+
+        无纠缠时第0比特只受x_0影响, 无法表达多特征交互;
+        纠缠门把其余特征信息传递到读出比特.
+        """
+
+        def __init__(self, ent=True):
+            super(StudentQNN, self).__init__()
+            self.qm = QMachine(N_QUBITS)
+            self.ent = ent
+            self.w = Parameter((3, N_QUBITS, 3))
+            self.ma = MeasureAll(obs=[{"Z0": 1.0}])
+
+        def forward(self, x):
+            self.qm.reset_states(x.shape[0])
+            for i in range(N_QUBITS):
+                ry(self.qm, i, x[:, [i]] * np.pi)
+            for l in range(3):
+                for q in range(N_QUBITS):
+                    rot(self.qm, q, self.w[l, q, :])
+                if self.ent:
+                    for q in range(N_QUBITS - 1):
+                        cnot(self.qm, [q, q + 1])
+            return (self.ma(self.qm) + 1) / 2
+
+以下代码对比三种学习者在不同体阶数任务上的测试精度(64个输入取40个训练):
+
+.. code-block::
+
+    def bce(y, p):
+        eps = 1e-7
+        p = tensor.clip(p, eps, 1 - eps)
+        return -tensor.mean(y * tensor.log(p) + (1 - y) * tensor.log(1 - p))
+
+
+    def train_student(ent, x, y, epochs=300, lr=0.1):
+        model = StudentQNN(ent=ent)
+        opt = Adam(model.parameters(), lr=lr)
+        for _ in range(epochs):
+            opt.zero_grad()
+            loss = bce(QTensor(y.reshape(-1, 1)), model(QTensor(x)))
+            loss.backward()
+            opt.step()
+        return model
+
+
+    def eval_model(model, x, y):
+        p = np.array(model(QTensor(x)).data).ravel()
+        return float(np.mean((p > 0.5) == (y > 0.5)))
+
+
+    def linear_baseline(x_tr, y_tr, x_te, y_te):
+        A = np.concatenate([x_tr, np.ones((len(x_tr), 1))], 1)
+        w = np.linalg.lstsq(A, 2 * y_tr - 1, rcond=None)[0]
+        B = np.concatenate([x_te, np.ones((len(x_te), 1))], 1)
+        return float(np.mean((B @ w > 0) == (y_te > 0.5)))
+
+
+    def main():
+        results = {}
+        for k in [1, 2, 3]:
+            y = teacher_labels(k)
+            mass = walsh_by_degree(y)
+            print("k=%d 目标Walsh谱(0-3阶): %s" % (k, " ".join("%.2f" % m for m in mass)))
+            accs = {"线性": [], "量子无纠缠": [], "量子纠缠": []}
+            for s in range(4):
+                idx = np.random.RandomState(100 + s).permutation(2 ** N_QUBITS)
+                tr, te = idx[:40], idx[40:]
+                accs["线性"].append(linear_baseline(X_ALL[tr], y[tr], X_ALL[te], y[te]))
+                for ent, key in [(False, "量子无纠缠"), (True, "量子纠缠")]:
+                    set_random_seed(200 + 10 * s + ent)
+                    np.random.seed(200 + 10 * s + ent)
+                    m = train_student(ent, X_ALL[tr], y[tr])
+                    accs[key].append(eval_model(m, X_ALL[te], y[te]))
+            results[k] = {key: float(np.mean(v)) for key, v in accs.items()}
+            print("   测试精度: " + "  ".join("%s %.3f" % (key, np.mean(v))
+                                             for key, v in accs.items()))
+
+
+    if __name__ == "__main__":
+        main()
+    """
+    k=1 目标Walsh谱(0-3阶): 0.00 1.00 0.00 0.00
+       测试精度: 线性 1.000  量子无纠缠 1.000  量子纠缠 1.000
+    k=2 目标Walsh谱(0-3阶): 0.00 0.50 0.50 0.00
+       测试精度: 线性 0.625  量子无纠缠 0.750  量子纠缠 0.927
+    k=3 目标Walsh谱(0-3阶): 0.01 0.14 0.50 0.25
+       测试精度: 线性 0.500  量子无纠缠 0.521  量子纠缠 0.802
+    """
+
+运行上述代码,目标函数的Walsh谱与三种学习者的精度如下图所示。 :math:`k=1` 时标签是单个特征的函数,三种学习者都达到1.0的测试精度; :math:`k=2` 时目标函数一半质量在2阶分量上,线性模型降到0.625,无纠缠量子线路靠剩下的1阶成分达到0.750,纠缠量子线路0.927; :math:`k=3` 时谱质量进一步向2、3阶移动,线性模型与无纠缠线路都跌到随机水平附近(0.500/0.521),纠缠线路仍保持0.802。纠缠门把其余特征的信息传递到读出比特,是量子线路表达特征交互的关键资源;测量体阶数越高,目标函数的高阶分量越多,缺乏相应表达能力的模型退化得越严重。
+
+.. image:: ./images/qorder_interact.png
+
+对称化编码与不变性学习示例
+================================================================
+
+许多学习任务的标签具有对称性:图像旋转或翻转后类别不变。把这种对称性显式写进模型,可以在不增加训练数据的情况下缩小假设空间。论文 `Fourier Symmetrization for Geometric Quantum Machine Learning <https://arxiv.org/abs/2610.01874>`_ 从Fourier表示出发证明:对量子模型在群作用上取平均(对称化)等价于把频率谱按群的轨道求和,能显著降低模型函数的方差;论文 `Invariance can prevent overfitting and shortcut learning in Quantum Neural Networks <https://arxiv.org/abs/2611.14368>`_ 在受控实验中进一步表明,不变性可以防止量子神经网络过拟合与捷径学习。
+
+本例用4维输入模拟 :math:`2\times 2` 图像的四个像素,标签由像素之和的符号给出,对 :math:`2\times 2` 网格的旋转反射群(共8个元素)不变。对称化量子模型对输入的8个特征置换分别前向计算后取平均,保证输出严格不变;普通模型直接编码原始特征。两种模型线路结构与参数量完全相同。
+
+以下代码实现普通与对称化两种量子分类器:
+
+.. code-block::
+
+    import numpy as np
+
+    from pyvqnet.nn import Parameter
+    from pyvqnet.optim.adam import Adam
+    from pyvqnet.tensor import QTensor, tensor
+    from pyvqnet.qnn.vqc import QMachine, QModule, ry, rot, cnot, MeasureAll
+    from pyvqnet.utils import set_random_seed
+
+    set_random_seed(42)
+    np.random.seed(42)
+
+    N_QUBITS = 4
+    N_LAYERS = 2
+    ANGLE = 1.5707963   # 特征[-1,1]映射到RY角度[-pi/2,pi/2]
+
+
+    def d4_perms():
+        """2x2网格D4群的8个作用, 表示为特征下标置换."""
+        pos = np.array([(r, c) for r in (0, 1) for c in (0, 1)])
+        perms = []
+        for flip in [False, True]:
+            for rot_k in range(4):
+                p = pos.copy()
+                if flip:
+                    p = p[:, ::-1]
+                for _ in range(rot_k):
+                    p = np.stack([-p[:, 1], p[:, 0]], 1)
+                newpos = (p - p.min(0)) % 2
+                idx = [int(np.where((newpos == t).all(1))[0][0]) for t in pos]
+                perms.append(idx)
+        uniq = sorted({tuple(p) for p in perms})
+        return [list(p) for p in uniq]
+
+
+    PERMS = d4_perms()
+
+
+    class PlainQNN(QModule):
+        """角度编码 + 2层可训练旋转 + 链式CNOT, 读出Z0."""
+
+        def __init__(self):
+            super(PlainQNN, self).__init__()
+            self.qm = QMachine(N_QUBITS)
+            self.w = Parameter((N_LAYERS, N_QUBITS, 3))
+            self.ma = MeasureAll(obs=[{"Z0": 1.0}])
+
+        def forward_one(self, x):
+            self.qm.reset_states(x.shape[0])
+            for i in range(N_QUBITS):
+                ry(self.qm, i, x[:, [i]] * ANGLE)
+            for l in range(N_LAYERS):
+                for q in range(N_QUBITS):
+                    rot(self.qm, q, self.w[l, q, :])
+                for q in range(N_QUBITS - 1):
+                    cnot(self.qm, [q, q + 1])
+            return (self.ma(self.qm) + 1) / 2
+
+        def forward(self, x):
+            return self.forward_one(x)
+
+
+    class SymQNN(PlainQNN):
+        """D4对称化: 对8个特征置换的输出取平均(群平均)."""
+
+        def forward(self, x):
+            outs = [self.forward_one(x[:, p]) for p in PERMS]
+            out = outs[0]
+            for o in outs[1:]:
+                out = out + o
+            return out / 8.0
+
+以下代码构造数据并对比两种模型:场景一在训练集中注入与标签相关的捷径特征,测试集不含;场景二在干净数据上扫描训练样本数:
+
+.. code-block::
+
+    def make_data(n, rng, shortcut=0.0):
+        x = rng.uniform(-1, 1, (n, 4)).astype(np.float32)
+        y = (x.sum(1) > 0).astype(np.float32).reshape(-1, 1)
+        if shortcut > 0:
+            # 训练时第0特征叠加类别偏移, 形成捷径特征
+            x = x + (2 * y - 1) * shortcut * \
+                np.array([1, 0, 0, 0], dtype=np.float32)
+        ang = (x * ANGLE).astype(np.float32)
+        return ang, y
+
+
+    def bce(y, p):
+        eps = 1e-7
+        p = tensor.clip(p, eps, 1 - eps)
+        return -tensor.mean(y * tensor.log(p) + (1 - y) * tensor.log(1 - p))
+
+
+    def acc(model, x, y):
+        p = np.array(model(QTensor(x)).data)
+        return float(np.mean((p.ravel() > 0.5) == (y.ravel() > 0.5)))
+
+
+    def train(model, x, y, epochs=60, lr=0.05):
+        opt = Adam(model.parameters(), lr=lr)
+        for _ in range(epochs):
+            idx = np.random.permutation(len(y))
+            for i in range(0, len(y), 32):
+                b = idx[i:i + 32]
+                opt.zero_grad()
+                loss = bce(QTensor(y[b]), model(QTensor(x[b])))
+                loss.backward()
+                opt.step()
+        return model
+
+
+    def main():
+        rng = np.random.RandomState(0)
+        # 场景一: 捷径学习 — 训练集第0特征含类别偏移, 测试集干净
+        xtr, ytr = make_data(60, rng, shortcut=0.5)
+        xte, yte = make_data(400, np.random.RandomState(1), shortcut=0.0)
+        for cls, name in [(PlainQNN, "普通QNN"), (SymQNN, "D4对称化QNN")]:
+            set_random_seed(7)
+            np.random.seed(7)
+            model = train(cls(), xtr, ytr)
+            print("%s: train %.3f  干净测试 %.3f" %
+                  (name, acc(model, xtr, ytr), acc(model, xte, yte)))
+        # 场景二: 样本效率 — 干净训练集, 扫训练规模
+        xall, yall = make_data(600, np.random.RandomState(2), shortcut=0.0)
+        xte2, yte2 = xall[400:], yall[400:]
+        print("样本效率(测试精度):")
+        for n in [16, 32, 64, 128]:
+            row = []
+            for cls, name in [(PlainQNN, "普通"), (SymQNN, "对称化")]:
+                accs = []
+                for s in range(3):
+                    set_random_seed(80 + s)
+                    np.random.seed(80 + s)
+                    model = train(cls(), xall[s * 100:s * 100 + n],
+                                  yall[s * 100:s * 100 + n], epochs=50)
+                    accs.append(acc(model, xte2, yte2))
+                row.append("%s %.3f" % (name, np.mean(accs)))
+            print("  n=%3d: %s" % (n, "  ".join(row)))
+
+
+    if __name__ == "__main__":
+        main()
+    """
+    普通QNN: train 0.817  干净测试 0.672
+    D4对称化QNN: train 0.867  干净测试 0.880
+    样本效率(测试精度):
+      n= 16: 普通 0.620  对称化 0.892
+      n= 32: 普通 0.658  对称化 0.908
+      n= 64: 普通 0.695  对称化 0.907
+      n=128: 普通 0.705  对称化 0.905
+    """
+
+运行上述代码,两个场景的结果如下图所示。捷径学习场景中,普通模型借助捷径特征把训练精度做到0.817,但在不含捷径的测试集上掉到0.672;对称化模型对特征置换取平均,无法区分像素位置,捷径特征被结构排除,测试精度0.880。样本效率场景中,对称化模型在16个训练样本时即达到0.892,且随样本数增加保持稳定;普通模型从0.620缓慢爬升,128个样本时仍落后约0.2。群平均以8倍的前向计算为代价,把标签的对称性转化为归纳偏置,这与对称化降低量子模型函数方差的 Fourier 分析一致。
+
+.. image:: ./images/sym_invariance.png
+
+量子极端学习机生成模型示例
+================================================================
+
+量子储备池计算与量子极端学习机(QELM)使用固定(免训练)的量子系统产生特征,学习只发生在线性经典读出上:既不对量子线路求梯度,也不存在贫瘠高原问题。论文 `Generative Models using Multi-layer Quantum Extreme Learning Machines <https://arxiv.org/abs/2611.20139>`_ 把这一范式用于生成建模:标量潜变量经过固定随机多层线路变换为可观测量特征,再由线性读出映射到数据空间。
+
+本例实现QELM生成模型:潜变量 :math:`z` 经3层 :math:`RY(a\cdot z+b)` 门与链式 ``CNOT`` 组成的固定随机线路编码到6个量子比特,测量6个单比特 ``Z`` 期望与5个近邻 ``ZZ`` 期望共11维特征;线性读出用岭回归闭式求解,把潜变量分布映射到目标分布。一维生成任务中潜变量与目标样本按分位数配对,线性读出学习的是目标分布的分位数函数;生成时从均匀分布采样 :math:`z` 即得到目标分布的样本。
+
+以下代码实现固定量子特征映射与线性读出:
+
+.. code-block::
+
+    import numpy as np
+
+    from pyvqnet.qnn.vqc import QMachine, ry, cnot, MeasureAll
+    from pyvqnet.utils import set_random_seed
+
+    set_random_seed(42)
+    np.random.seed(42)
+
+    N_QUBITS = 6
+
+
+    class FixedQELM:
+        """固定量子特征映射: 潜变量z经R层RY(a*z+b)+链式CNOT, 测Z与ZZ可观测量."""
+
+        def __init__(self, n_layers=3, seed=3, pairs=True):
+            rng = np.random.RandomState(seed)
+            self.a = rng.uniform(0.5, 2.0, (n_layers, N_QUBITS)).astype(np.float32)
+            self.b = rng.uniform(0, 2 * np.pi, (n_layers, N_QUBITS)).astype(np.float32)
+            self.nl = n_layers
+            obs = [{"Z" + str(i): 1.0} for i in range(N_QUBITS)]
+            if pairs:
+                obs += [{"Z%d Z%d" % (i, i + 1): 1.0} for i in range(N_QUBITS - 1)]
+            self.qm = QMachine(N_QUBITS)
+            self.ma = MeasureAll(obs=obs)
+
+        def features(self, z):
+            z = z.astype(np.float32).reshape(-1, 1)
+            self.qm.reset_states(len(z))
+            for l in range(self.nl):
+                for q in range(N_QUBITS):
+                    ry(self.qm, q, z * self.a[l, q] + self.b[l, q])
+                for q in range(N_QUBITS - 1):
+                    cnot(self.qm, [q, q + 1])
+            return np.array(self.ma(self.qm).data)
+
+
+    def ridge_fit(phi, y, lam=1e-4):
+        """岭回归闭式解: 线性读出唯一的可训练部分."""
+        A = np.concatenate([phi, np.ones((len(phi), 1))], 1)
+        reg = lam * np.eye(A.shape[1])
+        reg[-1, -1] = 0
+        return np.linalg.solve(A.T @ A + reg, A.T @ y)
+
+
+    def energy_distance_1d(x, y):
+        """一维能量距离: 生成分布与目标分布的距离度量."""
+        return float(2 * np.abs(x[:, None] - y[None]).mean()
+                     - np.abs(x[:, None] - x[None]).mean()
+                     - np.abs(y[:, None] - y[None]).mean())
+
+以下代码构造三峰目标分布,对比不同丰富度的量子特征对生成质量的影响:
+
+.. code-block::
+
+    def target_data(n, rng):
+        """一维三峰混合高斯分布, 裁剪到[-1,1]."""
+        centers = np.array([-0.6, 0.0, 0.65])
+        comp = rng.choice(3, n, p=[0.3, 0.4, 0.3])
+        x = centers[comp] + rng.normal(0, 0.08, n)
+        return np.clip(x, -1, 1).astype(np.float32)
+
+
+    def main():
+        rng = np.random.RandomState(0)
+        y_tr = target_data(800, rng)
+        y_te = target_data(400, rng)
+        # 分位数配对: 潜变量取目标样本的秩, 线性读出学习分位数函数
+        rank = np.argsort(np.argsort(y_tr))
+        z_tr = (rank / 800 * 2 * np.pi).astype(np.float32)
+        for nl, pairs, name in [(1, False, "1层 仅Z   (6特征)"),
+                                (2, False, "2层 仅Z   (6特征)"),
+                                (3, False, "3层 仅Z   (6特征)"),
+                                (3, True, "3层 Z+ZZ  (11特征)")]:
+            elm = FixedQELM(n_layers=nl, pairs=pairs)
+            phi = elm.features(z_tr)
+            W = ridge_fit(phi, y_tr)
+            z_gen = rng.uniform(0, 2 * np.pi, 800)
+            gen = (np.concatenate([elm.features(z_gen), np.ones((800, 1))], 1)
+                   @ W).ravel()
+            print("%s: 能量距离 %.3f  生成std %.3f 目标std %.3f" %
+                  (name, energy_distance_1d(gen, y_te), gen.std(), y_te.std()))
+
+
+    if __name__ == "__main__":
+        main()
+    """
+    1层 仅Z   (6特征): 能量距离 0.065  生成std 0.291 目标std 0.496
+    2层 仅Z   (6特征): 能量距离 0.032  生成std 0.387 目标std 0.496
+    3层 仅Z   (6特征): 能量距离 0.038  生成std 0.400 目标std 0.496
+    3层 Z+ZZ  (11特征): 能量距离 0.003  生成std 0.493 目标std 0.496
+    """
+
+运行上述代码,生成分布与目标分布的对比如下图所示。特征丰富度直接决定生成质量:1层仅单比特 ``Z`` 特征时,读出函数过于平滑,生成分布的方差只有0.291,三峰结构被抹平;加入多层与近邻 ``ZZ`` 关联特征后,能量距离从0.065降到0.003,生成样本的标准差0.493与目标0.496几乎一致。整个训练过程只包含一次6比特量子线路的特征提取与一次线性方程组求解,不经过任何量子梯度。
+
+.. image:: ./images/qelm_generate.png
+
+量子图卷积网络示例
+================================================================
+
+图结构数据的节点分类通常依靠邻居信息聚合(图卷积)。论文 `Quantum Graph Convolutional Networks: Implementation and Trainability Analysis <https://arxiv.org/abs/2609.19983>`_ 在简化图卷积(SGC)框架下用量子分类器替换经典线性层,评估了量子图卷积网络的实现与训练行为。其核心流程是:先在经典侧完成 :math:`K` 跳邻居聚合,再把聚合后的节点特征送入量子线路分类。
+
+本例在两类随机块模型(SBM)图上复现该流程:每个节点的原始2维特征噪声较大(标准差0.30,单节点几乎不可分),邻居聚合相当于对图做低通滤波,同类节点的特征被平滑到一起;聚合后的特征经 ``RY`` 角度编码进入3层可训练旋转+链式 ``CNOT`` 的量子分类器,读出第0比特 ``Z`` 期望完成二分类。
+
+以下代码实现SBM数据、邻居聚合与量子节点分类器:
+
+.. code-block::
+
+    import numpy as np
+
+    from pyvqnet.nn import Parameter
+    from pyvqnet.optim.adam import Adam
+    from pyvqnet.tensor import QTensor, tensor
+    from pyvqnet.qnn.vqc import QMachine, QModule, ry, rot, cnot, MeasureAll
+    from pyvqnet.utils import set_random_seed
+
+    set_random_seed(42)
+    np.random.seed(42)
+
+    N_QUBITS = 4
+    N_LAYERS = 3
+
+
+    class VQCNodeClassifier(QModule):
+        """节点特征 -> 角度编码 + 3层可训练旋转(可选链式CNOT) -> Z0读出."""
+
+        def __init__(self, ent=True):
+            super(VQCNodeClassifier, self).__init__()
+            self.qm = QMachine(N_QUBITS)
+            self.ent = ent
+            self.w = Parameter((N_LAYERS, N_QUBITS, 3))
+            self.ma = MeasureAll(obs=[{"Z0": 1.0}])
+
+        def forward(self, x):
+            self.qm.reset_states(x.shape[0])
+            ry(self.qm, 0, x[:, [0]])
+            ry(self.qm, 1, x[:, [1]])
+            for l in range(N_LAYERS):
+                for q in range(N_QUBITS):
+                    rot(self.qm, q, self.w[l, q, :])
+                if self.ent:
+                    for q in range(N_QUBITS - 1):
+                        cnot(self.qm, [q, q + 1])
+            return (self.ma(self.qm) + 1) / 2
+
+
+    def make_sbm(n_per=25, p_in=0.5, p_out=0.05, seed=0):
+        """两类随机块模型图: 社区0/1各25节点, 2维高斯节点特征(噪声较大)."""
+        rng = np.random.RandomState(seed)
+        n = 2 * n_per
+        y = np.concatenate([np.zeros(n_per), np.ones(n_per)])
+        means = np.array([[0.35, 0.35], [0.65, 0.65]])
+        x = means[y.astype(int)] + rng.normal(0, 0.30, (n, 2))
+        x = np.clip(x, 0, 1)
+        A = np.zeros((n, n))
+        for i in range(n):
+            for j in range(i + 1, n):
+                p = p_in if y[i] == y[j] else p_out
+                if rng.rand() < p:
+                    A[i, j] = A[j, i] = 1
+        return x.astype(np.float32), y.astype(np.float32), A
+
+
+    def propagate(x, A, k):
+        """SGC式K跳聚合: X <- norm(A+I)^K X, 再缩放到[0,pi]."""
+        Ahat = A + np.eye(len(A))
+        d = Ahat.sum(1)
+        D = np.diag(1.0 / np.sqrt(d))
+        Ak = D @ Ahat @ D
+        Xk = x
+        for _ in range(k):
+            Xk = Ak @ Xk
+        Xk = (Xk - Xk.min(0)) / (Xk.max(0) - Xk.min(0)) * np.pi
+        return Xk.astype(np.float32)
+
+以下代码对比不同聚合跳数下经典线性基线与两种量子分类器的节点分类精度:
+
+.. code-block::
+
+    def bce(y, p):
+        eps = 1e-7
+        p = tensor.clip(p, eps, 1 - eps)
+        return -tensor.mean(y * tensor.log(p) + (1 - y) * tensor.log(1 - p))
+
+
+    def train_q(ent, x, y, epochs=60, lr=0.05):
+        model = VQCNodeClassifier(ent=ent)
+        opt = Adam(model.parameters(), lr=lr)
+        for _ in range(epochs):
+            opt.zero_grad()
+            loss = bce(QTensor(y.reshape(-1, 1)), model(QTensor(x)))
+            loss.backward()
+            opt.step()
+        return model
+
+
+    def acc_q(model, x, y):
+        p = np.array(model(QTensor(x)).data).ravel()
+        return float(np.mean((p > 0.5) == (y > 0.5)))
+
+
+    def logreg(x_tr, y_tr, x_te, y_te):
+        A = np.concatenate([x_tr, np.ones((len(x_tr), 1))], 1)
+        w = np.linalg.lstsq(A, 2 * y_tr - 1, rcond=None)[0]
+        B = np.concatenate([x_te, np.ones((len(x_te), 1))], 1)
+        return float(np.mean((B @ w > 0) == (y_te > 0.5)))
+
+
+    def main():
+        x, y, A = make_sbm()
+        res = {(k, m): [] for k in [0, 1, 2]
+               for m in ["经典logreg", "量子(无纠缠)", "量子(链式纠缠)"]}
+        for s in range(3):
+            set_random_seed(10 + s)
+            np.random.seed(10 + s)
+            idx = np.random.permutation(len(y))
+            tr, te = idx[:25], idx[25:]
+            for k in [0, 1, 2]:
+                xk = propagate(x, A, k)
+                res[(k, "经典logreg")].append(logreg(xk[tr], y[tr], xk[te], y[te]))
+                for ent, mname in [(False, "量子(无纠缠)"), (True, "量子(链式纠缠)")]:
+                    set_random_seed(20 + s)
+                    np.random.seed(20 + s)
+                    model = train_q(ent, xk[tr], y[tr])
+                    res[(k, mname)].append(acc_q(model, xk[te], y[te]))
+        for k in [0, 1, 2]:
+            row = ["K=%d" % k]
+            for m in ["经典logreg", "量子(无纠缠)", "量子(链式纠缠)"]:
+                row.append("%s %.3f±%.3f" %
+                           (m, np.mean(res[(k, m)]), np.std(res[(k, m)])))
+            print("  ".join(row))
+
+
+    if __name__ == "__main__":
+        main()
+    """
+    K=0  经典logreg 0.707±0.050  量子(无纠缠) 0.520±0.000  量子(链式纠缠) 0.693±0.050
+    K=1  经典logreg 0.907±0.068  量子(无纠缠) 0.760±0.065  量子(链式纠缠) 0.893±0.019
+    K=2  经典logreg 0.947±0.038  量子(无纠缠) 0.867±0.019  量子(链式纠缠) 0.947±0.019
+    """
+
+运行上述代码,原始特征与两跳聚合后的特征分布以及各方法精度如下图所示。原始特征下无纠缠量子分类器接近随机猜测(0.520),纠缠量子分类器与经典线性基线都在0.7左右;一跳聚合后纠缠量子分类器升到0.893,两跳聚合后达到0.947,与经典基线持平。邻居聚合把图结构信息编码进节点特征,是量子图卷积的关键环节;量子分类器在其上提供了与经典线性读出相当的非线性分类能力。
+
+.. image:: ./images/qgcn_sbm.png
+
+有限测量预算下的量子线性模型训练示例
+================================================================
+
+由固定量子线路特征加线性读出组成的量子线性模型,训练数据来自对量子系统的测量:期望值只能通过有限次测量(shots)估计,测量次数直接构成训练成本。论文 `How to train quantum models with a single shot per state <https://arxiv.org/abs/2611.35093>`_ 研究了这一设定,指出批量最小二乘在欠测量条件下受随机病态性影响,而逐样本的在线更新在每态仅一次测量时仍能稳定训练,可与流式数据配合。
+
+本例复现该对比:固定线路把2维输入编码到4个量子比特,测量6个单比特 ``Z`` 与2个 ``ZZ`` 期望共8维特征,目标值由这些特征的固定线性组合给出(教师-学生设定)。特征测量用二项采样模拟:每个特征测 :math:`S` 次,期望估计为 :math:`2k/S-1`。训练只用15个态,对比两种读出训练方式——批量最小二乘(一次性求解)与在线随机梯度下降(样本逐个到达,每步使用新采样的含噪特征)。
+
+以下代码实现固定量子特征与测量采样:
+
+.. code-block::
+
+    import numpy as np
+
+    from pyvqnet.qnn.vqc import QMachine, ry, rx, cnot, MeasureAll
+    from pyvqnet.utils import set_random_seed
+
+    set_random_seed(42)
+    np.random.seed(42)
+
+    N_QUBITS = 4
+    OBS_LIST = [{"Z%d" % i: 1.0} for i in range(N_QUBITS)] + \
+               [{"Z0 Z1": 1.0}, {"Z2 Z3": 1.0}]
+    N_FEAT = len(OBS_LIST)
+
+
+    def quantum_features(x, th):
+        """固定参数线路特征: 编码2维输入 + 2层固定旋转/CNOT, 测Z与ZZ可观测量."""
+        qm = QMachine(N_QUBITS)
+        qm.reset_states(len(x))
+        ry(qm, 0, x[:, [0]])
+        ry(qm, 1, x[:, [1]])
+        for l in range(2):
+            for q in range(N_QUBITS):
+                ry(qm, q, np.full((len(x), 1), th[l, q, 0]))
+                rx(qm, q, np.full((len(x), 1), th[l, q, 1]))
+            for q in range(N_QUBITS - 1):
+                cnot(qm, [q, q + 1])
+        return np.array(MeasureAll(obs=OBS_LIST)(qm).data)
+
+
+    def shot_estimate(exact, S, rng):
+        """每个特征测S次: 二项采样估计期望, S=None表示精确期望值."""
+        if S is None:
+            return exact
+        p = np.clip((1 + exact) / 2, 0, 1)
+        counts = rng.binomial(S, p)
+        return 2 * counts / S - 1
+
+以下代码对比不同测量预算下两种训练方式:
+
+.. code-block::
+
+    def batch_ls(phi_noisy, y, lam=1e-6):
+        """一次性批量最小二乘(几乎不正则)."""
+        A = np.concatenate([phi_noisy, np.ones((len(y), 1))], 1)
+        reg = lam * np.eye(A.shape[1])
+        reg[-1, -1] = 0
+        return np.linalg.solve(A.T @ A + reg, A.T @ y)
+
+
+    def online_sgd(phi_row_fn, y, epochs=30, lr0=0.1, rng=None):
+        """流式更新: 样本逐个到达, 每个样本用新采样的含噪特征做一步SGD."""
+        w = np.zeros(N_FEAT + 1)
+        for ep in range(epochs):
+            order = rng.permutation(len(y))
+            for i in order:
+                a = np.append(phi_row_fn(i), 1.0)
+                err = a @ w - y[i]
+                w = w - (lr0 / (1 + ep)) * err * a
+        return w
+
+
+    def main():
+        rng = np.random.RandomState(0)
+        th = rng.uniform(0, 2 * np.pi, (2, N_QUBITS, 2)).astype(np.float32)
+        w_star = rng.normal(0, 1, N_FEAT + 1).astype(np.float32)
+        w_star[-1] = 0
+
+        def gen(n, seed):
+            r = np.random.RandomState(seed)
+            x = r.uniform(0, np.pi, (n, 2)).astype(np.float32)
+            phi = quantum_features(x, th)
+            y = phi @ w_star[:-1] + w_star[-1] + r.normal(0, 0.02, n)
+            return x, phi, y.astype(np.float32)
+
+        x_tr, phi_tr, y_tr = gen(15, 1)          # 欠采样: 15个训练态
+        x_te, phi_te, y_te = gen(200, 2)
+        teA = np.concatenate([phi_te, np.ones((len(y_te), 1))], 1)
+        print("目标 y 训练集 std %.3f" % y_tr.std())
+        for S in [1, 2, 4, 8, 16, None]:
+            mses_ls, mses_sg = [], []
+            for rep in range(5):                  # 5次独立测量采样
+                phi_ls = shot_estimate(phi_tr, S, np.random.RandomState(10 + rep))
+                w_ls = batch_ls(phi_ls, y_tr)
+                mses_ls.append(float(np.mean((teA @ w_ls - y_te) ** 2)))
+
+                def phi_row(i, S=S, rng=np.random.RandomState(20 + rep)):
+                    return shot_estimate(phi_tr[i], S, rng)
+
+                w_sg = online_sgd(phi_row, y_tr, rng=np.random.RandomState(30 + rep))
+                mses_sg.append(float(np.mean((teA @ w_sg - y_te) ** 2)))
+            tag = "精确特征" if S is None else "S=%d    " % S
+            print("%s  最小二乘 MSE %.4f   在线SGD MSE %.4f" %
+                  (tag, np.mean(mses_ls), np.mean(mses_sg)))
+
+
+    if __name__ == "__main__":
+        main()
+    """
+    目标 y 训练集 std 0.627
+    S=1      最小二乘 MSE 0.1908   在线SGD MSE 0.1618
+    S=2      最小二乘 MSE 0.1493   在线SGD MSE 0.1272
+    S=4      最小二乘 MSE 0.1102   在线SGD MSE 0.0917
+    S=8      最小二乘 MSE 0.0758   在线SGD MSE 0.0685
+    S=16      最小二乘 MSE 0.0393   在线SGD MSE 0.0541
+    精确特征  最小二乘 MSE 0.0005   在线SGD MSE 0.0390
+    """
+
+运行上述代码,测试误差随测量预算的变化如下图所示。每态仅测1次时,批量最小二乘的测试MSE为0.191,在线更新为0.162。原因在于:每个特征只测1次时,测量结果只有0或1两种可能,期望估计只能是 :math:`+1` 或 :math:`-1`,含噪程度达到最坏;批量最小二乘把所有训练态的这种粗粒度含噪特征一次性联立求解,误差被放大,而在线更新在多轮迭代中对到达的样本重新测量,噪声在逐样本的累计更新中被平均掉。测量次数增大后两者差距缩小, :math:`S=16` 时最小二乘反超;使用精确期望值时最小二乘降至0.0005,但精确期望意味着每个特征需要大量测量。在线更新允许数据以流式到达、每态只测一次即可开始训练,适合测量预算紧张的场景。
+
+.. image:: ./images/oneshot_budget.png
 
 使用量子经典混合神经网络模型实现一种强化学习算法的示例
 ================================================================
