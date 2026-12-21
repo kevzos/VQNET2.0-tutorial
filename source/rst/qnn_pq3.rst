@@ -558,6 +558,14 @@ VQCLayer
     * ``qcloud_fake``:提交到本地 pyqpanda3 QVM(FakeBackend)模拟器,使用参数移位法计算梯度。
     * ``qpanda_runtime``:提交到 qpanda3_runtime 真实芯片。
     * ``qcloud_service``:提交到 QCloud 真实芯片。设置 ``submit_kwargs["test_qcloud_fake"]=True`` 可在本地模拟器干跑同一 OriginIR 路径,无需消耗芯片额度。
+    * ``tianyan`` / ``quafu``:通过 ``cqlib`` 平台提交。
+    * ``ibm``:通过 ``qiskit`` / ``qiskit-ibm-runtime`` 提交。
+    * ``logicalqubit``:通过 ``lqcloud`` 提交。
+    * ``quark``:通过 ``quarkstudio`` 提交。
+
+    后五个后端(``tianyan``、``quafu``、``ibm``、``logicalqubit``、``quark``)的 SDK 为可选依赖,
+    需按后端安装对应 extra:``pip install "pyvqnet[tianyan]"``(或 ``[quafu]``、``[ibm]``、``[logicalqubit]``、``[quark]``)。
+    SDK 在首次提交或查询任务时惰性加载,缺少时抛出 ``ImportError`` 并提示对应的安装 extra。
 
     测量由该层统一管理,两种测量方式互斥:
 
@@ -592,11 +600,11 @@ VQCLayer
         其余参数保持为零。参考:https://arxiv.org/abs/2311.00088
 
     :param vqc_module: 包含 ``save_ir=True`` 的 ``QMachine`` 的 VQC Module。
-    :param qcloud_token: ``str|None`` - 提交后端(``qcloud_fake`` / ``qcloud_service`` / ``qpanda_runtime``)的 QCloud token。``vqnet_native`` 后端忽略此参数。默认 None。
-    :param shots: ``int`` - 测量次数。默认 1000。
+    :param qcloud_token: ``str|None`` - 凭证:``qcloud_fake`` / ``qcloud_service`` / ``qpanda_runtime`` 使用 QCloud token;``tianyan`` / ``quafu`` / ``ibm`` / ``logicalqubit`` / ``quark`` 使用对应 SDK 的登录 key。``vqnet_native`` 忽略此参数。默认 None。
+    :param shots: ``int`` - 测量次数。默认 ``DEFAULT_SHOTS`` (1000)。
     :param diff_method: ``str`` - 梯度计算方法,默认 ``"parameter_shift"``。可选 ``"random_coordinate_descent"``。
     :param submit_kwargs: ``dict|None`` - 执行与测量设置,默认 None(``{}``)。可识别键:
-        ``backend``: 执行后端, ``vqnet_native`` 默认 / ``qcloud_fake`` / ``qpanda_runtime`` / ``qcloud_service``;
+        ``backend``: 执行后端, ``vqnet_native`` 默认 / ``qcloud_fake`` / ``qpanda_runtime`` / ``qcloud_service`` / ``tianyan`` / ``quafu`` / ``ibm`` / ``logicalqubit`` / ``quark``; 后五个后端需要安装对应的可选 SDK extra;
         ``pauli_str_dict``: 期望值测量,与 ``query_kwargs["measure_qubits"]`` 互斥;
         ``shadow_config``: 期望值测量方案（需配合 ``pauli_str_dict``）:0 = 完整测量（默认）,1 = 随机经典影子,2 = 去随机化经典影子。支持 ``vqnet_native`` 和提交后端,不支持 ``qpanda_runtime``;
         ``shadow_seed``: 经典影子配方种子,默认随机（层生命周期内固定,训练可复现）;
@@ -605,13 +613,16 @@ VQCLayer
         ``point_label``: 透传到云后端提交 JSON,默认 1;
         ``enable_binary_encoding``: 启用二进制编码提交,默认 False;
         ``if_print_qcloud_log``: 是否打印提交日志,默认 False;
-        ``chip_id``: 芯片 ID,默认 "WK_C180";
+        ``chip_id``: 芯片或后端名称。``qcloud_service`` 默认 "WK_C180",``tianyan`` 默认 "tianyan_sw"; ``ibm`` / ``logicalqubit`` / ``quark`` 必填,缺失抛出 ``ValueError``; ``quafu`` 可选,用于选择机器;
+        ``ibm_channel``: ``ibm`` 专用 - 服务平台,可选 ``"ibm_quantum_platform"`` / ``"ibm_cloud"`` / ``"local"``,默认 None（从已保存账户读取）;
+        ``ibm_instance``: ``ibm`` 专用 - 平台下的实例（IBM Cloud CRN 或 hub/group/project）,默认 None（使用账户默认实例）;
         ``set_specified_block``: 指定芯片块,默认 [];
         ``is_amend``: 是否纠错,默认 True;
         ``is_mapping``: 是否映射,默认 True;
         ``is_optimization``: 是否线路优化,默认 True;
         ``default_task_group_size``: 任务分组大小,默认 200;
         ``test_qcloud_fake``: True 时本地模拟器执行, ``qcloud_fake`` 后端强制为 True;
+        ``task_store``: 是否启用本地 SQLite 任务记录,默认 False。对 ``qcloud_service`` 真实芯片、``qpanda_runtime`` 以及 ``tianyan`` / ``quafu`` / ``ibm`` / ``logicalqubit`` / ``quark`` 生效,``vqnet_native`` / ``qcloud_fake`` 忽略; ``True`` 使用 ``~/.vqnet/tasks.sqlite``,传入 ``str`` 或 ``Path`` 可覆盖文件路径。提交前记录 ``intent``,取得远端任务 ID 后记为 ``submitted``,查询结束记为 ``completed`` / ``failed``,结果无法确认时记为 ``unknown``;
         ``fake_async_delay``: 本地模拟器异步延迟秒数,默认 None;
         ``print_ir``: 是否打印 OriginIR,默认 False;
         ``server_ip_address``: QCloud 服务器地址,默认 "";
@@ -719,7 +730,51 @@ VQCLayer
         y = layer(QTensor([[0.3], [0.7]], requires_grad=True))
         print(y)
 
+        # 云提交后端:可选 SDK 通过 extra 安装,例如 pip install "pyvqnet[tianyan]"。
+        layer = VQCLayer(
+            QModel(),
+            qcloud_token="your_tianyan_login_key",
+            shots=4000,
+            submit_kwargs={
+                "backend": "tianyan",
+                "chip_id": "tianyan_sw",
+                "pauli_str_dict": {"Z0 Z1": 1},
+                "task_store": True,   # ~/.vqnet/tasks.sqlite
+            },
+        )
+        x = QTensor([[0.3]], requires_grad=True)
+        y = layer(x)
+        y.backward()
 
+
+
+
+ExternalCircuitLayer
+=================================
+
+.. py:class:: pyvqnet.qnn.utils.ExternalCircuitLayer(circuits, para_num)
+
+    用于封装 Qiskit、Cirq 等外部框架量子线路的模块基类,子类通过 ``forward()`` 定义前向计算;``QiskitLayer`` 与 ``CirqLayer`` 继承自该基类。
+
+    :param circuits: 外部框架的量子线路对象,必须提供可调用的 ``run`` 方法。
+    :param para_num: ``int`` - 可训练参数个数;``0`` 表示没有可训练参数,负数会抛出 ``ValueError``。
+    :return: 一个外部线路封装层实例;可训练参数保存在 ``m_para`` (``para_num=0`` 时为 ``None``)。
+
+    Example::
+
+        from pyvqnet.qnn.utils import ExternalCircuitLayer
+
+        class MyCircuit:
+            def run(self, x, w=None):
+                return x
+
+        class MyLayer(ExternalCircuitLayer):
+            def forward(self, x):
+                return x
+
+        layer = MyLayer(MyCircuit(), para_num=2)
+        print(layer.para_num)
+        # 2
 
 
 QiskitLayer
@@ -1286,6 +1341,41 @@ grad
         exp = pqctest([0.1,0.2, 0.3])
         print(exp)
 
+
+PQCloudUtils
+=================================
+
+.. py:class:: pyvqnet.qnn.PQCloudUtils(shots=100)
+
+    管理 pyqpanda3 QCloud 或 QVM 的提交、查询配置,并提交量子线路任务、查询结果及后处理为兼容格式。
+
+    :param shots: ``int`` - 默认测量次数,默认值 100。
+    :return: 一个 ``PQCloudUtils`` 实例。
+
+    Example::
+
+        from pyvqnet.qnn import PQCloudUtils
+
+        utils = PQCloudUtils(shots=100)
+        utils.update_submit_json({"chip_id": "WK_C180", "test_qcloud_fake": True})
+        utils.update_query_json({"timeout": 1})
+        print(utils.chip_id, utils.shots)
+        # WK_C180 100
+
+
+DEFAULT_SHOTS
+=================================
+
+.. py:data:: pyvqnet.qnn.DEFAULT_SHOTS
+
+    ``int``,值为 ``1000``。量子线路测量、采样和提交层未显式指定 shots 时使用的默认测量次数;``pyvqnet.DEFAULT_SHOTS`` 是同一个常量。
+
+    Example::
+
+        from pyvqnet.qnn import DEFAULT_SHOTS
+
+        print(DEFAULT_SHOTS)
+        # 1000
 
 
 QLinear

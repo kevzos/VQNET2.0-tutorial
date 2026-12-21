@@ -4546,6 +4546,59 @@ vqc_qft_mul
         print(y)
         #[[1,0,1,0,1]]
 
+quantum_adder
+-------------------------------------
+
+.. py:function:: pyvqnet.qnn.vqc.quantum_adder(qm, m, k, adder1, adder2, c, is_carry)
+
+    计算两个非负整数的和,低 ``len(adder1)`` 位结果保存在 ``adder1``,进位保存在 ``is_carry``。
+
+    :param qm: 用于模拟的量子虚拟机,``batch_size`` 必须为 1。
+    :param m: ``int`` - 第一个非负整数加数。
+    :param k: ``int`` - 第二个非负整数加数。
+    :param adder1: ``list[int]`` - 编码 ``m`` 并保存结果低位比特的量子比特索引列表。
+    :param adder2: ``list[int]`` - 编码 ``k`` 的量子比特索引列表,长度必须与 ``adder1`` 相同且非空。
+    :param c: ``int|list|tuple`` - 辅助量子比特索引;传入列表或元组时长度必须为 ``len(adder1) + 2``。
+    :param is_carry: ``int|list|tuple`` - 进位输出量子比特索引;传入列表或元组时长度必须为 1。
+    :return: 无;结果写入 ``qm`` 的量子态。
+
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine, Samples, quantum_adder
+
+        qm = QMachine(12)
+        wires_m = [0, 1, 2]
+        wires_k = [3, 4, 5]
+        quantum_adder(qm, 5, 7, wires_m, wires_k, c=6, is_carry=11)
+        print(Samples(wires=wires_m)(q_machine=qm).to_numpy())
+        print(Samples(wires=[11])(q_machine=qm).to_numpy())
+        # adder1 保存低 3 位结果,is_carry 为 1
+
+quantum_multiplier
+-------------------------------------
+
+.. py:function:: pyvqnet.qnn.vqc.quantum_multiplier(qm, lhs, rhs, a, b, k, d)
+
+    计算两个非负整数的乘积,结果保存在 ``d``。
+
+    :param qm: 用于模拟的量子虚拟机,``batch_size`` 必须为 1。
+    :param lhs: ``int`` - 左侧非负整数。
+    :param rhs: ``int`` - 右侧非负整数。
+    :param a: ``list[int]`` - 编码 ``lhs`` 的量子比特索引列表。
+    :param b: ``list[int]`` - 编码 ``rhs`` 的量子比特索引列表,长度必须与 ``a`` 相同且非空。
+    :param k: ``list[int]`` - 辅助量子比特索引列表,长度至少为 ``len(a) + 1``。
+    :param d: ``list[int]`` - 结果量子比特索引列表,长度至少为 ``2 * len(a)``。
+    :return: 无;结果写入 ``qm`` 的量子态。
+
+    Example::
+
+        from pyvqnet.qnn.vqc import QMachine, Samples, quantum_multiplier
+
+        qm = QMachine(11)
+        quantum_multiplier(qm, 2, 3, a=[0, 1], b=[2, 3], k=[4, 5, 6], d=[7, 8, 9, 10])
+        print(Samples(wires=[7, 8, 9, 10])(q_machine=qm).to_numpy())
+        # 2 * 3 = 6
+
 VQC_FABLE
 --------------------
 
