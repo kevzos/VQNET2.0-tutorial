@@ -4649,7 +4649,7 @@ VQC_FABLE
 
 .. py:class:: pyvqnet.qnn.vqc.VQC_FABLE(wires)
 
-    使用快速近似块编码方法构建基于 VQC 的 QCircuit。对于特定结构的矩阵 [`arXiv:2205.00081 <https://arxiv.org/abs/2205.00081>`_], FABLE 方法可以简化块编码电路而不降低准确性。
+    使用快速近似块编码方法构建基于 VQC 的 量子线路。对于特定结构的矩阵 [`arXiv:2205.00081 <https://arxiv.org/abs/2205.00081>`_], FABLE 方法可以简化块编码电路而不降低准确性。
 
     :param wires: 运算符作用的 qlist 索引。
 
@@ -4683,7 +4683,7 @@ VQC_LCU
 
 .. py:class:: pyvqnet.qnn.vqc.VQC_LCU(wires=None, check_hermitian=True)
 
-    使用线性组合单元 (LCU) 构建基于 VQC 的 QCircuit,`通过量子比特化进行哈密顿模拟 <https://arxiv.org/abs/1610.06546>`_。
+    使用线性组合单元 (LCU) 构建基于 VQC 的 量子线路, `通过量子比特化进行哈密顿模拟 <https://arxiv.org/abs/1610.06546>`_。
     输入 dtype 可以是 kfloat32、kfloat64、kcomplex64、kcomplex128
     输入应为 Hermitian。
 
