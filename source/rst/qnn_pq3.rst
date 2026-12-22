@@ -46,7 +46,9 @@ QuantumLayer
             `param`: 输入一维的变分量子线路的待训练参数
 
 
+    .. note::
 
+        该类具有别名 `QuantumLayerV2`, `QpandaQCircuitVQCLayer`, `QpandaQCircuitVQCLayerLite` 。
 
     .. note::
 
@@ -101,9 +103,7 @@ QuantumLayer
 
         #forward circuits
         rlt = pqc(input)
-
         print(rlt)
-
         grad = ones(rlt.data.shape)*1000
         #backward circuits
         rlt.backward(grad)
@@ -148,7 +148,9 @@ QpandaQProgVQCLayer
         `param`:array_like 输入用户定义的 1 维量子电路参数
 
 
+    .. note::
 
+        该类具有别名 `QuantumLayerV3` 。
 
 
     .. note::
@@ -246,6 +248,10 @@ QuantumQCloudLayer
     :param query_kwargs: 用于查询量子结果的附加关键字参数,默认:{"timeout":1,"total_timeout":60, "print_query_info":True,"sub_circuits_split_size":1}。
     :return: 一个可以计算量子电路的模块。
     
+    .. note::
+
+        ``QuantumBatchAsyncQcloudLayer`` 是 ``QuantumQCloudLayer`` 的历史兼容别名。
+
     Example::
 
         import pyqpanda3.core as pq
@@ -563,9 +569,10 @@ VQCLayer
     * ``logicalqubit``:通过 ``lqcloud`` 提交。
     * ``quark``:通过 ``quarkstudio`` 提交。
 
-    后五个后端(``tianyan``、``quafu``、``ibm``、``logicalqubit``、``quark``)的 SDK 为可选依赖,
-    需按后端安装对应 extra:``pip install "pyvqnet[tianyan]"``(或 ``[quafu]``、``[ibm]``、``[logicalqubit]``、``[quark]``)。
-    SDK 在首次提交或查询任务时惰性加载,缺少时抛出 ``ImportError`` 并提示对应的安装 extra。
+    后五个后端(``tianyan``、``quafu``、``ibm``、``logicalqubit``、``quark``)依赖 VQNet 未内置的可选 SDK:
+    ``tianyan`` / ``quafu`` 需要 ``cqlib`` 1.2.x,``ibm`` 需要 ``qiskit`` / ``qiskit-ibm-runtime``,
+    ``logicalqubit`` 需要 ``lqcloud``,``quark`` 需要 ``quarkstudio``。
+    SDK 在首次提交或查询任务时惰性导入,缺少时抛出 ``ImportError``。
 
     测量由该层统一管理,两种测量方式互斥:
 
@@ -604,7 +611,7 @@ VQCLayer
     :param shots: ``int`` - 测量次数。默认 ``DEFAULT_SHOTS`` (1000)。
     :param diff_method: ``str`` - 梯度计算方法,默认 ``"parameter_shift"``。可选 ``"random_coordinate_descent"``。
     :param submit_kwargs: ``dict|None`` - 执行与测量设置,默认 None(``{}``)。可识别键:
-        ``backend``: 执行后端, ``vqnet_native`` 默认 / ``qcloud_fake`` / ``qpanda_runtime`` / ``qcloud_service`` / ``tianyan`` / ``quafu`` / ``ibm`` / ``logicalqubit`` / ``quark``; 后五个后端需要安装对应的可选 SDK extra;
+        ``backend``: 执行后端, ``vqnet_native`` 默认 / ``qcloud_fake`` / ``qpanda_runtime`` / ``qcloud_service`` / ``tianyan`` / ``quafu`` / ``ibm`` / ``logicalqubit`` / ``quark``; 后五个后端依赖对应的可选 SDK;
         ``pauli_str_dict``: 期望值测量,与 ``query_kwargs["measure_qubits"]`` 互斥;
         ``shadow_config``: 期望值测量方案（需配合 ``pauli_str_dict``）:0 = 完整测量（默认）,1 = 随机经典影子,2 = 去随机化经典影子。支持 ``vqnet_native`` 和提交后端,不支持 ``qpanda_runtime``;
         ``shadow_seed``: 经典影子配方种子,默认随机（层生命周期内固定,训练可复现）;
@@ -730,7 +737,7 @@ VQCLayer
         y = layer(QTensor([[0.3], [0.7]], requires_grad=True))
         print(y)
 
-        # 云提交后端:可选 SDK 通过 extra 安装,例如 pip install "pyvqnet[tianyan]"。
+        # 云提交后端: tianyan 需要 cqlib 1.2.x,SDK 在首次使用时惰性导入。
         layer = VQCLayer(
             QModel(),
             qcloud_token="your_tianyan_login_key",
@@ -748,33 +755,6 @@ VQCLayer
 
 
 
-
-ExternalCircuitLayer
-=================================
-
-.. py:class:: pyvqnet.qnn.utils.ExternalCircuitLayer(circuits, para_num)
-
-    用于封装 Qiskit、Cirq 等外部框架量子线路的模块基类,子类通过 ``forward()`` 定义前向计算;``QiskitLayer`` 与 ``CirqLayer`` 继承自该基类。
-
-    :param circuits: 外部框架的量子线路对象,必须提供可调用的 ``run`` 方法。
-    :param para_num: ``int`` - 可训练参数个数;``0`` 表示没有可训练参数,负数会抛出 ``ValueError``。
-    :return: 一个外部线路封装层实例;可训练参数保存在 ``m_para`` (``para_num=0`` 时为 ``None``)。
-
-    Example::
-
-        from pyvqnet.qnn.utils import ExternalCircuitLayer
-
-        class MyCircuit:
-            def run(self, x, w=None):
-                return x
-
-        class MyLayer(ExternalCircuitLayer):
-            def forward(self, x):
-                return x
-
-        layer = MyLayer(MyCircuit(), para_num=2)
-        print(layer.para_num)
-        # 2
 
 
 QiskitLayer
@@ -1342,40 +1322,7 @@ grad
         print(exp)
 
 
-PQCloudUtils
-=================================
 
-.. py:class:: pyvqnet.qnn.PQCloudUtils(shots=100)
-
-    管理 pyqpanda3 QCloud 或 QVM 的提交、查询配置,并提交量子线路任务、查询结果及后处理为兼容格式。
-
-    :param shots: ``int`` - 默认测量次数,默认值 100。
-    :return: 一个 ``PQCloudUtils`` 实例。
-
-    Example::
-
-        from pyvqnet.qnn import PQCloudUtils
-
-        utils = PQCloudUtils(shots=100)
-        utils.update_submit_json({"chip_id": "WK_C180", "test_qcloud_fake": True})
-        utils.update_query_json({"timeout": 1})
-        print(utils.chip_id, utils.shots)
-        # WK_C180 100
-
-
-DEFAULT_SHOTS
-=================================
-
-.. py:data:: pyvqnet.qnn.DEFAULT_SHOTS
-
-    ``int``,值为 ``1000``。量子线路测量、采样和提交层未显式指定 shots 时使用的默认测量次数;``pyvqnet.DEFAULT_SHOTS`` 是同一个常量。
-
-    Example::
-
-        from pyvqnet.qnn import DEFAULT_SHOTS
-
-        print(DEFAULT_SHOTS)
-        # 1000
 
 
 QLinear
@@ -2056,6 +2003,10 @@ QuantumEmbedding
     :param num_unitary_layers: 每个子模块中变分量子门的重复次数。
     :param num_repetitions: 子模块的重复次数。
 
+    .. note::
+
+        ``Quantum_Embedding`` 是 ``QuantumEmbedding`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.qnn.pq3 import QuantumLayer,QuantumEmbedding
@@ -2150,6 +2101,10 @@ quantum_measure
     :param noise_model: 噪声模型,默认值为None(理想模拟)。
     :return: 返回通过蒙特卡罗方法获得的测量结果。
 
+    .. note::
+
+        ``QuantumMeasure`` 是 ``quantum_measure`` 的历史兼容别名。
+
     Example::
 
         from pyqpanda3.core import *
@@ -2193,6 +2148,10 @@ probs_measure
     :return: 按字典顺序测量量子比特。
 
 
+    .. note::
+
+        ``ProbsMeasure`` 是 ``probs_measure`` 的历史兼容别名。
+
     Example::
 
         from pyqpanda3.core import *
@@ -2227,6 +2186,10 @@ densitymatrixfromqstate
     :param indices: 所考虑子系统中的量子比特索引列表。
     :return: 大小为“(2**len(indices), 2**len(indices))”的密度矩阵。
 
+    .. note::
+
+        ``DensityMatrixFromQstate`` 是 ``densitymatrixfromqstate`` 的历史兼容别名。
+
     Example::
         
         from pyvqnet.qnn.pq3.measure import densitymatrixfromqstate
@@ -2251,6 +2214,10 @@ vn_entropy
     :param base: 对数的底。 如果没有,则使用自然对数。
 
     :return: 冯诺依曼熵的浮点值.
+
+    .. note::
+
+        ``VN_Entropy`` 是 ``vn_entropy`` 的历史兼容别名。
 
     Example::
 
@@ -2285,6 +2252,10 @@ mutal_info
 
     :return: 子系统之间的相互信息
 
+    .. note::
+
+        ``Mutal_Info`` 是 ``mutal_info`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.qnn.pq3.measure import mutal_info
@@ -2317,6 +2288,10 @@ purity
 
     :return:
             纯度
+
+    .. note::
+
+        ``Purity`` 是 ``purity`` 的历史兼容别名。
 
     Example::
 

@@ -1139,6 +1139,10 @@ PixelShuffle
     :return:
             PixelShuffle 模块
 
+    .. note::
+
+        ``Pixel_Shuffle`` 是 ``PixelShuffle`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.nn.torch import PixelShuffle
@@ -1380,6 +1384,10 @@ DynamicGRU
 
     :return: 一个 DynamicGRU 类
 
+    .. note::
+
+        ``Dynamic_GRU`` 是 ``DynamicGRU`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -1462,6 +1470,10 @@ DynamicRNN
     :param name: 这个模块的名字, 默认为""。
 
     :return: DynamicRNN 实例
+
+    .. note::
+
+        ``Dynamic_RNN`` 是 ``DynamicRNN`` 的历史兼容别名。
 
     Example::
 
@@ -1553,6 +1565,10 @@ DynamicLSTM
     :param name: 这个模块的名字, 默认为""。
 
     :return: DynamicLSTM 实例
+
+    .. note::
+
+        ``Dynamic_LSTM`` 是 ``DynamicLSTM`` 的历史兼容别名。
 
     Example::
 
@@ -1948,6 +1964,10 @@ NLLLoss
 
         该类继承于 ``pyvqnet.nn.torch.TorchModule`` ,可以作为 ``torch.nn.Module`` 的一个子模块加入torch的模型中。
 
+    .. note::
+
+        ``NLL_Loss`` 是 ``NLLLoss`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.tensor import QTensor
@@ -2200,6 +2220,10 @@ ReLU
 
     :return: 一个ReLU 激活函数层实例。
 
+    .. note::
+
+        ``ReLu`` 是 ``ReLU`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.nn.torch import ReLU
@@ -2236,6 +2260,10 @@ LeakyReLU
 
     :return: 一个LeakyReLU 激活函数层实例。
 
+    .. note::
+
+        ``LeakyReLu`` 是 ``LeakyReLU`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.nn.torch import LeakyReLU
@@ -2269,6 +2297,10 @@ GELU
     :param name: 激活函数层的命名,默认为""。
 
     :return: GELU 激活函数层实例。
+
+    .. note::
+
+        ``Gelu`` 和 ``GeLU`` 是 ``GELU`` 的历史兼容别名。
 
     Example::
 
@@ -2788,6 +2820,10 @@ TorchQuantumQCloudLayer
     :param submit_kwargs: 用于提交量子电路的附加关键字参数,默认:{"if_print_qcloud_log":False,"chip_id":"WK_C180","is_amend":True,"is_mapping":True,"is_optimization":True,"compile_level":3,"default_task_group_size":200,"test_qcloud_fake":False,"server_ip_address":"","use_qwc":True},当设置test_qcloud_fake为True则本地CPUQVM模拟。
     :param query_kwargs: 用于查询量子结果的附加关键字参数,默认:{"timeout":2,"print_query_info":True,"sub_circuits_split_size":1}。
     :return: 一个可以计算量子电路的模块。
+
+    .. note::
+
+        ``TorchQcloud3QuantumLayer`` 是 ``TorchQuantumQCloudLayer`` 的历史兼容别名。
 
     Example::
 
@@ -4781,6 +4817,10 @@ vqc_basis_embedding
     :param wires: 编码作用的量子比特,默认为 None,使用 ``q_machine`` 的全部量子比特。
     
 
+    .. note::
+
+        ``VQC_BasisEmbedding`` 是 ``vqc_basis_embedding`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -4817,6 +4857,10 @@ vqc_angle_embedding
     :param rotation: 旋转门,默认为“X”。
     
 
+    .. note::
+
+        ``VQC_AngleEmbedding`` 是 ``vqc_angle_embedding`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -4845,6 +4889,10 @@ vqc_amplitude_embedding
     :param q_machine: 量子虚拟机设备。
     
 
+    .. note::
+
+        ``VQC_AmplitudeEmbedding`` 是 ``vqc_amplitude_embedding`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -4871,6 +4919,10 @@ vqc_iqp_embedding
     :param q_machine: 量子虚拟机设备。
     :param rep: 重复量子线路块次数,默认次数为1。
     
+
+    .. note::
+
+        ``VQC_IQPEmbedding`` 是 ``vqc_iqp_embedding`` 的历史兼容别名。
 
     Example::
 
@@ -4904,6 +4956,10 @@ vqc_rotation_circuit
     :param params: 表示参数  :math:`[\phi, \theta, \omega]`。
     
 
+    .. note::
+
+        ``VQC_RotCircuit`` 和 ``vqc_rotcircuit`` 是 ``vqc_rotation_circuit`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -4935,6 +4991,10 @@ vqc_controlled_rotation_circuit
     :param rot_wire: Rot量子比特索引。
     :param q_machine: 量子虚拟机设备。
     
+
+    .. note::
+
+        ``VQC_CRotCircuit`` 和 ``vqc_crot_circuit`` 是 ``vqc_controlled_rotation_circuit`` 的历史兼容别名。
 
     Example::
 
@@ -4970,6 +5030,10 @@ vqc_controlled_hadamard
     :param wires: 量子比特索引列表, 第一位是控制比特, 列表长度为2。
     :param q_machine: 量子虚拟机设备。
     
+
+    .. note::
+
+        ``VQC_Controlled_Hadamard`` 是 ``vqc_controlled_hadamard`` 的历史兼容别名。
 
     Example::
 
@@ -5013,6 +5077,10 @@ vqc_ccz
     :param q_machine: 量子虚拟机设备。
     
 
+    .. note::
+
+        ``VQC_CCZ`` 是 ``vqc_ccz`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -5049,6 +5117,10 @@ vqc_fermionic_single_excitation
     :param q_machine: 量子虚拟机设备。
 
     
+
+    .. note::
+
+        ``VQC_FermionicSingleExcitation`` 是 ``vqc_fermionic_single_excitation`` 的历史兼容别名。
 
     Example::
 
@@ -5103,6 +5175,10 @@ vqc_fermionic_double_excitation
     :param q_machine: 量子虚拟机设备。
 
     
+
+    .. note::
+
+        ``VQC_FermionicDoubleExcitation`` 是 ``vqc_fermionic_double_excitation`` 的历史兼容别名。
 
     Example::
 
@@ -5160,6 +5236,10 @@ vqc_uccsd
     :param q_machine: 量子虚拟机设备。
     
     
+    .. note::
+
+        ``VQC_UCCSD`` 是 ``vqc_uccsd`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -5206,6 +5286,10 @@ vqc_z_feature_map
     :param data_map_func: 参数映射矩阵, 为可调用函数, 设计方式为: ``data_map_func = lambda x: x``。
     :param rep: 模块重复次数。
     
+    .. note::
+
+        ``VQC_ZFeatureMap`` 和 ``vqc_zfeaturemap`` 是 ``vqc_z_feature_map`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -5252,6 +5336,10 @@ vqc_zz_feature_map
     :param entanglement: 指定的纠缠结构。
     :param rep: 模块重复次数。
     
+    .. note::
+
+        ``VQC_ZZFeatureMap`` 和 ``vqc_zzfeaturemap`` 是 ``vqc_zz_feature_map`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -5288,6 +5376,10 @@ vqc_all_singles_doubles
 
 |
 
+    .. note::
+
+        ``VQC_AllSinglesDoubles`` 和 ``vqc_allsinglesdoubles`` 是 ``vqc_all_singles_doubles`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -5320,6 +5412,10 @@ vqc_basis_rotation
     :param wires: 作用的量子位。
     :param unitary_matrix: 指定基础变换的矩阵。
     :param check: 检测 `unitary_matrix` 是否为酉矩阵。
+
+    .. note::
+
+        ``VQC_BasisRotation`` 和 ``vqc_basisrotation`` 是 ``vqc_basis_rotation`` 的历史兼容别名。
 
     Example::
 
@@ -7483,6 +7579,10 @@ vqc_basis_embedding
     :param wires: 编码作用的量子比特,默认为 None,使用 ``q_machine`` 的全部量子比特。
     
 
+    .. note::
+
+        ``VQC_BasisEmbedding`` 是 ``vqc_basis_embedding`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -7519,6 +7619,10 @@ vqc_angle_embedding
     :param rotation: 旋转门,默认为“X”。
     
 
+    .. note::
+
+        ``VQC_AngleEmbedding`` 是 ``vqc_angle_embedding`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -7544,6 +7648,10 @@ vqc_amplitude_embedding
     :param input_feature: 表示参数的numpy数组。
     :param q_machine: 量子虚拟机设备。
     
+
+    .. note::
+
+        ``VQC_AmplitudeEmbedding`` 是 ``vqc_amplitude_embedding`` 的历史兼容别名。
 
     Example::
 
@@ -7574,6 +7682,10 @@ vqc_iqp_embedding
     :param q_machine: 量子虚拟机设备。
     :param rep: 重复量子线路块次数,默认次数为1。
 
+
+    .. note::
+
+        ``VQC_IQPEmbedding`` 是 ``vqc_iqp_embedding`` 的历史兼容别名。
 
     Example::
 
@@ -7625,6 +7737,10 @@ vqc_rotation_circuit
     :param params: 表示参数  :math:`[\phi, \theta, \omega]`。
     
 
+    .. note::
+
+        ``VQC_RotCircuit`` 和 ``vqc_rotcircuit`` 是 ``vqc_rotation_circuit`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -7656,6 +7772,10 @@ vqc_controlled_rotation_circuit
     :param rot_wire: Rot量子比特索引。
     :param q_machine: 量子虚拟机设备。
     
+
+    .. note::
+
+        ``VQC_CRotCircuit`` 和 ``vqc_crot_circuit`` 是 ``vqc_controlled_rotation_circuit`` 的历史兼容别名。
 
     Example::
 
@@ -7691,6 +7811,10 @@ vqc_controlled_hadamard
     :param wires: 量子比特索引列表, 第一位是控制比特, 列表长度为2。
     :param q_machine: 量子虚拟机设备。
     
+
+    .. note::
+
+        ``VQC_Controlled_Hadamard`` 是 ``vqc_controlled_hadamard`` 的历史兼容别名。
 
     Example::
 
@@ -7734,6 +7858,10 @@ vqc_ccz
     :param q_machine: 量子虚拟机设备。
     
 
+    .. note::
+
+        ``VQC_CCZ`` 是 ``vqc_ccz`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -7770,6 +7898,10 @@ vqc_fermionic_single_excitation
     :param q_machine: 量子虚拟机设备。
 
     
+
+    .. note::
+
+        ``VQC_FermionicSingleExcitation`` 是 ``vqc_fermionic_single_excitation`` 的历史兼容别名。
 
     Example::
 
@@ -7824,6 +7956,10 @@ vqc_fermionic_double_excitation
     :param q_machine: 量子虚拟机设备。
 
     
+
+    .. note::
+
+        ``VQC_FermionicDoubleExcitation`` 是 ``vqc_fermionic_double_excitation`` 的历史兼容别名。
 
     Example::
 
@@ -7881,6 +8017,10 @@ vqc_uccsd
     :param q_machine: 量子虚拟机设备。
     
     
+    .. note::
+
+        ``VQC_UCCSD`` 是 ``vqc_uccsd`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -7927,6 +8067,10 @@ vqc_z_feature_map
     :param data_map_func: 参数映射矩阵, 为可调用函数, 设计方式为: ``data_map_func = lambda x: x``。
     :param rep: 模块重复次数。
     
+    .. note::
+
+        ``VQC_ZFeatureMap`` 和 ``vqc_zfeaturemap`` 是 ``vqc_z_feature_map`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -7973,6 +8117,10 @@ vqc_zz_feature_map
     :param entanglement: 指定的纠缠结构。
     :param rep: 模块重复次数。
     
+    .. note::
+
+        ``VQC_ZZFeatureMap`` 和 ``vqc_zzfeaturemap`` 是 ``vqc_zz_feature_map`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -8009,6 +8157,10 @@ vqc_all_singles_doubles
 
 |
 
+    .. note::
+
+        ``VQC_AllSinglesDoubles`` 和 ``vqc_allsinglesdoubles`` 是 ``vqc_all_singles_doubles`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -8041,6 +8193,10 @@ vqc_basis_rotation
     :param wires: 作用的量子位。
     :param unitary_matrix: 指定基础变换的矩阵。
     :param check: 检测 `unitary_matrix` 是否为酉矩阵。
+
+    .. note::
+
+        ``VQC_BasisRotation`` 和 ``vqc_basisrotation`` 是 ``vqc_basis_rotation`` 的历史兼容别名。
 
     Example::
 

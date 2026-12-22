@@ -1498,6 +1498,10 @@ PixelShuffle
     :return:
             PixelShuffle 模块
 
+    .. note::
+
+        ``Pixel_Shuffle`` 是 ``PixelShuffle`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.nn import PixelShuffle
@@ -1755,6 +1759,10 @@ DynamicGRU
     输入的数据类型必须与权重的数据类型相同,否则抛出 ``ValueError``。初始隐藏状态 ``h0`` 的形状为
     [num_layers * num_directions, batch_size, hidden_size],数据类型必须与权重相同,否则抛出 ``RuntimeError``。
 
+    .. note::
+
+        ``Dynamic_GRU`` 是 ``DynamicGRU`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.nn import DynamicGRU
@@ -1839,6 +1847,10 @@ DynamicRNN
 
     输入的数据类型必须与权重的数据类型相同,否则抛出 ``ValueError``。初始隐藏状态 ``h0`` 的形状为
     [num_layers * num_directions, batch_size, hidden_size],数据类型必须与权重相同,否则抛出 ``RuntimeError``。
+
+    .. note::
+
+        ``Dynamic_RNN`` 是 ``DynamicRNN`` 的历史兼容别名。
 
     Example::
 
@@ -1928,6 +1940,10 @@ DynamicLSTM
 
     输入的数据类型必须与权重的数据类型相同,否则抛出 ``ValueError``。初始隐藏状态 ``h0`` 和单元状态 ``c0`` 的形状为
     [num_layers * num_directions, batch_size, hidden_size],数据类型必须与权重相同,否则抛出 ``RuntimeError``。
+
+    .. note::
+
+        ``Dynamic_LSTM`` 是 ``DynamicLSTM`` 的历史兼容别名。
 
     Example::
 
@@ -2439,6 +2455,10 @@ NLLLoss
 
             请注意,跟 PyTorch 等框架不同的是,NLLLoss函数的前向函数中,第一个参数为目标值,第二个参数为预测值。
 
+    .. note::
+
+        ``NLL_Loss`` 是 ``NLLLoss`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.tensor import QTensor
@@ -2516,7 +2536,7 @@ CrossEntropyLoss
 
 ``pyvqnet.nn.common.functional`` 与 ``pyvqnet.nn.native._sampling`` 模块提供了一系列底层函数式算子,可用于构建自定义层或实现采样逻辑。
 
-rope (旋转位置编码)
+rope
 =================================
 
 .. py:function:: pyvqnet.nn.common.functional.rope(q, k, cos, sin)
@@ -2565,7 +2585,7 @@ rope (旋转位置编码)
         #    [-13.747593 ,  9.758017 ,  3.6060615, 12.197587 ],
         #    [-14.986703 , 13.513773 ,-13.015327 , 16.412737 ]]]]
 
-swiglu (门控线性单元)
+swiglu
 -----------------------------
 
 .. py:function:: pyvqnet.nn.common.functional.swiglu(gate, up)
@@ -2588,7 +2608,7 @@ swiglu (门控线性单元)
 
         # [0.3655293,1.761594 ,4.286584 ,7.85611  ]
 
-scaled_softmax (缩放 Softmax)
+scaled_softmax
 =================================
 
 .. py:function:: pyvqnet.nn.common.functional.scaled_softmax(input, scale: float)
@@ -2611,7 +2631,7 @@ scaled_softmax (缩放 Softmax)
         # [[0.1863237,0.3071959,0.5064804],
         #  [0.1863237,0.3071959,0.5064804]]
 
-scaled_masked_softmax (掩码缩放 Softmax)
+scaled_masked_softmax
 ==========================================
 
 .. py:function:: pyvqnet.nn.common.functional.scaled_masked_softmax(input, mask, scale: float)
@@ -2636,7 +2656,7 @@ scaled_masked_softmax (掩码缩放 Softmax)
         # [[0.2689414,0.7310586,0.       ],
         #  [0.       ,0.2689414,0.7310586]]
 
-scaled_upper_triang_masked_softmax (上三角掩码缩放 Softmax)
+scaled_upper_triang_masked_softmax
 =============================================================
 
 .. py:function:: pyvqnet.nn.common.functional.scaled_upper_triang_masked_softmax(input, scale: float)
@@ -2659,7 +2679,7 @@ scaled_upper_triang_masked_softmax (上三角掩码缩放 Softmax)
         # [[1.       ,0.       ,0.       ],
         #  [0.2689414,0.7310586,0.       ]]
 
-fused_moe (融合专家混合)
+fused_moe
 =====================================
 
 .. py:function:: pyvqnet.nn.common.functional.fused_moe(input, fc1_weight, fc2_weight, probs, indices, num_experts)
@@ -2699,7 +2719,7 @@ fused_moe (融合专家混合)
         # [[ 0.4034894,-0.2737532,-1.0371764,-1.3686538],
         #  [ 3.2209034, 0.9456251, 0.8900909, 2.3802228]]
 
-基于logits的 Top-K 和 Top-P 采样
+top_k_top_p_sampling_from_logits
 =====================================
 
 .. py:function:: pyvqnet.nn.native._sampling.top_k_top_p_sampling_from_logits(logits, temperature: Union[QTensor, float] = 1.0, top_k: Union[QTensor, int] = 0, top_p: Union[QTensor, float] = 1.0, deterministic: bool = True)
@@ -2731,7 +2751,7 @@ fused_moe (融合专家混合)
         print(valid)
         # [ True, True]
 
-基于概率的 Top-K 和 Top-P 联合采样
+top_k_top_p_sampling_from_probs
 ---------------------------------------------------------------
 
 .. py:function:: pyvqnet.nn.native._sampling.top_k_top_p_sampling_from_probs(probs, top_k: Union[QTensor, int] = 0, top_p: Union[QTensor, float] = 1.0, deterministic: bool = True)
@@ -2764,7 +2784,7 @@ fused_moe (融合专家混合)
         print(valid)
         # [ True, True]
 
-基于概率的 Top-K 采样
+top_k_sampling_from_probs
 ---------------------------------------------
 
 .. py:function:: pyvqnet.nn.native._sampling.top_k_sampling_from_probs(probs, top_k: Union[QTensor, int] = 0, deterministic: bool = True)
@@ -2796,7 +2816,7 @@ fused_moe (融合专家混合)
         print(valid)
         # [ True, True]
 
-基于概率的 Top-P 采样
+top_p_sampling_from_probs
 ---------------------------------------------
 
 .. py:function:: pyvqnet.nn.native._sampling.top_p_sampling_from_probs(probs, top_p: Union[QTensor, float] = 1.0, deterministic: bool = True)
@@ -2828,7 +2848,7 @@ fused_moe (融合专家混合)
         print(valid)
         # [ True, True]
 
-基于概率的 Min-P 采样
+min_p_sampling_from_probs
 ---------------------------------------------
 
 .. py:function:: pyvqnet.nn.native._sampling.min_p_sampling_from_probs(probs, min_p: Union[QTensor, float] = 0.0, deterministic: bool = True)
@@ -3042,6 +3062,10 @@ ReLU
 
     :return: 一个ReLU 激活函数层实例。
 
+    .. note::
+
+        ``ReLu`` 是 ``ReLU`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.nn import ReLU
@@ -3071,6 +3095,10 @@ LeakyReLU
     :param name: 激活函数层的命名,默认为""。
 
     :return: 一个LeakyReLU 激活函数层实例。
+
+    .. note::
+
+        ``LeakyReLu`` 是 ``LeakyReLU`` 的历史兼容别名。
 
     Example::
 
@@ -3102,6 +3130,10 @@ GELU
 
     :return: GELU 激活函数层实例。
     
+    .. note::
+
+        ``Gelu`` 和 ``GeLU`` 是 ``GELU`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.utils import set_random_seed

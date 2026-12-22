@@ -8,22 +8,22 @@ VQNet Changelog
 
 Added
 ===================
-- ``VQCLayer`` 新增 ``tianyan``、``quafu``、``ibm``、``logicalqubit``、``quark`` 执行后端，支持可选的 SDK 依赖与惰性加载，并记录提交任务的生命周期。
-- 新增 CUDA stream 接口 ``Stream``、``StreamContext``、``stream``、``current_stream``、``default_stream``，空闲显存池按 stream 分别管理。
-- 新增 ``DEFAULT_SHOTS``、``quantum_adder``、``quantum_multiplier``、``ExternalCircuitLayer``、``PQCloudUtils`` 等公开接口。
-- 原生 QTensor 支持基础 Python 索引与切片。
+- ``VQCLayer`` 新增 ``tianyan``、``quafu``、``ibm``、``logicalqubit``、``quark`` 执行后端，使用前需自行安装对应的可选 SDK；SDK 在首次使用对应后端时惰性导入，缺少时抛出 ``ImportError``，并记录提交任务的生命周期。
 
 Changed
 ===================
-- 文档中的接口名统一为当前 canonical 名称，相关旧名称仍作为兼容别名保留。主要包括：
+- 文档中的接口名统一，相关旧名称仍作为兼容别名保留。主要包括：
 
   - 经典网络层：``Gelu``/``GeLU`` → ``GELU``，``ReLu`` → ``ReLU``，``LeakyReLu`` → ``LeakyReLU``，``Dynamic_GRU``/``Dynamic_LSTM``/``Dynamic_RNN`` → ``DynamicGRU``/``DynamicLSTM``/``DynamicRNN``，``NLL_Loss`` → ``NLLLoss``，``Pixel_Shuffle`` → ``PixelShuffle``，``fidelityLoss`` → ``FidelityLoss``。
   - 量子层：``QuantumBatchAsyncQcloudLayer`` → ``QuantumQCloudLayer``，``TorchQcloud3QuantumLayer`` → ``TorchQuantumQCloudLayer``，``Quantum_Embedding`` → ``QuantumEmbedding``，``QuantumLayerV2`` → ``QuantumLayer``，``QuantumLayerV3`` → ``QpandaQProgVQCLayer``，``Gradient_Prune_Instance`` → ``GradientPruneInstance``，``QuantumKernel_VQNet`` → ``QuantumKernelVQNet``，``vqc_qsvm`` → ``VQCQSVMClassifier``。
   - VQC 线路与嵌入接口：``VQC_AmplitudeEmbedding``、``VQC_AngleEmbedding``、``VQC_BasisEmbedding``、``VQC_IQPEmbedding``、``VQC_RotCircuit`` 等改用对应的 canonical 名称，如 ``vqc_amplitude_embedding``、``vqc_rotation_circuit``。
   - 分布式：``ZeroModelInitial`` → ``initialize_zero_model``。
 - ``QMachine`` 等状态存储参数统一为 ``states_dtype``，移除 ``state_storage`` 相关旧参数。
-- 非参数量子逻辑门的文档签名不再列出 ``trainable``、``init_params``，与当前 ``Operator`` 的显式签名一致。
-- 发布版本更新为 ``v2.18.4``。
+- 非参数量子逻辑门的文档签名不再列出 ``trainable``、``init_params``。
+- 修正 ``QTensor`` 随机数生成器的文档引用路径为 ``pyvqnet.tensor.random.Generator``。
+- 优化器的 ``zero_grad()`` 默认将梯度置为 ``None``，不再保留旧梯度。
+- 量子线路模板（Ansatz）现在原地更新量子态，不再返回状态张量。
+- 最低依赖版本提升至 ``pyqpanda3`` 0.5.0。
 
 Removed
 ===================
@@ -31,8 +31,22 @@ Removed
 
 Fixed
 ===================
-- 修正 ``QTensor`` 随机数生成器的文档引用路径为 ``pyvqnet.tensor.random.Generator``。
-- 清理文档中已过时的兼容别名说明与空 note 指令，文档生成验证通过。
+- 修复 qcloud 提交与查询缓存未及时释放导致的接口内存泄漏。
+- 修复 qcloud 云模拟器后端的提交与参数校验：按单个 ``QProg`` 逐个提交，并拒绝仅真实 QPU 支持的选项。
+- 修复从非连续 NumPy 数组或视图构造 QTensor 时数据不正确的问题。
+- 修复高维张量堆叠、连续性判断和分布式状态张量处理的问题。
+- 修复初始化器和重置操作写入参数时误入自动微分记录的问题。
+- 修复优化器参数组、状态保存与加载在序列化、复制和兼容旧状态时的问题。
+- 修复量子层伴随梯度在替换参数、一维输入和测量后加噪等场景下的错误。
+- 修复批大小大于 1 时密度矩阵概率测量的梯度形状错误。
+- 修复张量网络测量和概率测量的比特顺序，以及单样本批次的 ``Samples`` 输出形状。
+- 修复 ``QMachine.set_states`` 对状态形状的校验。
+- 修复半精度复数下噪声归一化错误，以及部分已废弃的张量并行接口无法调用的问题。
+- 修复不同精度下量子门矩阵、LCU 泡利基和 torch 后端角度类型处理的问题。
+- 修复分布式线路重排与伴随梯度在非连续输入、布局切换和重用测量结果时的错误。
+- 修复内存不足时错误分配大量内存、CPU 内存分配死锁、默认 CUDA 流崩溃和跨流显存复用的问题。
+- 修复张量网络 JAX 后端的默认数据类型初始化，以及 IBM 后端缺少 qiskit 时的错误提示。
+
 
 
 [v2.18.3] - 2026-11-28

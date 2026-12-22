@@ -962,6 +962,10 @@ initialize_zero_model
 
         os.environ["LOCAL_RANK"] = str(dist.get_local_rank())
 
+    .. note::
+
+        ``ZeroModelInitial`` 是 ``initialize_zero_model`` 的兼容别名。
+
     Example::
 
         from pyvqnet.distributed import *

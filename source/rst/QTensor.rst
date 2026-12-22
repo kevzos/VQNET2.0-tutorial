@@ -619,8 +619,6 @@ QTensor 的函数与属性
 
             原生后端支持基础 Python 索引与切片:整数下标、``start:stop:step`` 切片以及由二者组成的元组,
             并支持 ``a[3][4][1]`` 形式的链式索引。基础索引与切片返回共享存储的视图,切片步长需大于 0。
-            当 QTensor 的 ``requires_grad=True`` 时,索引与切片结果保留梯度跟踪,反向传播时梯度会累加回原 QTensor。
-
 
         :param item: 以 pyslice , 整数, QTensor 构成切片索引。
 
@@ -1497,8 +1495,6 @@ multinomial
     :return:
          输出采样索引,数据类型为 ``kint64``。
 
-triu
-==============================
 
     Example::
 
@@ -1730,8 +1726,6 @@ topK
     ``NaN`` 被视为最大:降序时排在最前,升序时排在最后。
     选出的值可以求梯度,梯度被写回到被选中的位置。
 
-argtopK
-==============================
 
     Example::
 
@@ -1936,8 +1930,6 @@ cumsum
     :param dim: 计算的轴,默认 -1,使用最后一个轴。
     :return: 输出 QTensor 。
 
-mean
-==============================
 
     Example::
 
@@ -1988,8 +1980,6 @@ median
 
     当 ``dim`` 为 ``None`` 且张量不含元素时,抛出 ``ValueError``。
 
-std
-==============================
 
     Example::
 
@@ -2097,8 +2087,6 @@ matmul
     :param t2: 第二个 QTensor 。
     :return:  输出 QTensor 。
 
-kron
-==============================
 
     Example::
 
@@ -2874,8 +2862,6 @@ min
 
     当 ``dim`` 为 ``None`` 且张量不含元素时,抛出 ``ValueError``。
 
-max
-==============================
 
     Example::
 
@@ -2906,8 +2892,6 @@ max
 
     当 ``dim`` 为 ``None`` 且张量不含元素时,抛出 ``ValueError``。
 
-clip
-==============================
 
     Example::
 
@@ -3535,8 +3519,6 @@ permute
     :param dim: 维度的新顺序(整数列表),长度必须等于 ``t`` 的维数,且是 ``0..ndim-1`` 的一个排列;可以使用负数轴。不满足时抛出 ``ValueError``。
     :return: 输出 QTensor 。
 
-transpose
-==============================
 
     Example::
 
@@ -4299,112 +4281,3 @@ no_grad
         """
         RuntimeError: The output tensor does not require gradients (output.requires_grad == False). This may occur if you used a non-autograd function in the forward pass. To enable gradient computation, ensure that all operations are performed on tensors with requires_grad=True, or use autograd-compatible functions.
         """
-
-CUDA Stream 接口
-******************************************
-
-以下接口从 ``pyvqnet.device`` 导出,同时也可从 ``pyvqnet`` 顶层导入。
-
-.. note::
-
-    以下接口仅支持 CUDA 构建且需要可用的 CUDA 设备;在非 CUDA 环境调用会报错,传入 CPU 设备会抛出 ``ValueError`` 。
-    VQNet 的空闲显存池按 stream 分别管理:每个 stream 只复用本 stream 分配的空闲显存块,
-    跨 stream 使用张量时会在释放前完成同步。
-
-Stream
-==============================
-
-.. py:class:: pyvqnet.device.Stream(device=None, priority=0)
-
-    创建一个 CUDA stream 对象。
-
-    :param device: CUDA 设备,可以是设备 ID(如 ``pyvqnet.DEV_GPU_0``)、设备名字符串(如 ``"cuda:0"``)或 ``Device``;默认 ``None``,使用当前 CUDA 设备。
-    :param priority: ``int`` - stream 优先级,默认 0;负数表示更高优先级。
-    :return: 一个 ``Stream`` 实例。
-
-    ``Stream`` 提供以下属性和方法:
-
-    * ``cuda_stream``:底层 CUDA stream 句柄,默认流为 0。
-    * ``device``:stream 所属设备;构造时未指定设备时为 ``None``。
-    * ``synchronize()``:阻塞等待 stream 中的任务完成,返回 ``None``。
-    * ``query()``:返回 ``bool``,表示 stream 中的任务是否已全部完成。
-
-    Example::
-
-        from pyvqnet.device import DEV_GPU_0, Stream
-
-        s = Stream(DEV_GPU_0)
-        s.synchronize()
-        print(s.query())
-        # True
-
-StreamContext
-==============================
-
-.. py:class:: pyvqnet.device.StreamContext(stream_obj)
-
-    上下文管理器,在 ``with`` 语句中把指定 stream 设为 VQNet 当前 stream,退出时恢复之前的当前 stream。
-
-    :param stream_obj: ``Stream`` 实例,用于切换当前 stream;传入其他类型会抛出 ``TypeError``。
-    :return: 上下文管理器,进入时返回 ``stream_obj``。
-
-    Example::
-
-        from pyvqnet.device import DEV_GPU_0, Stream, StreamContext
-        from pyvqnet.tensor import QTensor
-
-        s = Stream(DEV_GPU_0)
-        with StreamContext(s):
-            x = QTensor([1.0], device=DEV_GPU_0)
-
-stream
-==============================
-
-.. py:function:: pyvqnet.device.stream(stream_obj)
-
-    返回把 ``stream_obj`` 设为当前 stream 的上下文管理器,等价于 ``StreamContext(stream_obj)`` 。
-
-    :param stream_obj: ``Stream`` 实例。
-    :return: ``StreamContext`` 实例。
-
-    Example::
-
-        from pyvqnet.device import DEV_GPU_0, Stream, stream
-        from pyvqnet.tensor import QTensor
-
-        s = Stream(DEV_GPU_0)
-        with stream(s):
-            x = QTensor([1.0], device=DEV_GPU_0)
-
-current_stream
-==============================
-
-.. py:function:: pyvqnet.device.current_stream(device=None)
-
-    返回指定设备当前的 CUDA stream。
-
-    :param device: CUDA 设备,默认 ``None``,使用当前 CUDA 设备。
-    :return: 一个 ``Stream`` 实例。
-
-    Example::
-
-        from pyvqnet.device import DEV_GPU_0, current_stream
-
-        print(current_stream(DEV_GPU_0))
-
-default_stream
-==============================
-
-.. py:function:: pyvqnet.device.default_stream(device=None)
-
-    返回指定设备的默认 CUDA stream。
-
-    :param device: CUDA 设备,默认 ``None``,使用当前 CUDA 设备。
-    :return: 一个 ``Stream`` 实例,其 ``cuda_stream`` 为 0。
-
-    Example::
-
-        from pyvqnet.device import DEV_GPU_0, default_stream
-
-        print(default_stream(DEV_GPU_0).cuda_stream)
-        # 0

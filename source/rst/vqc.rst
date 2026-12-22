@@ -2782,6 +2782,10 @@ vqc_purity
 
 
 
+    .. note::
+
+        ``pyvqnet.qnn.vqc.vqc_purity`` 与 ``VQC_Purity`` 是同一个函数，``VQC_Purity`` 是它的大写别名。
+
     Example::
 
         from pyvqnet.qnn.vqc import vqc_purity, rx, ry, cnot, QMachine
@@ -2818,10 +2822,10 @@ vqc_purity
         # <QTensor [2] DEV_CPU float32>
 
 
-VQC_VarMeasure
+vqc_var_measure
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_VarMeasure(q_machine, obs)
+.. py:function:: pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_var_measure(q_machine, obs)
 
     计算可观测量 ``obs`` 在 ``q_machine`` 当前量子态上的方差 :math:`\langle H^2\rangle - \langle H\rangle^2`。
 
@@ -2832,16 +2836,21 @@ VQC_VarMeasure
 
 
 
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_var_measure`` 与 ``VQC_VarMeasure`` 是同一个函数，``VQC_VarMeasure`` 是它的大写别名。
+
     Example::
 
         from pyvqnet.tensor import QTensor
-        from pyvqnet.qnn.vqc import VQC_VarMeasure, MeasureAll, Probability, rx, hadamard, QMachine, PauliY
+        from pyvqnet.qnn.vqc import MeasureAll, Probability, rx, hadamard, QMachine, PauliY
+        from pyvqnet.qnn.vqc.common.qmeasure.qinfo import vqc_var_measure
 
         x = QTensor([[0.5]], requires_grad=True)
         qm = QMachine(3)
         rx(q_machine=qm, wires=0, params=x)
         hadamard(q_machine=qm, wires=1)
-        var_result = VQC_VarMeasure(q_machine=qm, obs=PauliY(wires=0))
+        var_result = vqc_var_measure(q_machine=qm, obs=PauliY(wires=0))
         var_result.backward()
         print(var_result)
         print(x.grad)
@@ -2863,10 +2872,10 @@ VQC_VarMeasure
         # <QTensor [1, 1] DEV_CPU float32>
 
 
-VQC_DensityMatrixFromQstate
+vqc_density_matrix_from_qstate
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_DensityMatrixFromQstate(state, indices, num_wires=None)
+.. py:function:: pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_density_matrix_from_qstate(state, indices, num_wires=None)
 
     计算量子态在一组特定量子比特 ``indices`` 上的密度矩阵。
 
@@ -2875,11 +2884,14 @@ VQC_DensityMatrixFromQstate
     :param num_wires: 量子比特数,默认值:None;仅在 ``state`` 为密度矩阵时需要。
     :return: 密度矩阵, ``QTensor``,数据类型与 ``state`` 相同。带 batch 维度的输入返回大小为 ``(b, 2**len(indices), 2**len(indices))`` 的密度矩阵,其中b为 ``q_machine.reset_states(b)`` 的批处理数量b;形状为 ``(2**N,)`` 的输入返回 ``(2**len(indices), 2**len(indices))``。
 
+    .. note::
 
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_density_matrix_from_qstate`` 与 ``VQC_DensityMatrixFromQstate`` 是同一个函数，``VQC_DensityMatrixFromQstate`` 是它的大写别名。
 
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_DensityMatrixFromQstate, rx, ry, cnot, QMachine
+        from pyvqnet.qnn.vqc import rx, ry, cnot, QMachine
+        from pyvqnet.qnn.vqc.common.qmeasure.qinfo import vqc_density_matrix_from_qstate
         from pyvqnet.tensor import QTensor
 
         x = QTensor([[0.7, 0.4], [1.7, 2.4]], requires_grad=True)
@@ -2890,14 +2902,14 @@ VQC_DensityMatrixFromQstate
         ry(q_machine=qm, wires=2, params=x[:, [1]])
         cnot(q_machine=qm, wires=[0, 1])
         cnot(q_machine=qm, wires=[2, 1])
-        y = VQC_DensityMatrixFromQstate(qm.states, [0, 1])
+        y = vqc_density_matrix_from_qstate(qm.states, [0, 1])
         print(y)
         print(y.shape, y.dtype)
 
         # a density-matrix input needs num_wires
-        rho = VQC_DensityMatrixFromQstate(qm.states, [0, 1, 2])
+        rho = vqc_density_matrix_from_qstate(qm.states, [0, 1, 2])
         print(rho.shape)
-        print(VQC_DensityMatrixFromQstate(rho, [0], num_wires=3))
+        print(vqc_density_matrix_from_qstate(rho, [0], num_wires=3))
 
         # [[[0.8155131+0.j       ,0.1718155+0.j       ,0.       +0.0627175j,
         #    0.       +0.2976855j],
@@ -2929,10 +2941,10 @@ VQC_DensityMatrixFromQstate
 
 
 
-VQC_DensityMatrix
+vqc_density_matrix
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_DensityMatrix(q_machine, indices)
+.. py:function:: pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_density_matrix(q_machine, indices)
 
     计算模拟器当前量子态在量子比特 ``indices`` 上的密度矩阵。
 
@@ -2942,15 +2954,20 @@ VQC_DensityMatrix
 
 
 
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_density_matrix`` 与 ``VQC_DensityMatrix`` 是同一个函数，``VQC_DensityMatrix`` 是它的大写别名。
+
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_DensityMatrix, hadamard, cnot, QMachine
+        from pyvqnet.qnn.vqc import hadamard, cnot, QMachine
+        from pyvqnet.qnn.vqc.common.qmeasure.qinfo import vqc_density_matrix
 
         qm = QMachine(2)
         hadamard(q_machine=qm, wires=0)
         cnot(q_machine=qm, wires=[0, 1])
-        print(VQC_DensityMatrix(qm, [0]))
-        print(VQC_DensityMatrix(qm, [0, 1]))
+        print(vqc_density_matrix(qm, [0]))
+        print(vqc_density_matrix(qm, [0, 1]))
 
         # [[[0.5+0.j,0. +0.j],
         #   [0. +0.j,0.5+0.j]]]
@@ -2963,10 +2980,10 @@ VQC_DensityMatrix
         # <QTensor [1, 4, 4] DEV_CPU complex64>
 
 
-VQC_PartialTrace
+vqc_partial_trace
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_PartialTrace(q_machine, indices, num_wires=None)
+.. py:function:: pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_partial_trace(q_machine, indices, num_wires=None)
 
     计算对量子比特 ``indices`` 求偏迹(即丢弃这些比特)之后,剩余子系统上的密度矩阵。
 
@@ -2977,15 +2994,20 @@ VQC_PartialTrace
 
 
 
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_partial_trace`` 与 ``VQC_PartialTrace`` 是同一个函数，``VQC_PartialTrace`` 是它的大写别名。
+
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_PartialTrace, hadamard, cnot, QMachine
+        from pyvqnet.qnn.vqc import hadamard, cnot, QMachine
+        from pyvqnet.qnn.vqc.common.qmeasure.qinfo import vqc_partial_trace
 
         qm = QMachine(3)
         hadamard(q_machine=qm, wires=0)
         cnot(q_machine=qm, wires=[0, 1])
         # trace out wire 2, keep wires 0 and 1
-        y = VQC_PartialTrace(qm, [2])
+        y = vqc_partial_trace(qm, [2])
         print(y)
         print(y.shape)
 
@@ -2997,10 +3019,10 @@ VQC_PartialTrace
         # [1, 1, 4, 4]
 
 
-VQC_VN_Entropy
+vqc_vn_entropy
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_VN_Entropy(q_machine, indices, base=None)
+.. py:function:: pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_vn_entropy(q_machine, indices, base=None)
 
     计算量子态在量子比特 ``indices`` 上的子系统的 von Neumann 熵 :math:`S = -\text{Tr}(\rho \ln \rho)`,其中 :math:`\rho` 为该子系统上的约化密度矩阵,小于 ``1e-8`` 的本征值按0计算。
 
@@ -3011,21 +3033,26 @@ VQC_VN_Entropy
 
 
 
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_vn_entropy`` 与 ``VQC_VN_Entropy`` 是同一个函数，``VQC_VN_Entropy`` 是它的大写别名。
+
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_VN_Entropy, hadamard, cnot, ry, QMachine
+        from pyvqnet.qnn.vqc import hadamard, cnot, ry, QMachine
+        from pyvqnet.qnn.vqc.common.qmeasure.qinfo import vqc_vn_entropy
         from pyvqnet.tensor import QTensor
 
         qm = QMachine(2)
         hadamard(q_machine=qm, wires=0)
         cnot(q_machine=qm, wires=[0, 1])
-        print(VQC_VN_Entropy(qm, [0]))
-        print(VQC_VN_Entropy(qm, [0], base=2))
-        print(VQC_VN_Entropy(qm, [0, 1]))
+        print(vqc_vn_entropy(qm, [0]))
+        print(vqc_vn_entropy(qm, [0], base=2))
+        print(vqc_vn_entropy(qm, [0, 1]))
 
         qm = QMachine(1)
         ry(q_machine=qm, wires=0, params=QTensor([0.5]))
-        print(VQC_VN_Entropy(qm, [0]))
+        print(vqc_vn_entropy(qm, [0]))
 
         # [0.6931472]
         # <QTensor [1] DEV_CPU float32>
@@ -3040,10 +3067,10 @@ VQC_VN_Entropy
         # <QTensor [1] DEV_CPU float32>
 
 
-VQC_Mutual_Info
+vqc_mutual_info
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_Mutual_Info(q_machine, indices0, indices1, base=None)
+.. py:function:: pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_mutual_info(q_machine, indices0, indices1, base=None)
 
     计算两个子系统 ``indices0`` 和 ``indices1`` 之间的互信息 :math:`I(A:B) = S(\rho_A) + S(\rho_B) - S(\rho_{AB})`,其中 :math:`S` 为 von Neumann 熵。
 
@@ -3055,15 +3082,20 @@ VQC_Mutual_Info
 
 
 
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_mutual_info`` 与 ``VQC_Mutual_Info`` 是同一个函数，``VQC_Mutual_Info`` 是它的大写别名。
+
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_Mutual_Info, hadamard, cnot, QMachine
+        from pyvqnet.qnn.vqc import hadamard, cnot, QMachine
+        from pyvqnet.qnn.vqc.common.qmeasure.qinfo import vqc_mutual_info
 
         qm = QMachine(2)
         hadamard(q_machine=qm, wires=0)
         cnot(q_machine=qm, wires=[0, 1])
-        print(VQC_Mutual_Info(qm, [0], [1]))
-        print(VQC_Mutual_Info(qm, [0], [1], base=2))
+        print(vqc_mutual_info(qm, [0], [1]))
+        print(vqc_mutual_info(qm, [0], [1], base=2))
 
         # [1.3862942]
         # <QTensor [1] DEV_CPU float32>
@@ -3072,10 +3104,10 @@ VQC_Mutual_Info
         # <QTensor [1] DEV_CPU float32>
 
 
-VQC_MeyerWallachMeasure
+vqc_meyer_wallach_measure
 ---------------------------------------------------------------
 
-.. py:function:: pyvqnet.qnn.vqc.VQC_MeyerWallachMeasure(q_machine, num_wires=None)
+.. py:function:: pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_meyer_wallach_measure(q_machine, num_wires=None)
 
     计算量子态的 Meyer-Wallach 纠缠度 :math:`Q = 2\left(1 - \frac{1}{n}\sum_{k=0}^{n-1} \text{Tr}(\rho_k^2)\right)`,其中 :math:`\rho_k` 为第 :math:`k` 个量子比特上的约化密度矩阵,:math:`n` 为量子比特数;乘积态的取值为0,最大纠缠态的取值为1。
 
@@ -3085,16 +3117,21 @@ VQC_MeyerWallachMeasure
 
 
 
+    .. note::
+
+        ``pyvqnet.qnn.vqc.common.qmeasure.qinfo.vqc_meyer_wallach_measure`` 与 ``VQC_MeyerWallachMeasure`` 是同一个函数，``VQC_MeyerWallachMeasure`` 是它的大写别名。
+
     Example::
 
-        from pyvqnet.qnn.vqc import VQC_MeyerWallachMeasure, hadamard, cnot, ry, QMachine
+        from pyvqnet.qnn.vqc import hadamard, cnot, ry, QMachine
+        from pyvqnet.qnn.vqc.common.qmeasure.qinfo import vqc_meyer_wallach_measure
         from pyvqnet.tensor import QTensor
 
         qm = QMachine(3)
         hadamard(q_machine=qm, wires=0)
         cnot(q_machine=qm, wires=[0, 1])
         ry(q_machine=qm, wires=2, params=QTensor([1.0]))
-        print(VQC_MeyerWallachMeasure(qm))
+        print(vqc_meyer_wallach_measure(qm))
 
         # [0.6666667]
         # <QTensor [1] DEV_CPU float32>
@@ -3823,6 +3860,10 @@ vqc_basis_embedding
     :param q_machine: 量子虚拟机设备。
     :param wires: 编码作用的量子比特,默认为 None,使用 ``q_machine`` 的全部量子比特。
 
+    .. note::
+
+        ``VQC_BasisEmbedding`` 是 ``vqc_basis_embedding`` 的历史兼容别名。
+
     Example::
         
         from pyvqnet.qnn.vqc import vqc_basis_embedding,QMachine
@@ -3861,6 +3902,10 @@ vqc_angle_embedding
     :param rotation: 旋转门,默认为“X”。
     
 
+    .. note::
+
+        ``VQC_AngleEmbedding`` 是 ``vqc_angle_embedding`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.qnn.vqc import vqc_angle_embedding, QMachine
@@ -3896,6 +3941,10 @@ vqc_amplitude_embedding
     :param q_machine: 量子虚拟机设备。
     
 
+    .. note::
+
+        ``VQC_AmplitudeEmbedding`` 是 ``vqc_amplitude_embedding`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.qnn.vqc import vqc_amplitude_embedding, QMachine
@@ -3926,6 +3975,10 @@ vqc_iqp_embedding
     :param q_machine: 量子虚拟机设备。
     :param rep: 重复量子线路块次数,默认次数为1。
     
+
+    .. note::
+
+        ``VQC_IQPEmbedding`` 是 ``vqc_iqp_embedding`` 的历史兼容别名。
 
     Example::
 
@@ -3963,6 +4016,10 @@ vqc_rotation_circuit
     :param params: 表示参数  :math:`[\phi, \theta, \omega]`。
     
 
+    .. note::
+
+        ``VQC_RotCircuit`` 和 ``vqc_rotcircuit`` 是 ``vqc_rotation_circuit`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.qnn.vqc import vqc_rotation_circuit, QMachine
@@ -3997,6 +4054,10 @@ vqc_controlled_rotation_circuit
     :param rot_wire: Rot量子比特索引。
     :param q_machine: 量子虚拟机设备。
     
+
+    .. note::
+
+        ``VQC_CRotCircuit`` 和 ``vqc_crot_circuit`` 是 ``vqc_controlled_rotation_circuit`` 的历史兼容别名。
 
     Example::
 
@@ -4033,6 +4094,10 @@ vqc_controlled_hadamard
     :param wires: 量子比特索引列表, 第一位是控制比特, 列表长度为2。
     :param q_machine: 量子虚拟机设备。
     
+
+    .. note::
+
+        ``VQC_Controlled_Hadamard`` 是 ``vqc_controlled_hadamard`` 的历史兼容别名。
 
     Example::
 
@@ -4076,6 +4141,10 @@ vqc_ccz
     :param q_machine: 量子虚拟机设备。
     
 
+    .. note::
+
+        ``VQC_CCZ`` 是 ``vqc_ccz`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.tensor import QTensor
@@ -4112,6 +4181,10 @@ vqc_fermionic_single_excitation
     :param q_machine: 量子虚拟机设备。
 
     
+
+    .. note::
+
+        ``VQC_FermionicSingleExcitation`` 是 ``vqc_fermionic_single_excitation`` 的历史兼容别名。
 
     Example::
 
@@ -4163,6 +4236,10 @@ vqc_fermionic_double_excitation
     :param q_machine: 量子虚拟机设备。
 
     
+
+    .. note::
+
+        ``VQC_FermionicDoubleExcitation`` 是 ``vqc_fermionic_double_excitation`` 的历史兼容别名。
 
     Example::
 
@@ -4219,6 +4296,10 @@ vqc_uccsd
     :param q_machine: 量子虚拟机设备。
     
     
+    .. note::
+
+        ``VQC_UCCSD`` 是 ``vqc_uccsd`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.qnn.vqc import vqc_uccsd, QMachine, MeasureAll
@@ -4263,6 +4344,10 @@ vqc_z_feature_map
     :param data_map_func: 参数映射矩阵, 为可调用函数, 设计方式为: ``data_map_func = lambda x: x``。
     :param rep: 模块重复次数。
     
+    .. note::
+
+        ``VQC_ZFeatureMap`` 和 ``vqc_zfeaturemap`` 是 ``vqc_z_feature_map`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.qnn.vqc import vqc_z_feature_map, QMachine,hadamard
@@ -4313,6 +4398,10 @@ vqc_zz_feature_map
     :param entanglement: 指定的纠缠结构。
     :param rep: 模块重复次数。
     
+    .. note::
+
+        ``VQC_ZZFeatureMap`` 和 ``vqc_zzfeaturemap`` 是 ``vqc_zz_feature_map`` 的历史兼容别名。
+
     Example::
 
         from pyvqnet.qnn.vqc import vqc_zz_feature_map, QMachine
@@ -4351,6 +4440,10 @@ vqc_all_singles_doubles
     :align: center
 
 |
+
+    .. note::
+
+        ``VQC_AllSinglesDoubles`` 和 ``vqc_allsinglesdoubles`` 是 ``vqc_all_singles_doubles`` 的历史兼容别名。
 
     Example::
 
@@ -4395,6 +4488,10 @@ vqc_basis_rotation
     :param wires: 作用的量子位。
     :param unitary_matrix: 指定基础变换的矩阵。
     :param check: 检测 `unitary_matrix` 是否为酉矩阵。
+
+    .. note::
+
+        ``VQC_BasisRotation`` 和 ``vqc_basisrotation`` 是 ``vqc_basis_rotation`` 的历史兼容别名。
 
     Example::
 
@@ -4546,58 +4643,6 @@ vqc_qft_mul
         print(y)
         #[[1,0,1,0,1]]
 
-quantum_adder
--------------------------------------
-
-.. py:function:: pyvqnet.qnn.vqc.quantum_adder(qm, m, k, adder1, adder2, c, is_carry)
-
-    计算两个非负整数的和,低 ``len(adder1)`` 位结果保存在 ``adder1``,进位保存在 ``is_carry``。
-
-    :param qm: 用于模拟的量子虚拟机,``batch_size`` 必须为 1。
-    :param m: ``int`` - 第一个非负整数加数。
-    :param k: ``int`` - 第二个非负整数加数。
-    :param adder1: ``list[int]`` - 编码 ``m`` 并保存结果低位比特的量子比特索引列表。
-    :param adder2: ``list[int]`` - 编码 ``k`` 的量子比特索引列表,长度必须与 ``adder1`` 相同且非空。
-    :param c: ``int|list|tuple`` - 辅助量子比特索引;传入列表或元组时长度必须为 ``len(adder1) + 2``。
-    :param is_carry: ``int|list|tuple`` - 进位输出量子比特索引;传入列表或元组时长度必须为 1。
-    :return: 无;结果写入 ``qm`` 的量子态。
-
-    Example::
-
-        from pyvqnet.qnn.vqc import QMachine, Samples, quantum_adder
-
-        qm = QMachine(12)
-        wires_m = [0, 1, 2]
-        wires_k = [3, 4, 5]
-        quantum_adder(qm, 5, 7, wires_m, wires_k, c=6, is_carry=11)
-        print(Samples(wires=wires_m)(q_machine=qm).to_numpy())
-        print(Samples(wires=[11])(q_machine=qm).to_numpy())
-        # adder1 保存低 3 位结果,is_carry 为 1
-
-quantum_multiplier
--------------------------------------
-
-.. py:function:: pyvqnet.qnn.vqc.quantum_multiplier(qm, lhs, rhs, a, b, k, d)
-
-    计算两个非负整数的乘积,结果保存在 ``d``。
-
-    :param qm: 用于模拟的量子虚拟机,``batch_size`` 必须为 1。
-    :param lhs: ``int`` - 左侧非负整数。
-    :param rhs: ``int`` - 右侧非负整数。
-    :param a: ``list[int]`` - 编码 ``lhs`` 的量子比特索引列表。
-    :param b: ``list[int]`` - 编码 ``rhs`` 的量子比特索引列表,长度必须与 ``a`` 相同且非空。
-    :param k: ``list[int]`` - 辅助量子比特索引列表,长度至少为 ``len(a) + 1``。
-    :param d: ``list[int]`` - 结果量子比特索引列表,长度至少为 ``2 * len(a)``。
-    :return: 无;结果写入 ``qm`` 的量子态。
-
-    Example::
-
-        from pyvqnet.qnn.vqc import QMachine, Samples, quantum_multiplier
-
-        qm = QMachine(11)
-        quantum_multiplier(qm, 2, 3, a=[0, 1], b=[2, 3], k=[4, 5, 6], d=[7, 8, 9, 10])
-        print(Samples(wires=[7, 8, 9, 10])(q_machine=qm).to_numpy())
-        # 2 * 3 = 6
 
 VQC_FABLE
 --------------------
@@ -5071,6 +5116,10 @@ QuantumLayerAdjoint
 
         逐门伴随路径支持由如下含参逻辑门 ``RX``, ``RY``, ``RZ``, ``PhaseShift``, ``RXX``, ``RYY``, ``RZZ``, ``RZX``, ``U1``, ``U2``, ``U3`` 以及其他不含参逻辑门构成的变分线路, 也支持可以分解为上述门的门 (例如 ``CRX``, ``CRY``, ``CRZ``, ``Toffoli``, ``CSWAP``, ``qft``, ``MulticontrolledX``)。
 
+
+    .. note::
+
+        ``pyvqnet.qnn.vqc.QuantumAdjointLayer`` 是 ``QuantumLayerAdjoint`` 的别名。
 
     Example::
 
@@ -8374,6 +8423,10 @@ vqc_basis_embedding
     :param wires: 编码作用的量子比特,默认为 None,使用 ``q_machine`` 的全部量子比特。
     
 
+    .. note::
+
+        ``VQC_BasisEmbedding`` 是 ``vqc_basis_embedding`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -8411,6 +8464,10 @@ vqc_angle_embedding
     :param rotation: 旋转门,默认为“X”。
     
 
+    .. note::
+
+        ``VQC_AngleEmbedding`` 是 ``vqc_angle_embedding`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -8436,6 +8493,10 @@ vqc_amplitude_embedding
     :param input_feature: 表示参数的numpy数组。
     :param q_machine: 量子虚拟机设备。
     
+
+    .. note::
+
+        ``VQC_AmplitudeEmbedding`` 是 ``vqc_amplitude_embedding`` 的历史兼容别名。
 
     Example::
 
@@ -8464,6 +8525,10 @@ vqc_iqp_embedding
     :param q_machine: 量子虚拟机设备。
     :param rep: 重复量子线路块次数,默认次数为1。
     
+
+    .. note::
+
+        ``VQC_IQPEmbedding`` 是 ``vqc_iqp_embedding`` 的历史兼容别名。
 
     Example::
 
@@ -8498,6 +8563,10 @@ vqc_rotation_circuit
     :param params: 表示参数  :math:`[\phi, \theta, \omega]`。
     
 
+    .. note::
+
+        ``VQC_RotCircuit`` 和 ``vqc_rotcircuit`` 是 ``vqc_rotation_circuit`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -8530,6 +8599,10 @@ vqc_controlled_rotation_circuit
     :param rot_wire: Rot量子比特索引。
     :param q_machine: 量子虚拟机设备。
     
+
+    .. note::
+
+        ``VQC_CRotCircuit`` 和 ``vqc_crot_circuit`` 是 ``vqc_controlled_rotation_circuit`` 的历史兼容别名。
 
     Example::
 
@@ -8566,6 +8639,10 @@ vqc_controlled_hadamard
     :param wires: 量子比特索引列表, 第一位是控制比特, 列表长度为2。
     :param q_machine: 量子虚拟机设备。
     
+
+    .. note::
+
+        ``VQC_Controlled_Hadamard`` 是 ``vqc_controlled_hadamard`` 的历史兼容别名。
 
     Example::
 
@@ -8610,6 +8687,10 @@ vqc_ccz
     :param q_machine: 量子虚拟机设备。
     
 
+    .. note::
+
+        ``VQC_CCZ`` 是 ``vqc_ccz`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -8647,6 +8728,10 @@ vqc_fermionic_single_excitation
     :param q_machine: 量子虚拟机设备。
 
     
+
+    .. note::
+
+        ``VQC_FermionicSingleExcitation`` 是 ``vqc_fermionic_single_excitation`` 的历史兼容别名。
 
     Example::
 
@@ -8702,6 +8787,10 @@ vqc_fermionic_double_excitation
     :param q_machine: 量子虚拟机设备。
 
     
+
+    .. note::
+
+        ``VQC_FermionicDoubleExcitation`` 是 ``vqc_fermionic_double_excitation`` 的历史兼容别名。
 
     Example::
 
@@ -8760,6 +8849,10 @@ vqc_uccsd
     :param q_machine: 量子虚拟机设备。
     
     
+    .. note::
+
+        ``VQC_UCCSD`` 是 ``vqc_uccsd`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -8808,6 +8901,10 @@ vqc_z_feature_map
     :param data_map_func: 参数映射矩阵, 为可调用函数, 设计方式为: ``data_map_func = lambda x: x``。
     :param rep: 模块重复次数。
     
+    .. note::
+
+        ``VQC_ZFeatureMap`` 和 ``vqc_zfeaturemap`` 是 ``vqc_z_feature_map`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -8855,6 +8952,10 @@ vqc_zz_feature_map
     :param entanglement: 指定的纠缠结构。
     :param rep: 模块重复次数。
     
+    .. note::
+
+        ``VQC_ZZFeatureMap`` 和 ``vqc_zzfeaturemap`` 是 ``vqc_zz_feature_map`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -8892,6 +8993,10 @@ vqc_all_singles_doubles
 
 |
 
+    .. note::
+
+        ``VQC_AllSinglesDoubles`` 和 ``vqc_allsinglesdoubles`` 是 ``vqc_all_singles_doubles`` 的历史兼容别名。
+
     Example::
 
         import pyvqnet
@@ -8925,6 +9030,10 @@ vqc_basis_rotation
     :param wires: 作用的量子位。
     :param unitary_matrix: 指定基础变换的矩阵。
     :param check: 检测 `unitary_matrix` 是否为酉矩阵。
+
+    .. note::
+
+        ``VQC_BasisRotation`` 和 ``vqc_basisrotation`` 是 ``vqc_basis_rotation`` 的历史兼容别名。
 
     Example::
 
