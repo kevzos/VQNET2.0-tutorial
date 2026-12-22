@@ -9715,9 +9715,9 @@ get_noise_model
     .. note::
 
         * 模型按 ``QMachine`` 隔离，不是全局配置。
-        * 模型只支持 ``depolarizing``、``decoherence``、``bit_flip`` 与 ``readout``；``amplitude_damping`` 与 ``phase_damping`` 只能直接调用。
+        * 模型只支持 ``depolarizing``、 ``decoherence``、 ``bit_flip``、 ``readout`` 与 ``depolarizing_2q`` ； ``amplitude_damping`` 与 ``phase_damping`` 只能直接调用。
         * ``readout`` 通常使用 ``position="before_measurement"``。
-        * 使用 ``qm.set_noise_seed(seed)`` 可以固定噪声采样结果。
+        * 使用 ``q_machine.set_noise_seed(seed)`` 可以固定噪声采样结果。
 
     Example::
 
