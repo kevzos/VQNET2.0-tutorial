@@ -6984,10 +6984,10 @@ ControlledPhaseShift
 常见测量接口
 --------------------------------------
 
-VQC_Purity
+vqc_purity
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.tn.torch.VQC_Purity(qubits_idx, num_wires, qmachine)
+.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_purity(qubits_idx, num_wires, qmachine)
 
     从态矢中计算特定量子比特 ``qubits_idx`` 上的纯度。
 
@@ -7008,10 +7008,14 @@ VQC_Purity
         
         批量化必须搭配TNQModule使用。
 
+    .. note::
+
+        ``VQC_Purity`` 是 ``vqc_purity`` 的历史兼容名称。
+
     Example::
 
         import pyvqnet
-        from pyvqnet.qnn.vqc.tn.torch import TNQMachine, qcircuit, TNQModule,VQC_Purity
+        from pyvqnet.qnn.vqc.tn.torch import TNQMachine, qcircuit, TNQModule,vqc_purity
         pyvqnet.backends.set_backend("torch")
         from pyvqnet.tensor import QTensor
 
@@ -7029,7 +7033,7 @@ VQC_Purity
                 qcircuit.ry(q_machine=self.device, wires=2, params=x[1])
                 qcircuit.cnot(q_machine=self.device, wires=[0, 1])
                 qcircuit.cnot(q_machine=self.device, wires=[2, 1])
-                return VQC_Purity([0, 1], 3, self.device)
+                return vqc_purity([0, 1], 3, self.device)
 
         model = QM().toGPU()
         y_tn = model(x)
@@ -7037,11 +7041,11 @@ VQC_Purity
         y_tn.backward(pyvqnet.tensor.ones_like(y_tn))
         print(y_tn)
 
-VQC_VarMeasure
+vqc_var_measure
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 
-.. py:function:: pyvqnet.qnn.vqc.tn.torch.VQC_VarMeasure(q_machine, obs)
+.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_var_measure(q_machine, obs)
 
     提供的可观察量 ``obs`` 的方差。
 
@@ -7054,10 +7058,14 @@ VQC_VarMeasure
 
         测量结果一般为[b,1],其中b为 q_machine.reset_states(b)的批处理数量b。
 
+    .. note::
+
+        ``VQC_VarMeasure`` 是 ``vqc_var_measure`` 的历史兼容名称。
+
     Example::
 
         import pyvqnet
-        from pyvqnet.qnn.vqc.tn.torch import TNQMachine, qcircuit, VQC_VarMeasure, TNQModule,PauliY
+        from pyvqnet.qnn.vqc.tn.torch import TNQMachine, qcircuit, vqc_var_measure, TNQModule,PauliY
         from pyvqnet.tensor import QTensor
         from pyvqnet import kfloat64
         pyvqnet.backends.set_backend("torch")
@@ -7075,7 +7083,7 @@ VQC_VarMeasure
                 qcircuit.ry(q_machine=self.device, wires=2, params=x[1])
                 qcircuit.cnot(q_machine=self.device, wires=[0, 1])
                 qcircuit.cnot(q_machine=self.device, wires=[2, 1])
-                return VQC_VarMeasure(q_machine= self.device, obs=PauliY(wires=0))
+                return vqc_var_measure(q_machine= self.device, obs=PauliY(wires=0))
 
         model = QM().toGPU()
         y = model(x)
@@ -7086,10 +7094,10 @@ VQC_VarMeasure
         # tensor([0.9370, 0.9517], device='cuda:0', grad_fn=<_VQNetJaxFunctionBackward>)
 
 
-VQC_DensityMatrixFromQstate
+vqc_density_matrix_from_qstate
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:function:: pyvqnet.qnn.vqc.tn.torch.VQC_DensityMatrixFromQstate(indices, num_wires, qmachine)
+.. py:function:: pyvqnet.qnn.vqc.tn.torch.vqc_density_matrix_from_qstate(indices, num_wires, qmachine)
 
     计算量子态在一组特定量子比特上的密度矩阵。
 
@@ -7098,11 +7106,15 @@ VQC_DensityMatrixFromQstate
     :param qmachine: TNQMachine 或 TNQModule 实例。
     :return: 大小为“(b, 2**len(indices), 2**len(indices))”的密度矩阵,其中b为 q_machine.reset_states(b)的批处理数量b。
 
+    .. note::
+
+        ``VQC_DensityMatrixFromQstate`` 是 ``vqc_density_matrix_from_qstate`` 的历史兼容名称。
+
     Example::
 
         import pyvqnet
         from pyvqnet.tensor import QTensor
-        from pyvqnet.qnn.vqc.tn.torch import TNQMachine, qcircuit, VQC_DensityMatrixFromQstate,TNQModule
+        from pyvqnet.qnn.vqc.tn.torch import TNQMachine, qcircuit, vqc_density_matrix_from_qstate,TNQModule
         pyvqnet.backends.set_backend("torch")
         x = QTensor([[0.7,0.4],[1.7,2.4]], requires_grad=True).toGPU()
         class QM(TNQModule):
@@ -7117,7 +7129,7 @@ VQC_DensityMatrixFromQstate
                 qcircuit.ry(q_machine=self.device, wires=2, params=x[1])
                 qcircuit.cnot(q_machine=self.device, wires=[0, 1])
                 qcircuit.cnot(q_machine=self.device, wires=[2, 1])
-                return VQC_DensityMatrixFromQstate([0,1], 3, self.device)
+                return vqc_density_matrix_from_qstate([0,1], 3, self.device)
 
         model = QM().toGPU()
         y = model(x)
